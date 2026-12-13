@@ -1,0 +1,91 @@
+/* TikuvCAD — andoza chizish yadrosi. Barcha koordinatalar santimetrda. */
+(function () {
+  'use strict';
+  var R = function (v) { return Math.round(v * 100) / 100; };
+  var FIELDS = [
+    ['Sg', 'Koʻkrak yarim aylana', 'Sg'], ['St', 'Bel yarim aylana', 'St'],
+    ['Sb', 'Boʻksa yarim aylana', 'Sb'], ['Boyin', 'Boʻyin yarim aylana', 'Ssh'],
+    ['Shp', 'Yelka kengligi (bir tomoni)', 'Shp'], ['Shg', 'Orqa kenglik (yarim)', 'Shs'],
+    ['Dts', 'Orqa bel uzunligi', 'Dts'], ['Dtp', 'Old bel uzunligi', 'Dtp'],
+    ['Bal', 'Qoʻl oʻmiz chuqurligi', 'Vpr'], ['Otir', 'Oʻtirish balandligi', 'Vs'],
+    ['Uzunlik', 'Mahsulot uzunligi', 'Di'], ['Yeng', 'Yeng uzunligi', 'Dr'],
+    ['Bilak', 'Bilak yarim aylana', 'Oz'], ['YoqaK', 'Yoqa kengligi', 'Shq'],
+    ['ManjB', 'Manjet balandligi', 'Vm'], ['Tugma', 'Tugma haqi (ustma-ust)', 'Th']
+  ];
+  var DEFAULTS = {
+    ayol:{Sg:46,St:36,Sb:50,Boyin:18,Shp:13.5,Shg:17.5,Dts:40,Dtp:43,Bal:19,Otir:28,Uzunlik:100,Yeng:58,Bilak:9,YoqaK:4.5,ManjB:6,Tugma:2.5},
+    erkak:{Sg:50,St:43,Sb:51,Boyin:20,Shp:15,Shg:19,Dts:44,Dtp:46,Bal:22,Otir:29,Uzunlik:105,Yeng:62,Bilak:10,YoqaK:5,ManjB:6.5,Tugma:3},
+    qiz:{Sg:34,St:28,Sb:37,Boyin:15,Shp:10.5,Shg:14,Dts:30,Dtp:31,Bal:14,Otir:22,Uzunlik:70,Yeng:44,Bilak:7,YoqaK:4,ManjB:5,Tugma:2},
+    bola:{Sg:27,St:24,Sb:30,Boyin:13,Shp:9,Shg:11.5,Dts:24,Dtp:25,Bal:11,Otir:17,Uzunlik:48,Yeng:34,Bilak:6,YoqaK:3.5,ManjB:4,Tugma:2}
+  };
+  function Sheet(){this.p=[];this.t=[];this.x1=1e9;this.y1=1e9;this.x2=-1e9;this.y2=-1e9;}
+  Sheet.prototype.b=function(x,y){if(x<this.x1)this.x1=x;if(x>this.x2)this.x2=x;if(y<this.y1)this.y1=y;if(y>this.y2)this.y2=y;};
+  Sheet.prototype.path=function(d,cls){var n=d.match(/-?\d+(?:\.\d+)?/g)||[];for(var i=0;i+1<n.length;i+=2)this.b(+n[i],+n[i+1]);this.p.push('<path d="'+d+'" class="'+(cls||'edge')+'"/>');};
+  Sheet.prototype.line=function(x1,y1,x2,y2,cls){this.b(x1,y1);this.b(x2,y2);this.p.push('<line x1="'+R(x1)+'" y1="'+R(y1)+'" x2="'+R(x2)+'" y2="'+R(y2)+'" class="'+(cls||'seam')+'"/>');};
+  Sheet.prototype.txt=function(x,y,s,cls,anchor){this.b(x-1,y-1.6);this.b(x+String(s).length*.85,y+.6);this.t.push('<text x="'+R(x)+'" y="'+R(y)+'" class="'+(cls||'lbl')+'"'+(anchor?' text-anchor="'+anchor+'"':'')+'>'+s+'</text>');};
+  Sheet.prototype.merge=function(o,dx,dy){dx=dx||0;dy=dy||0;this.p.push('<g transform="translate('+dx+','+dy+')">'+o.p.join('')+o.t.join('')+'</g>');if(o.x1<1e8){this.b(o.x1+dx,o.y1+dy);this.b(o.x2+dx,o.y2+dy);}};
+  function calib(s,x,y){s.path('M'+x+','+y+' L'+(x+5)+','+y+' L'+(x+5)+','+(y+5)+' L'+x+','+(y+5)+' Z','seam');s.txt(x+2.5,y+3,'5 sm','lbl','middle');}
+  function dart(s,x,y,w,len){s.path('M'+R(x-w/2)+','+R(y)+' L'+R(x)+','+R(y+len)+' L'+R(x+w/2)+','+R(y),'dart');s.line(x,y,x,y+len+2,'fold');}
+  function libos(m){
+    var s=new Sheet(),e=4,ew=1,eh=3,cw=(m.Sg+e)/2,ww=(m.St+ew)/2,hw=(m.Sb+eh)/2,nw=m.Boyin/3+.6;
+    var slope=Math.min(3.2,Math.max(1.6,m.Shp*.19)),aY=m.Bal,b=new Sheet();
+    var bY=m.Dts,hY=m.Dts+18,lY=Math.max(m.Uzunlik,bY+25),wX=ww+2,dy=2;
+    var p='M0,'+R(1.9)+' C'+R(nw*.35)+',1.7 '+R(nw*.82)+',.95 '+R(nw)+',.35 L'+R(m.Shp)+','+R(.35+slope)+' C'+R(m.Shp+3)+','+R(aY*.42)+' '+R(cw-3.2)+','+R(aY*.58)+' '+R(cw)+','+R(aY)+' C'+R(cw-1.7)+','+R(aY+(bY-aY)*.55)+' '+R(wX+1.1)+','+R(bY-4)+' '+R(wX)+','+R(bY)+' C'+R(wX+.7)+','+R(bY+6)+' '+R(hw)+','+R(hY-5)+' '+R(hw)+','+R(hY)+' L'+R(hw)+','+R(lY)+' L0,'+R(lY)+' Z';
+    b.path(p,'edge');dart(b,wX*.42,bY,dy,13);b.line(1.8,6,1.8,lY-12,'grain');b.path('M1.8,'+R(lY-12)+' l-1,2.6 l2,0 Z','grainfill');b.txt(cw*.55,lY-3,'ORQA','panel','middle');b.txt(nw+3,2.2,'yelka','lbl');b.txt(cw-8.5,aY-1.2,'qoʻl oʻmiz','lbl');b.txt(wX*.42+1.4,bY+6,'bel ichi','lbl');b.txt(.8,lY+4,'oʻrta orqa (bukma)','lbl');s.merge(b,0,0);
+    var f=new Sheet(),fY=m.Dtp,fwX=ww+2.5,fhw=hw,fhY=m.Dtp+18,nDep=Math.min(nw+2.4,10);
+    var q='M0,'+R(nDep)+' C'+R(nw*.16)+','+R(nDep*.42)+' '+R(nw*.55)+',.5 '+R(nw)+',.35 L'+R(m.Shp)+','+R(.35+slope)+' C'+R(m.Shp+3.4)+','+R(aY*.4)+' '+R(cw-3.2)+','+R(aY*.56)+' '+R(cw)+','+R(aY)+' C'+R(cw-1.6)+','+R(aY+(fY-aY)*.55)+' '+R(fwX+1.1)+','+R(fY-4)+' '+R(fwX)+','+R(fY)+' C'+R(fwX+.7)+','+R(fY+6)+' '+R(fhw)+','+R(fhY-5)+' '+R(fhw)+','+R(fhY)+' L'+R(fhw)+','+R(lY)+' L0,'+R(lY)+' Z';
+    f.path(q,'edge');dart(f,fwX*.46,fY,2.5,14);f.line(1.8,6,1.8,lY-12,'grain');f.path('M1.8,'+R(lY-12)+' l-1,2.6 l2,0 Z','grainfill');f.txt(cw*.58,lY-3,'OLD','panel','middle');f.txt(nw+3.2,nDep-1,'boʻyin','lbl');f.txt(fwX*.46+1.8,fY+7,'bel ichi','lbl');f.txt(.8,lY+4,'oʻrta old','lbl');s.merge(f,cw+16,0);calib(s,2,lY+12);s.txt(2,lY+26,m.Sg+'–'+m.Sb+' sm · libos asosi (yengsiz blok)','ttl');return{sheet:s,w:cw*2+16,h:lY};
+  }
+  function yubka(m){
+    var s=new Sheet(),hw=(m.Sb+2)/2,ww=(m.St+1)/2,hipY=Math.min(20,Math.max(14,m.Dts*.45)),L=Math.max(m.Uzunlik*.6,hipY+25),take=Math.max(.5,hw-ww),side=Math.min(take*.45,3.5),dt=Math.max(0,take-side),dEach=dt/2;
+    function panel(kind){var g=new Sheet(),wu=ww+dt,p='M0,'+R(kind==='old'?1.5:0)+' L'+R(wu)+','+R(kind==='old'?1.2:0)+' C'+R(wu+side*.4)+','+R(hipY*.45)+' '+R(hw-.6)+','+R(hipY*.6)+' '+R(hw)+','+R(hipY)+' L'+R(hw)+','+R(L)+' L0,'+R(L)+' Z';g.path(p,'edge');var d1=wu*.30,d2=wu*.68;if(dEach>1.2){dart(g,d1,kind==='old'?1.5:0,Math.min(dEach,3),kind==='old'?11:14);dart(g,d2,kind==='old'?1.5:0,Math.min(dEach,3),kind==='old'?9:12);}g.line(1.6,hipY+3,1.6,L-10,'grain');g.path('M1.6,'+R(L-10)+' l-1,2.6 l2,0 Z','grainfill');g.txt(wu*.5,L-3,kind==='old'?'OLD':'ORQA','panel','middle');g.txt(.6,L+4,'oʻrta chiziq','lbl');return g;}
+    s.merge(panel('orqa'),0,0);s.merge(panel('old'),hw+14,0);calib(s,2,L+12);s.txt(2,L+26,'yubka · bel '+m.St+' · boʻksa '+m.Sb,'ttl');return{sheet:s,w:hw*2+14,h:L};
+  }
+  function shim(m){
+    var s=new Sheet(),e=4,hip=(m.Sb+e)/4,waist=(m.St+2)/4,S=Math.max(m.Otir,16),L=Math.max(m.Uzunlik*.95,S+30),stepF=hip*.22+1,stepB=stepF+hip*.14+2,hemF=Math.max(10,hip*.62),hemB=hemF+3;
+    var f=new Sheet(),cf=waist+1.5,crotchX=cf+stepF,hemIn=.6+hemF;
+    var p='M0,0 L'+R(cf)+',0 L'+R(cf)+','+R(S*.55)+' C'+R(cf+stepF*.45)+','+R(S*.78)+' '+R(crotchX-.8)+','+R(S*.9)+' '+R(crotchX)+','+R(S)+' C'+R(crotchX-.4)+','+R(S+(L-S)*.45)+' '+R(hemIn+1.2)+','+R(L-8)+' '+R(hemIn)+','+R(L)+' L.6,'+R(L)+' L0,0 Z';
+    f.path(p,'edge');f.line(cf*.5,4,cf*.5,L-12,'grain');f.path('M'+R(cf*.5)+','+R(L-12)+' l-1,2.6 l2,0 Z','grainfill');f.txt(cf*.55,L-3,'OLD','panel','middle');f.txt(.4,S+4,'yon','lbl');f.txt(crotchX-8,S-1.5,'qadam','lbl');s.merge(f,0,0);
+    var bk=new Sheet(),cfB=waist+3.5,crotchXB=cfB+stepB,hemInB=2.5+hemB;
+    var q='M0,0 L'+R(cfB)+',0 L'+R(cfB)+','+R(S*.5)+' C'+R(cfB+stepB*.5)+','+R(S*.8)+' '+R(crotchXB-1)+','+R(S*.9)+' '+R(crotchXB)+','+R(S)+' C'+R(crotchXB-.5)+','+R(S+(L-S)*.45)+' '+R(hemInB+1.4)+','+R(L-8)+' '+R(hemInB)+','+R(L)+' L2.5,'+R(L)+' L0,0 Z';
+    bk.path(q,'edge');dart(bk,cfB*.5,0,2.4,12);bk.line(cfB*.72,4,cfB*.72,L-12,'grain');bk.path('M'+R(cfB*.72)+','+R(L-12)+' l-1,2.6 l2,0 Z','grainfill');bk.txt(cfB*.6,L-3,'ORQA','panel','middle');bk.txt(.4,S+4,'yon','lbl');s.merge(bk,crotchXB+14,0);calib(s,2,L+12);s.txt(2,L+26,'shim · bel '+m.St+' · oʻtirish '+m.Otir,'ttl');return{sheet:s,w:crotchXB*2+14,h:L};
+  }
+  function yeng(m){
+    var s=new Sheet(),W=m.Sg*.44+3,cap=Math.max(8,m.Bal*.8),L=Math.max(m.Yeng,cap+14),wr=Math.max(m.Bilak+4,W*.42),cx=W/2,g=new Sheet();
+    var p='M0,'+R(cap)+' C'+R(W*.07)+','+R(cap*.34)+' '+R(cx*.58)+',0 '+R(cx)+',0 C'+R(W-cx*.58)+',0 '+R(W-W*.07)+','+R(cap*.34)+' '+R(W)+','+R(cap)+' L'+R(cx+wr/2)+','+R(L)+' L'+R(cx-wr/2)+','+R(L)+' Z';
+    g.path(p,'edge');g.line(cx,3,cx,L-12,'grain');g.path('M'+R(cx)+','+R(L-12)+' l-1,2.6 l2,0 Z','grainfill');g.txt(cx,cap*.55,'yeng boshi','lbl','middle');g.txt(cx,L-3,'YENG','panel','middle');s.merge(g,0,0);calib(s,2,L+12);s.txt(2,L+26,'yeng · eni '+R(W)+' sm · uzunligi '+m.Yeng,'ttl');return{sheet:s,w:W,h:L};
+  }
+  function bezPts(p0,p1,p2,p3,n){var out=[],i,t,u;for(i=0;i<=n;i++){t=i/n;u=1-t;out.push([u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]]);}return out;}
+  function plen(pts){var L=0,dx,dy;for(var i=1;i<pts.length;i++){dx=pts[i][0]-pts[i-1][0];dy=pts[i][1]-pts[i-1][1];L+=Math.sqrt(dx*dx+dy*dy);}return L;}
+  function neckInfo(m){var nw=m.Boyin/3+.6,nDep=Math.min(nw+2.4,10),back=plen(bezPts([0,1.9],[nw*.35,1.7],[nw*.82,.95],[nw,.35],48)),front=plen(bezPts([0,nDep],[nw*.16,nDep*.42],[nw*.55,.5],[nw,.35],48));return{nw:nw,back:back,front:front,half:back+front,total:2*(back+front)};}
+  function arcPts(len,sag,n){if(!(sag>.05)||len/sag<=3.2)sag=len/3.2;var target=len/sag,lo=1e-3,hi=Math.PI-1e-3,k,mid,g;for(k=0;k<90;k++){mid=(lo+hi)/2;g=2*mid/(1-Math.cos(mid));if(g>target)lo=mid;else hi=mid;}var th=(lo+hi)/2,Rr=len/(2*th),out=[],i,ph;for(i=0;i<=n;i++){ph=-th+2*th*i/n;out.push([Rr*Math.sin(ph),Rr*(1-Math.cos(ph))]);}return out;}
+  function poly(pts,close){var d='';for(var i=0;i<pts.length;i++)d+=(i?' L':'M')+R(pts[i][0])+','+R(pts[i][1]);return d+(close?' Z':'');}
+  function bandPts(bot,top,dy){var p=bot.slice(0);for(var i=top.length-1;i>=0;i--)p.push([top[i][0],top[i][1]+dy]);return p;}
+  function tick(g,x,y,dir){g.line(R(x),R(y),R(x),R(y+dir*1.1),'seam');}
+  function shift(pts,dx,dy){return pts.map(function(p){return[p[0]+dx,p[1]+dy];});}
+  function yoqa(m){
+    var s=new Sheet(),ni=neckInfo(m),over=Math.max(1.5,m.Tugma||2.5),cw=Math.max(2.5,m.YoqaK||4.5),sbLen=ni.half+over,sbSag=Math.max(.9,sbLen*.07),hs=Math.max(2.2,Math.min(cw*.85,4.2)),stLen=Math.max(4,sbLen-1.2),lfLen=stLen+.6;
+    var g=new Sheet(),bot=arcPts(sbLen,sbSag,40),top=arcPts(stLen,sbSag*.98,40);
+    g.path(poly(bandPts(bot,top,-hs),true),'edge');g.path(poly(bandPts(shift(bot,0,1),top,-hs-1),true),'seam');tick(g,0,0,1);tick(g,bot[bot.length-1][0],bot[bot.length-1][1],1);tick(g,bot[Math.round(bot.length/2)][0],bot[Math.round(bot.length/2)][1],1);g.txt(.5,-hs-2.4,'buklama (CB)','lbl');g.txt(sbLen*.5,-hs*.42,'STOYKA','panel','middle');g.txt(sbLen*.5,sbSag+4.4,'pastki chok '+R(sbLen)+' sm','lbl','middle');g.txt(sbLen*.5,sbSag+7.4,'balandligi '+R(hs)+' sm · haq 1 sm','lbl','middle');
+    var lg=new Sheet(),lb=arcPts(lfLen,sbSag*1.25,40),lt=arcPts(lfLen*.97,sbSag*1.4,40),rb=lb[lb.length-1],pts=lb.slice(0);pts.push([rb[0]+cw*.38,rb[1]-cw*.55]);for(var i=lt.length-1;i>=0;i--)pts.push([lt[i][0],lt[i][1]-cw]);lg.path(poly(pts,true),'edge');lg.line(lb[0][0],lb[0][1]-cw*.56,rb[0],rb[1]-cw*.56,'fold');tick(lg,lb[0][0],lb[0][1],1);tick(lg,rb[0],rb[1],1);tick(lg,lb[Math.round(lb.length/2)][0],lb[Math.round(lb.length/2)][1],1);lg.txt(lfLen*.42,-cw*.34,'YOQA','panel','middle');lg.txt(lfLen*.5,lb[Math.round(lb.length/2)][1]+5,'chok '+R(lfLen)+' sm · kenglik '+R(cw)+' sm','lbl','middle');
+    var cg=new Sheet(),cLen=2*m.Bilak+2+over,cH=2*Math.max(2.5,m.ManjB||6);
+    cg.path(poly([[0,0],[cLen,0],[cLen,cH],[0,cH]],true),'edge');cg.path(poly([[-1,-1],[cLen+1,-1],[cLen+1,cH+1],[-1,cH+1]],true),'seam');cg.line(0,cH/2,cLen,cH/2,'fold');cg.line(cLen-over/2-.9,cH/2,cLen-over/2+.9,cH/2,'dart');cg.path('M'+R(cLen-over)+','+R(cH/2-.55)+' L'+R(cLen-over+.55)+','+R(cH/2)+' L'+R(cLen-over)+','+R(cH/2+.55)+' L'+R(cLen-over-.55)+','+R(cH/2)+' Z','grainfill');tick(cg,cLen/2,0,1);tick(cg,cLen/2,cH,-1);cg.txt(cLen*.42,cH/2-1.2,'MANJET','panel','middle');cg.txt(cLen*.5,cH+4.6,'uzunlik '+R(cLen)+' sm · balandlik '+R(cH/2)+' sm','lbl','middle');cg.txt(cLen*.5,cH+7.6,'buklama · tugma teshigi · haq 1 sm','lbl','middle');
+    s.merge(g,0,0);var y2=g.y2+16;s.merge(lg,0,y2);var xr=Math.max(g.x2,lg.x2)+22;s.merge(cg,xr,0);var bottom=Math.max(lg.y2+y2,cg.y2);calib(s,2,bottom+10);s.txt(2,bottom+26,'yoqa + manjet · boʻyin choki '+R(ni.total)+' sm · stoyka '+R(sbLen)+' · barg '+R(lfLen)+' · manjet '+R(cLen)+' sm','ttl');return{sheet:s,w:Math.max(xr+cLen,g.x2)+6,h:bottom};
+  }
+  var DRAW={libos:libos,yubka:yubka,shim:shim,yeng:yeng,yoqa:yoqa};
+  var NAMES={libos:'Libos asosi',yubka:'Yubka',shim:'Shim',yeng:'Yeng',yoqa:'Yoqa + manjet'};
+  var NOTES={
+    libos:'Old va orqa boʻlaklar alohida chiziladi. Koʻkrak erkinligi +4 sm, bel +1 sm, boʻksa +3 sm qoʻshilgan. Yelka va yon choklar 1 sm, boʻyin va qoʻl oʻmizi 0,7–1 sm haq qoldirib kesiladi.',
+    yubka:'Bel ichlari (dart) yon chok bilan birga belning ortiqchasini yopadi. Yon chok uchun 1,5 sm, bel uchun 1 sm, etak uchun 3–4 sm haq qoldiriladi.',
+    shim:'Oldi va orqa boʻlaklar alohida. Qadam kengaytmasi va oʻtirish chuqurligi boʻyicha nazorat chizigʻini tekshiring. Bel bogʻich uchun 3–4 sm qoʻshimcha kerak boʻladi.',
+    yeng:'Yeng boshi qoʻl oʻmizi uzunligiga mos boʻlishi shart: yigʻma miqdori 2–4 sm oraligʻida boʻlsin. Yonma-yon choklar 1 sm haq bilan.',
+    yoqa:'Stoykaning pastki choki boʻyin chokining yarmiga teng (bargacha tugma haqi qoʻshilgan) — shuning uchun yoqa boʻyinga aniq oʻtiradi. Bargning pastki choki stoyka yuqori chokiga mos. Manjet uzunligi = bilak aylanasi + 2 sm erkinlik + tugma haqi. Uchala boʻlak ham CB da buklanadi, haq 1 sm.'
+  };
+  function buildSVG(key,m){
+    var res=(DRAW[key]||libos)(m),s=res.sheet,pad=8,x1=s.x1-pad,y1=s.y1-pad,w=Math.max(s.x2-s.x1+pad*2,20),h=Math.max(s.y2-s.y1+pad*2,20);
+    var css='.edge{fill:#fdfefd;stroke:#12211f;stroke-width:.42;stroke-linejoin:round}.dart{fill:none;stroke:#b45309;stroke-width:.34}.fold{stroke:#b45309;stroke-width:.2;stroke-dasharray:1.2 .8}.seam{fill:none;stroke:#0f766e;stroke-width:.3;stroke-dasharray:1.4 1}.grain{stroke:#0e7490;stroke-width:.28}.grainfill{fill:#0e7490}.lbl{font-family:sans-serif;font-size:1.5px;fill:#5d716d}.panel{font-family:sans-serif;font-size:2px;font-weight:700;fill:#12211f;letter-spacing:.3px}.ttl{font-family:sans-serif;font-size:1.9px;font-weight:700;fill:#0f766e}';
+    var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+R(w)+'cm" height="'+R(h)+'cm" viewBox="'+R(x1)+' '+R(y1)+' '+R(w)+' '+R(h)+'"><style>'+css+'</style><rect x="'+R(x1)+'" y="'+R(y1)+'" width="'+R(w)+'" height="'+R(h)+'" fill="#fff"/>'+s.p.join('')+s.t.join('')+'</svg>';
+    return{svg:svg,note:NOTES[key]||'',name:NAMES[key]||key,w:w,h:h};
+  }
+  window.TC={FIELDS:FIELDS,DEFAULTS:DEFAULTS,buildSVG:buildSVG,NAMES:NAMES,NOTES:NOTES,debug:{neckInfo:neckInfo,arcPts:arcPts,plen:plen}};
+})();
