@@ -19,6 +19,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Set up Node.js for geometry tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run pattern geometry tests
+        run: node test/pattern_test.js
       - name: Prepare Android SDK
         uses: android-actions/setup-android@v3
       - name: Install Android SDK packages
