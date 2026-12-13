@@ -14,27 +14,36 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
+
       - name: Set up Node.js for geometry tests
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+
       - name: Run pattern geometry tests
         run: node test/pattern_test.js
+
       - name: Prepare Android SDK
         uses: android-actions/setup-android@v3
-      - name: Install Android SDK packages
-        run: sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+        with:
+          packages: |
+            platform-tools
+            platforms;android-34
+            build-tools;34.0.0
+
       - name: Create temporary CI signing key
         run: |
           keytool -genkeypair -v -keystore "$RUNNER_TEMP/tikuvcad-ci.jks" \
             -storepass ci-only-password -keypass ci-only-password \
             -alias tikuvcad-ci -keyalg RSA -keysize 2048 -validity 2 \
             -dname "CN=TikuvCAD CI, OU=Build, O=TikuvCAD, L=Tashkent, C=UZ"
+
       - name: Build and sign APK
         env:
           ANDROID_API_LEVEL: "34"
@@ -46,6 +55,7 @@ jobs:
         run: |
           chmod +x ./build_apk.sh
           ./build_apk.sh
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
