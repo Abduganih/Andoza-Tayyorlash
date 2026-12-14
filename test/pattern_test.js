@@ -14,6 +14,20 @@ for(const t of types)for(const p of pats){
  if(p==='libos'&&t==='ayol')fs.writeFileSync(path.join(__dirname,'sample.svg'),svg);
  if(p==='yoqa'&&t==='ayol')fs.writeFileSync(path.join(__dirname,'sample_yoqa.svg'),svg);
 }
+console.log('\n--- bodice front/back and dart regression ---');
+const base=TC.buildSVG('libos',TC.DEFAULTS.ayol).svg;
+const edgePaths=[...base.matchAll(/<path d="([^"]*)" class="edge"\/>/g)].map(x=>x[1]);
+const dartPaths=[...base.matchAll(/<path d="([^"]*)" class="dart"\/>/g)].map(x=>x[1]);
+if(edgePaths.length<2||edgePaths[0]===edgePaths[1])bad('front/back bodice outlines must be distinct');
+else console.log('OK  | front and back bodice outlines are distinct');
+if(dartPaths.length<2)bad('front/back waist darts missing');
+else console.log('OK  | front and back waist darts are present');
+const narrower=Object.assign({},TC.DEFAULTS.ayol,{St:32});
+const wider=Object.assign({},TC.DEFAULTS.ayol,{St:42});
+const narrowDarts=[...TC.buildSVG('libos',narrower).svg.matchAll(/<path d="([^"]*)" class="dart"\/>/g)].map(x=>x[1]).join('|');
+const wideDarts=[...TC.buildSVG('libos',wider).svg.matchAll(/<path d="([^"]*)" class="dart"\/>/g)].map(x=>x[1]).join('|');
+if(narrowDarts===wideDarts)bad('waist dart geometry does not respond to waist measurement');
+else console.log('OK  | waist darts respond to waist measurement');
 console.log('\n--- collar / neckline seam consistency ---');
 for(const t of types){const m=TC.DEFAULTS[t],ni=TC.debug.neckInfo(m),over=Math.max(1.5,m.Tugma),stand=ni.half+over,drawn=TC.debug.plen(TC.debug.arcPts(stand,Math.max(.9,stand*.07),200)),arcErr=Math.abs(drawn-stand),matchErr=Math.abs((2*stand-2*over)-ni.total),ok=arcErr<.05&&matchErr<.05;if(!ok)bad(t+' seam mismatch');console.log((ok?'OK  ':'FAIL')+' | '+t+' neckline '+rd(ni.total)+' cm, stand '+rd(stand)+' cm, arc error '+rd(arcErr));}
 console.log('\n--- edge measurements ---');
