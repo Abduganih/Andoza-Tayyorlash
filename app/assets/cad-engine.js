@@ -1,0 +1,81 @@
+/* TikuvCAD Professional CAD geometry core — centimeters, Y-down SVG coordinates. */
+(function (root) {
+  'use strict';
+  function point(x, y) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) throw new TypeError('Nuqta koordinatasi son bo‘lishi kerak');
+    return { x: x, y: y };
+  }
+  function distance(a, b) { return Math.hypot(b.x - a.x, b.y - a.y); }
+  function lerp(a, b, t) { return point(a.x + (b.x-a.x)*t, a.y + (b.y-a.y)*t); }
+  function normalize(v) {
+    var n = Math.hypot(v.x, v.y);
+    if (n < 1e-10) throw new RangeError('Nol uzunlikdagi vektor');
+    return point(v.x/n, v.y/n);
+  }
+  function lineIntersection(a, b, c, d) {
+    var rx=b.x-a.x, ry=b.y-a.y, sx=d.x-c.x, sy=d.y-c.y;
+    var den=rx*sy-ry*sx;
+    if (Math.abs(den)<1e-10) return null;
+    var t=((c.x-a.x)*sy-(c.y-a.y)*sx)/den;
+    return point(a.x+t*rx,a.y+t*ry);
+  }
+  function cubic(p0,p1,p2,p3,t) {
+    var u=1-t;
+    return point(
+      u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x,
+      u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y
+    );
+  }
+  function sampleCubic(p0,p1,p2,p3,steps) {
+    steps=Math.max(2,Math.floor(steps||32));
+    var out=[];
+    for(var i=0;i<=steps;i++) out.push(cubic(p0,p1,p2,p3,i/steps));
+    return out;
+  }
+  function polylineLength(points) {
+    var sum=0;
+    for(var i=1;i<points.length;i++) sum+=distance(points[i-1],points[i]);
+    return sum;
+  }
+  function bounds(points) {
+    if(!points.length) return null;
+    var minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+    points.forEach(function(p){minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);maxX=Math.max(maxX,p.x);maxY=Math.max(maxY,p.y);});
+    return {minX:minX,minY:minY,maxX:maxX,maxY:maxY,width:maxX-minX,height:maxY-minY};
+  }
+  function offsetPolyline(points, amount) {
+    if(!Array.isArray(points)||points.length<2) throw new RangeError('Offset uchun kamida 2 nuqta kerak');
+    if(!Number.isFinite(amount)) throw new TypeError('Offset masofasi son bo‘lishi kerak');
+    var segs=[];
+    for(var i=1;i<points.length;i++){
+      var dx=points[i].x-points[i-1].x,dy=points[i].y-points[i-1].y,n=Math.hypot(dx,dy);
+      if(n<1e-10) throw new RangeError('Polyline ichida ustma-ust nuqtalar bor');
+      segs.push({a:points[i-1],b:points[i],nx:dy/n,ny:-dx/n});
+    }
+    var out=[point(points[0].x+segs[0].nx*amount,points[0].y+segs[0].ny*amount)];
+    for(var j=1;j<points.length-1;j++){
+      var prev=segs[j-1],next=segs[j];
+      var a=point(points[j].x+prev.nx*amount,points[j].y+prev.ny*amount);
+      var b=point(points[j].x+next.nx*amount,points[j].y+next.ny*amount);
+      var hit=lineIntersection(a,point(a.x+prev.b.x-prev.a.x,a.y+prev.b.y-prev.a.y),b,point(b.x+next.b.x-next.a.x,b.y+next.b.y-next.a.y));
+      out.push(hit||lerp(a,b,.5));
+    }
+    var last=segs[segs.length-1];
+    out.push(point(points[points.length-1].x+last.nx*amount,points[points.length-1].y+last.ny*amount));
+    return out;
+  }
+  function transform(points, matrix) {
+    if(!Array.isArray(matrix)||matrix.length!==6) throw new TypeError('Transform 6 ta qiymatdan iborat bo‘lishi kerak');
+    return points.map(function(p){return point(matrix[0]*p.x+matrix[2]*p.y+matrix[4],matrix[1]*p.x+matrix[3]*p.y+matrix[5]);});
+  }
+  function path(points, close) {
+    if(!points.length) return '';
+    var s='M'+fmt(points[0].x)+','+fmt(points[0].y);
+    for(var i=1;i<points.length;i++) s+=' L'+fmt(points[i].x)+','+fmt(points[i].y);
+    return s+(close?' Z':'');
+  }
+  function fmt(n){return String(Math.round(n*10000)/10000);}
+  root.TCCAD={version:'0.1.0',units:'cm',point:point,distance:distance,lerp:lerp,normalize:normalize,
+    lineIntersection:lineIntersection,cubic:cubic,sampleCubic:sampleCubic,polylineLength:polylineLength,
+    bounds:bounds,offsetPolyline:offsetPolyline,transform:transform,path:path};
+})(typeof window!=='undefined'?window:globalThis);
