@@ -3,11 +3,13 @@
   'use strict';
   var NS='http://www.w3.org/2000/svg', KEY='tikuvcad.cad.layers.v1';
   var tool='select', items=[], selected=null, pending=[], history=[], future=[], svg=null, overlay=null, readout=null;
-  var drag=null, snap=true, bound=false;
+  var drag=null, snap=true, bound=false, documentKey='libos';
+  function storageKey(){return KEY+'.'+documentKey;}
+  function setDocumentKey(k){k=String(k||'libos');if(k===documentKey)return;save();documentKey=k;items=[];selected=null;pending=[];history=[];future=[];load();render();}
   function el(tag,attrs){var n=document.createElementNS(NS,tag);Object.keys(attrs||{}).forEach(function(k){n.setAttribute(k,attrs[k]);});return n;}
   function clone(v){return JSON.parse(JSON.stringify(v));}
-  function save(){try{localStorage.setItem(KEY,JSON.stringify(items));}catch(e){}}
-  function load(){try{var v=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(v))items=v;}catch(e){items=[];}}
+  function save(){try{localStorage.setItem(storageKey(),JSON.stringify(items));}catch(e){}}
+  function load(){try{var v=JSON.parse(localStorage.getItem(storageKey())||'[]');if(Array.isArray(v))items=v;}catch(e){items=[];}}
   function checkpoint(){history.push(JSON.stringify(items));if(history.length>60)history.shift();future=[];save();}
   function undo(){if(!history.length)return;future.push(JSON.stringify(items));items=JSON.parse(history.pop());selected=null;save();render();}
   function redo(){if(!future.length)return;history.push(JSON.stringify(items));items=JSON.parse(future.pop());selected=null;save();render();}
@@ -113,7 +115,7 @@
     else ['a','b','c1','c2'].forEach(function(k){if(orig[k])it[k]={x:orig[k].x+dx,y:orig[k].y+dy};});
     render();
   }
-  function onUp(){if(drag){history.push(JSON.stringify(drag.original?items.map(function(x){return x.id===drag.id?drag.original:x;}):items));if(history.length>60)history.shift();future=[];drag=null;save();}}
+  function onUp(){if(drag){var before=JSON.stringify(items.map(function(x){return x.id===drag.id?drag.original:x;}));if(before!==JSON.stringify(items)){history.push(before);if(history.length>60)history.shift();future=[];save();}drag=null;}}
   function attach(target){if(!target||target===svg)return;svg=target;svg.style.touchAction='none';svg.addEventListener('pointerdown',onDown);svg.addEventListener('pointermove',onMove);svg.addEventListener('pointerup',onUp);svg.addEventListener('pointercancel',onUp);render();}
   function bind(){if(bound)return;bound=true;load();
     document.querySelectorAll('[data-cad-tool]').forEach(function(b){b.addEventListener('click',function(){var t=b.dataset.cadTool;if(t==='clear'){clear();return;}setTool(t);});});
@@ -124,6 +126,6 @@
     var canvas=document.getElementById('canvas');if(canvas){new MutationObserver(function(){var target=canvas.querySelector('svg');if(target)attach(target);}).observe(canvas,{childList:true,subtree:true});var initial=canvas.querySelector('svg');if(initial)attach(initial);}
     setTool('select');
   }
-  root.TikuvCADEditor={attach:attach,setTool:setTool,undo:undo,redo:redo,clear:clear,getItems:function(){return clone(items);},applyManual:applyManual,deleteSelected:deleteSelected,duplicateSelected:duplicateSelected};
+  root.TikuvCADEditor={attach:attach,setTool:setTool,undo:undo,redo:redo,clear:clear,getItems:function(){return clone(items);},setDocumentKey:setDocumentKey,applyManual:applyManual,deleteSelected:deleteSelected,duplicateSelected:duplicateSelected};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind();
 })(window);
