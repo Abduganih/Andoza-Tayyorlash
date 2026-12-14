@@ -56,12 +56,13 @@
     svg.appendChild(overlay);
     drawBaseHandles();populateManual();updateReadout();
   }
-  function updateReadout(msg){var elr=document.getElementById('cadStatus');if(!elr)return;if(msg){elr.textContent=msg;return;}var t=selected&&items.find(function(x){return x.id===selected;});if(t){if(t.type==='point')elr.textContent='Nuqta: X '+mm(t.p.x*10)+', Y '+mm(t.p.y*10);else if(t.a&&t.b)elr.textContent=(t.type==='curve'?'Egri chiziq':t.type==='offset'?'Offset':t.type==='measure'?'O‘lchov':'Chiziq')+' · '+mm((t.type==='curve'&&root.TCCAD?root.TCCAD.cubicLength(t.a,t.c1,t.c2,t.b):d(t.a,t.b))*10)+' · burchak '+(Math.atan2(t.b.y-t.a.y,t.b.x-t.a.x)*180/Math.PI).toFixed(1)+'°';else elr.textContent='Detal tanlandi';}else elr.textContent='Aniqlik: 1 mm · koordinata va uzunliklar mm da hisoblanadi';}
+  function updateReadout(msg){var elr=document.getElementById('cadStatus');if(!elr)return;if(msg){elr.textContent=msg;return;}if(baseSelected){var bp=basePaths.find(function(x){return x.index===baseSelected.index;}),seg=bp&&bp.segs[baseSelected.si],q=seg&&seg[baseSelected.handle];if(q){var rp=transformPoint(bp.matrix,q);elr.textContent='Asosiy andoza nuqtasi · X '+mm(rp.x*10)+' · Y '+mm(rp.y*10);return;}}var t=selected&&items.find(function(x){return x.id===selected;});if(t){if(t.type==='point')elr.textContent='Nuqta: X '+mm(t.p.x*10)+', Y '+mm(t.p.y*10);else if(t.a&&t.b)elr.textContent=(t.type==='curve'?'Egri chiziq':t.type==='offset'?'Offset':t.type==='measure'?'O‘lchov':'Chiziq')+' · '+mm((t.type==='curve'&&root.TCCAD?root.TCCAD.cubicLength(t.a,t.c1,t.c2,t.b):d(t.a,t.b))*10)+' · burchak '+(Math.atan2(t.b.y-t.a.y,t.b.x-t.a.x)*180/Math.PI).toFixed(1)+'°';else elr.textContent='Detal tanlandi';}else elr.textContent='Aniqlik: 1 mm · koordinata va uzunliklar mm da hisoblanadi';}
 
   function val(id){var e=document.getElementById(id);return e&&e.value!==''?Number(e.value):null;}
   function put(id,v){var e=document.getElementById(id);if(e)e.value=v===undefined||v===null?'':(Math.round(v*10)/10).toFixed(1);}
   function populateManual(){
     var it=items.find(function(x){return x.id===selected;}),type=document.getElementById('cadEditType');
+    if(!it&&baseSelected){var bp=basePaths.find(function(x){return x.index===baseSelected.index;}),seg=bp&&bp.segs[baseSelected.si],key=baseSelected.handle,q=seg&&seg[key];if(type)type.textContent='Asosiy andoza · '+key;['cadAx','cadAy','cadBx','cadBy','cadC1x','cadC1y','cadC2x','cadC2y','cadLength','cadAngle'].forEach(function(k){put(k,null);});if(q){put(key==='p'?'cadAx':key==='c1'?'cadC1x':'cadC2x',q.x*10);put(key==='p'?'cadAy':key==='c1'?'cadC1y':'cadC2y',q.y*10);}return;}
     if(!it){if(type)type.textContent='Tanlanmagan';['cadAx','cadAy','cadBx','cadBy','cadC1x','cadC1y','cadC2x','cadC2y','cadLength','cadAngle'].forEach(function(k){put(k,null);});return;}
     if(type)type.textContent=it.type==='curve'?'Egri chiziq':it.type==='point'?'Nuqta':it.type==='offset'?'Offset':it.type==='measure'?'O‘lchov':'Chiziq';
     var a=it.type==='point'?it.p:it.a,b=it.b;
@@ -71,6 +72,7 @@
   }
   function applyManual(){
     var it=items.find(function(x){return x.id===selected;});
+    if(!it&&baseSelected){var bp=basePaths.find(function(x){return x.index===baseSelected.index;}),seg=bp&&bp.segs[baseSelected.si],key=baseSelected.handle,xid=key==='p'?'cadAx':key==='c1'?'cadC1x':'cadC2x',yid=key==='p'?'cadAy':key==='c1'?'cadC1y':'cadC2y',xv=val(xid),yv=val(yid);if(!bp||!seg||xv===null||yv===null||!Number.isFinite(xv)||!Number.isFinite(yv)){updateReadout('Tanlangan kontur nuqtasining X/Y qiymatini kiriting');return;}checkpointBase();seg[key]={x:xv/10,y:yv/10};bp.d=pathString(bp.segs);bp.path.setAttribute('d',bp.d);bp.edited=true;saveBase();baseHistory.push(JSON.stringify(basePaths.map(function(p){return{index:p.index,d:p.d};})));if(baseHistory.length>60)baseHistory.shift();baseFuture=[];refreshBase();render();updateReadout('Asosiy andoza nuqtasi qo‘lda o‘zgartirildi');return;}
     if(!it){updateReadout('Avval tahrirlanadigan nuqta yoki chiziqni tanlang');return;}
     var ax=val('cadAx'),ay=val('cadAy'),bx=val('cadBx'),by=val('cadBy');
     if(ax===null||ay===null||!Number.isFinite(ax)||!Number.isFinite(ay)){updateReadout('A nuqtaning X/Y qiymatlari to‘g‘ri bo‘lishi kerak');return;}
