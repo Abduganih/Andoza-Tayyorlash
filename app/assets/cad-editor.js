@@ -3,7 +3,8 @@
   'use strict';
   var NS='http://www.w3.org/2000/svg', KEY='tikuvcad.cad.layers.v1';
   var tool='select', items=[], selected=null, pending=[], history=[], future=[], svg=null, overlay=null, readout=null;
-  var drag=null, snap=true, bound=false, documentKey='libos', basePaths=[], baseSelected=null, baseHistory=[], baseFuture=[];\n  var activePointers={},multiTouch=false,gestureLock=false,lastCentroid=null;\n  function centroid(){var ids=Object.keys(activePointers);if(!ids.length)return null;var x=0,y=0;ids.forEach(function(id){x+=activePointers[id].x;y+=activePointers[id].y;});return{x:x/ids.length,y:y/ids.length};}
+  var drag=null, snap=true, bound=false, documentKey='libos', basePaths=[], baseSelected=null, baseHistory=[], baseFuture=[];
+  var activePointers={},multiTouch=false,gestureLock=false,lastCentroid=null;\n  function centroid(){var ids=Object.keys(activePointers);if(!ids.length)return null;var x=0,y=0;ids.forEach(function(id){x+=activePointers[id].x;y+=activePointers[id].y;});return{x:x/ids.length,y:y/ids.length};}
   function storageKey(){return KEY+'.'+documentKey;}
   function baseKey(){return KEY+'.base.'+documentKey;}
   function readBase(){try{return JSON.parse(localStorage.getItem(baseKey())||'{}');}catch(e){return{};}}
