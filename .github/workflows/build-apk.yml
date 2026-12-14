@@ -34,6 +34,9 @@ jobs:
       - name: Run pattern geometry tests
         run: node test/pattern_test.js
 
+      - name: Run pattern document and grading tests
+        run: node test/pattern_document_test.js
+
       - name: Configure preinstalled Android SDK
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
