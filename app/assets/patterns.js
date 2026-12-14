@@ -27,14 +27,50 @@
   function calib(s,x,y){s.path('M'+x+','+y+' L'+(x+5)+','+y+' L'+(x+5)+','+(y+5)+' L'+x+','+(y+5)+' Z','seam');s.txt(x+2.5,y+3,'5 sm','lbl','middle');}
   function dart(s,x,y,w,len){s.path('M'+R(x-w/2)+','+R(y)+' L'+R(x)+','+R(y+len)+' L'+R(x+w/2)+','+R(y),'dart');s.line(x,y,x,y+len+2,'fold');}
   function libos(m){
-    var s=new Sheet(),e=4,ew=1,eh=3,cw=(m.Sg+e)/2,ww=(m.St+ew)/2,hw=(m.Sb+eh)/2,nw=m.Boyin/3+.6;
-    var slope=Math.min(3.2,Math.max(1.6,m.Shp*.19)),aY=m.Bal,b=new Sheet();
-    var bY=m.Dts,hY=m.Dts+18,lY=Math.max(m.Uzunlik,bY+25),wX=ww+2,dy=2;
-    var p='M0,'+R(1.9)+' C'+R(nw*.35)+',1.7 '+R(nw*.82)+',.95 '+R(nw)+',.35 L'+R(m.Shp)+','+R(.35+slope)+' C'+R(m.Shp+3)+','+R(aY*.42)+' '+R(cw-3.2)+','+R(aY*.58)+' '+R(cw)+','+R(aY)+' C'+R(cw-1.7)+','+R(aY+(bY-aY)*.55)+' '+R(wX+1.1)+','+R(bY-4)+' '+R(wX)+','+R(bY)+' C'+R(wX+.7)+','+R(bY+6)+' '+R(hw)+','+R(hY-5)+' '+R(hw)+','+R(hY)+' L'+R(hw)+','+R(lY)+' L0,'+R(lY)+' Z';
-    b.path(p,'edge');dart(b,wX*.42,bY,dy,13);b.line(1.8,6,1.8,lY-12,'grain');b.path('M1.8,'+R(lY-12)+' l-1,2.6 l2,0 Z','grainfill');b.txt(cw*.55,lY-3,'ORQA','panel','middle');b.txt(nw+3,2.2,'yelka','lbl');b.txt(cw-8.5,aY-1.2,'qoʻl oʻmiz','lbl');b.txt(wX*.42+1.4,bY+6,'bel ichi','lbl');b.txt(.8,lY+4,'oʻrta orqa (bukma)','lbl');s.merge(b,0,0);
-    var f=new Sheet(),fY=m.Dtp,fwX=ww+2.5,fhw=hw,fhY=m.Dtp+18,nDep=Math.min(nw+2.4,10);
-    var q='M0,'+R(nDep)+' C'+R(nw*.16)+','+R(nDep*.42)+' '+R(nw*.55)+',.5 '+R(nw)+',.35 L'+R(m.Shp)+','+R(.35+slope)+' C'+R(m.Shp+3.4)+','+R(aY*.4)+' '+R(cw-3.2)+','+R(aY*.56)+' '+R(cw)+','+R(aY)+' C'+R(cw-1.6)+','+R(aY+(fY-aY)*.55)+' '+R(fwX+1.1)+','+R(fY-4)+' '+R(fwX)+','+R(fY)+' C'+R(fwX+.7)+','+R(fY+6)+' '+R(fhw)+','+R(fhY-5)+' '+R(fhw)+','+R(fhY)+' L'+R(fhw)+','+R(lY)+' L0,'+R(lY)+' Z';
-    f.path(q,'edge');dart(f,fwX*.46,fY,2.5,14);f.line(1.8,6,1.8,lY-12,'grain');f.path('M1.8,'+R(lY-12)+' l-1,2.6 l2,0 Z','grainfill');f.txt(cw*.58,lY-3,'OLD','panel','middle');f.txt(nw+3.2,nDep-1,'boʻyin','lbl');f.txt(fwX*.46+1.8,fY+7,'bel ichi','lbl');f.txt(.8,lY+4,'oʻrta old','lbl');s.merge(f,cw+16,0);calib(s,2,lY+12);s.txt(2,lY+26,m.Sg+'–'+m.Sb+' sm · libos asosi (yengsiz blok)','ttl');return{sheet:s,w:cw*2+16,h:lY};
+    var s=new Sheet();
+    var chest=(m.Sg+4)/2, waist=(m.St+1)/2, hip=(m.Sb+3)/2;
+    var backY=m.Dts, frontY=m.Dtp, underY=Math.max(m.Bal,8);
+    var hemY=Math.max(m.Uzunlik,Math.max(backY,frontY)+25), hipDrop=18;
+    var neckW=Math.max(3.5,m.Boyin/3+.6);
+    var slope=Math.min(3.2,Math.max(1.6,m.Shp*.19));
+    function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+    function panel(front){
+      var g=new Sheet(), waistY=front?frontY:backY;
+      var dartIntake=clamp((chest-waist)* (front?.42:.58),.8,4.2);
+      var waistX=waist+dartIntake;
+      var hipY=waistY+hipDrop, neckDepth=front?Math.min(neckW+2.4,10):1.9;
+      var shoulderY=.35+slope+(front?.35:0);
+      var shoulderX=m.Shp, armX=chest;
+      var arm1x=shoulderX+(front?3.8:2.6);
+      var arm2x=armX-(front?2.8:3.4);
+      var side1=waistX+(front?.7:.4);
+      var side2=hip+(front?.4:.2);
+      var d='M0,'+R(neckDepth)+
+        ' C'+R(neckW*.18)+','+R(neckDepth*.38)+' '+R(neckW*.62)+',.48 '+R(neckW)+',.35'+
+        ' L'+R(shoulderX)+','+R(shoulderY)+
+        ' C'+R(arm1x)+','+R(underY*.34)+' '+R(arm2x)+','+R(underY*.57)+' '+R(armX)+','+R(underY)+
+        ' C'+R(armX-.7)+','+R(underY+(waistY-underY)*.48)+' '+R(side1)+','+R(waistY-3)+' '+R(waistX)+','+R(waistY)+
+        ' C'+R(waistX+.8)+','+R(waistY+6)+' '+R(side2)+','+R(hipY-5)+' '+R(hip)+','+R(hipY)+
+        ' L'+R(hip)+','+R(hemY)+' L0,'+R(hemY)+' Z';
+      g.path(d,'edge');
+      var dartX=clamp(waistX*(front?.46:.43),waistX*.3,waistX*.68);
+      var dartLen=front?14:12;
+      dart(g,dartX,waistY,dartIntake,dartLen);
+      g.line(1.8,6,1.8,hemY-12,'grain');
+      g.path('M1.8,'+R(hemY-12)+' l-1,2.6 l2,0 Z','grainfill');
+      g.txt(waistX*.55,hemY-3,front?'OLD':'ORQA','panel','middle');
+      g.txt(neckW+2,front?neckDepth-1:2.2,front?'old boʻyin':'orqa boʻyin','lbl');
+      g.txt(armX-8,underY-1,front?'old qoʻl oʻmizi':'orqa qoʻl oʻmizi','lbl');
+      g.txt(dartX+dartIntake/2+1,waistY+6,'bel vitochkasi','lbl');
+      g.txt(.8,hemY+4,front?'oʻrta old':'oʻrta orqa (bukma)','lbl');
+      return g;
+    }
+    var back=panel(false),front=panel(true);
+    s.merge(back,0,0);
+    s.merge(front,chest+16,0);
+    calib(s,2,hemY+12);
+    s.txt(2,hemY+26,'libos asosi · koʻkrak '+m.Sg+' · bel '+m.St+' · boʻksa '+m.Sb+' sm','ttl');
+    return{sheet:s,w:chest*2+16,h:hemY};
   }
   function yubka(m){
     var s=new Sheet(),hw=(m.Sb+2)/2,ww=(m.St+1)/2,hipY=Math.min(20,Math.max(14,m.Dts*.45)),L=Math.max(m.Uzunlik*.6,hipY+25),take=Math.max(.5,hw-ww),side=Math.min(take*.45,3.5),dt=Math.max(0,take-side),dEach=dt/2;
