@@ -14,7 +14,7 @@
   function snapPoint(p){return snap?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10}:p;}
   function coords(evt){var p=svg.createSVGPoint();p.x=evt.clientX;p.y=evt.clientY;var m=svg.getScreenCTM();if(!m)return{x:0,y:0};var q=p.matrixTransform(m.inverse());return snapPoint({x:q.x,y:q.y});}
   function fmt(n){return (Math.round(n*1000)/10).toFixed(1);}
-  function mm(n){return (Math.round(n*1000)/10).toFixed(1)+' mm';}
+  function mm(n){return (Math.round(n*10)/10).toFixed(1)+' mm';}
   function textAt(x,y,value,color,size){var t=node('text',{x:x,y:y,fill:color||'#334155','font-size':size||'1.35','text-anchor':'middle','paint-order':'stroke','stroke':'#fff','stroke-width':'.45','stroke-linejoin':'round'});t.textContent=value;overlay.appendChild(t);}
   function d(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
   function lineDistance(p,a,b){var dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy;if(!l)return d(p,a);var t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/l));return d(p,{x:a.x+t*dx,y:a.y+t*dy});}
