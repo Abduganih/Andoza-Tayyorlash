@@ -10,14 +10,15 @@ var AI=[
 {n:'DeepSeek',d:'Bepul, cheklovsiz',u:'https://chat.deepseek.com',c:'#4d6bfe',i:'⌘'},
 {n:'Grok',d:'xAI · bepul',u:'https://grok.com',c:'#111827',i:'✕'},
 {n:'Perplexity',d:'Manba bilan javob',u:'https://www.perplexity.ai',c:'#20808d',i:'❋'}];
-var state={type:'ayol',m:null,pat:'libos'};
+var state={type:'ayol',m:null,pat:'libos'},zoom=1.5;
 var $=function(id){return document.getElementById(id);};
 function toast(t){var el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(function(){el.classList.remove('on');},2200);}
 function isAndroid(){return typeof window.Android!=='undefined';}
 function openUrl(u){if(isAndroid()&&window.Android.openUrl){window.Android.openUrl(u);return;}var w=window.open(u,'_blank','noopener');if(!w)location.href=u;}
 function renderFields(){var box=$('fields');box.innerHTML='';TC.FIELDS.forEach(function(f){var l=document.createElement('label');l.className='fl';l.innerHTML='<span>'+f[1]+' <i class="unit">('+f[2]+')</i></span><input type="number" step="0.5" min="0" inputmode="decimal" data-k="'+f[0]+'" value="'+state.m[f[0]]+'">';box.appendChild(l);});box.querySelectorAll('input').forEach(function(inp){inp.addEventListener('input',function(){var v=parseFloat(inp.value);if(!isNaN(v)&&v>0)state.m[inp.dataset.k]=v;draw();save();});});}
 function setType(t){state.type=t;state.m=Object.assign({},TC.DEFAULTS[t]);document.querySelectorAll('#typeChips .chip').forEach(function(c){c.classList.toggle('active',c.dataset.type===t);});var hint={ayol:'Ayollar uchun 44–48 oʻlcham andozasi. Qiymatlarni oʻz oʻlchovingizga almashtiring.',erkak:'Erkaklar uchun 48–50 oʻlcham andozasi.',qiz:'7–12 yosh qizlar uchun andoza.',bola:'3–6 yosh bolalar uchun andoza.'};$('typeHint').textContent=hint[t]||'';renderFields();draw();save();}
-function draw(){var r=TC.buildSVG(state.pat,state.m);$('canvas').innerHTML=r.svg;$('patInfo').textContent=r.note;renderSummary();}
+function applyZoom(){var svg=svgMarkup(),label=$('zoomLabel');if(svg)svg.style.width=(zoom*100)+'%';if(label)label.textContent=Math.round(zoom*100)+'%';}
+function draw(){var r=TC.buildSVG(state.pat,state.m);$('canvas').innerHTML=r.svg;applyZoom();$('patInfo').textContent=r.note;renderSummary();}
 function renderSummary(){var m=state.m,txt='TIKUVCAD — '+(TC.NAMES[state.pat]||'')+'\n';txt+='Guruh: '+state.type+'\n------------------------------\n';TC.FIELDS.forEach(function(f){if(m[f[0]]!==undefined)txt+=f[1]+' ('+f[2]+'): '+m[f[0]]+' sm\n';});txt+='------------------------------\n';if(state.pat==='yoqa'&&TC.debug){var ni=TC.debug.neckInfo(m),rd=function(v){return Math.round(v*10)/10;};txt+='Boʻyin choki (andoza): '+rd(ni.total)+' sm\n';txt+='Stoyka choki (yarim): '+rd(ni.half+(m.Tugma||0))+' sm\n';txt+='Manjet uzunligi: '+rd(2*m.Bilak+2+(m.Tugma||0))+' sm\n';}txt+='------------------------------\n'+(TC.NOTES[state.pat]||'');var el=$('summary');if(el)el.textContent=txt;return txt;}
 function svgMarkup(){return $('canvas').querySelector('svg');}
 function svgString(){var s=svgMarkup();return s?new XMLSerializer().serializeToString(s):'';}
@@ -37,6 +38,7 @@ if(!load())state.m=Object.assign({},TC.DEFAULTS.ayol);
 document.querySelectorAll('#typeChips .chip').forEach(function(c){c.addEventListener('click',function(){setType(c.dataset.type);});c.classList.toggle('active',c.dataset.type===state.type);});
 document.querySelectorAll('#patternChips .chip').forEach(function(c){c.classList.toggle('active',c.dataset.pat===state.pat);c.addEventListener('click',function(){state.pat=c.dataset.pat;document.querySelectorAll('#patternChips .chip').forEach(function(x){x.classList.toggle('active',x===c);});draw();save();});});
 document.querySelectorAll('.tab').forEach(function(t){t.addEventListener('click',function(){document.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('active',x===t);});document.querySelectorAll('.view').forEach(function(v){v.classList.remove('active');});var v=$('v-'+t.dataset.view);if(v)v.classList.add('active');window.scrollTo(0,0);});});
+$('zoomIn').addEventListener('click',function(){zoom=Math.min(3,zoom+.25);applyZoom();});$('zoomOut').addEventListener('click',function(){zoom=Math.max(1,zoom-.25);applyZoom();});$('zoomFit').addEventListener('click',function(){zoom=1;applyZoom();});
 $('btnReset').addEventListener('click',function(){state.m=Object.assign({},TC.DEFAULTS[state.type]);renderFields();draw();save();toast('Standart qiymatlar tiklandi');});
 $('btnToPattern').addEventListener('click',function(){document.querySelector('.tab[data-view="pattern"]').click();});
 $('btnSvg').addEventListener('click',saveSvg);$('btnPdf').addEventListener('click',printPdf);$('btnSharePat').addEventListener('click',sharePat);$('btnNativeShare').addEventListener('click',sharePat);
