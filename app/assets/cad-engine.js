@@ -75,7 +75,29 @@
     return s+(close?' Z':'');
   }
   function fmt(n){return String(Math.round(n*10000)/10000);}
-  root.TCCAD={version:'0.1.0',units:'cm',point:point,distance:distance,lerp:lerp,normalize:normalize,
+
+  function cmToMm(v){return v*10;}
+  function mmToCm(v){return v/10;}
+  function roundMm(v){return Math.round(v*10)/10;}
+  function pointMm(x,y){return point(roundMm(x),roundMm(y));}
+  function angleDeg(a,b){return Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;}
+  function cubicLength(p0,p1,p2,p3,tolerance){
+    tolerance=Math.max(1e-6,tolerance||0.001);
+    function flat(a,b,c,d){var chord=distance(a,d),poly=distance(a,b)+distance(b,c)+distance(c,d);return poly-chord;}
+    function split(a,b,c,d,depth){
+      if(depth>18||flat(a,b,c,d)<=tolerance)return (distance(a,b)+distance(b,c)+distance(c,d)+distance(a,d))/2;
+      var ab=lerp(a,b,.5),bc=lerp(b,c,.5),cd=lerp(c,d,.5),abc=lerp(ab,bc,.5),bcd=lerp(bc,cd,.5),mid=lerp(abc,bcd,.5);
+      return split(a,ab,abc,mid,depth+1)+split(mid,bcd,cd,d,depth+1);
+    }
+    return split(p0,p1,p2,p3,0);
+  }
+  function segmentLength(s){
+    if(s.type==='line')return distance(s.a,s.b);
+    if(s.type==='cubic')return cubicLength(s.a,s.c1,s.c2,s.b);
+    throw new TypeError('Noma’lum segment turi');
+  }
+  function formatMm(cm){return String(roundMm(cmToMm(cm)).toFixed(1))+' mm';}
+  root.TCCAD={version:'0.2.0',units:'cm',point:point,distance:distance,lerp:lerp,normalize:normalize,
     lineIntersection:lineIntersection,cubic:cubic,sampleCubic:sampleCubic,polylineLength:polylineLength,
-    bounds:bounds,offsetPolyline:offsetPolyline,transform:transform,path:path};
+    bounds:bounds,offsetPolyline:offsetPolyline,transform:transform,path:path,cmToMm:cmToMm,mmToCm:mmToCm,roundMm:roundMm,pointMm:pointMm,angleDeg:angleDeg,cubicLength:cubicLength,segmentLength:segmentLength,formatMm:formatMm};
 })(typeof window!=='undefined'?window:globalThis);
