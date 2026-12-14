@@ -39,9 +39,48 @@
       }
     });
     svg.appendChild(overlay);
-    updateReadout();
+    populateManual();updateReadout();
   }
   function updateReadout(msg){var elr=document.getElementById('cadStatus');if(!elr)return;if(msg){elr.textContent=msg;return;}var t=selected&&items.find(function(x){return x.id===selected;});if(t){if(t.type==='point')elr.textContent='Nuqta: X '+mm(t.p.x*10)+', Y '+mm(t.p.y*10);else if(t.a&&t.b)elr.textContent=(t.type==='curve'?'Egri chiziq':t.type==='offset'?'Offset':t.type==='measure'?'O‘lchov':'Chiziq')+' · '+mm((t.type==='curve'&&root.TCCAD?root.TCCAD.cubicLength(t.a,t.c1,t.c2,t.b):d(t.a,t.b))*10)+' · burchak '+(Math.atan2(t.b.y-t.a.y,t.b.x-t.a.x)*180/Math.PI).toFixed(1)+'°';else elr.textContent='Detal tanlandi';}else elr.textContent='Aniqlik: 1 mm · koordinata va uzunliklar mm da hisoblanadi';}
+
+  function val(id){var e=document.getElementById(id);return e&&e.value!==''?Number(e.value):null;}
+  function put(id,v){var e=document.getElementById(id);if(e)e.value=v===undefined||v===null?'':(Math.round(v*10)/10).toFixed(1);}
+  function populateManual(){
+    var it=items.find(function(x){return x.id===selected;}),type=document.getElementById('cadEditType');
+    if(!it){if(type)type.textContent='Tanlanmagan';['cadAx','cadAy','cadBx','cadBy','cadC1x','cadC1y','cadC2x','cadC2y','cadLength','cadAngle'].forEach(function(k){put(k,null);});return;}
+    if(type)type.textContent=it.type==='curve'?'Egri chiziq':it.type==='point'?'Nuqta':it.type==='offset'?'Offset':it.type==='measure'?'O‘lchov':'Chiziq';
+    var a=it.type==='point'?it.p:it.a,b=it.b;
+    put('cadAx',a?a.x*10:null);put('cadAy',a?a.y*10:null);put('cadBx',b?b.x*10:null);put('cadBy',b?b.y*10:null);
+    put('cadC1x',it.c1?it.c1.x*10:null);put('cadC1y',it.c1?it.c1.y*10:null);put('cadC2x',it.c2?it.c2.x*10:null);put('cadC2y',it.c2?it.c2.y*10:null);
+    put('cadLength',a&&b?d(a,b)*10:null);put('cadAngle',a&&b?Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI:null);
+  }
+  function applyManual(){
+    var it=items.find(function(x){return x.id===selected;});if(!it){updateReadout('Avval tahrirlanadigan nuqta yoki chiziqni tanlang');return;}
+    var ax=val('cadAx'),ay=val('cadAy'),bx=val('cadBx'),by=val('cadBy');
+    if(ax===null||ay===null){updateReadout('A nuqtaning X va Y qiymatini kiriting');return;}
+    checkpoint();
+    if(it.type==='point'){it.p={x:ax/10,y:ay/10};}
+    else{
+      it.a={x:ax/10,y:ay/10};
+      if(bx!==null&&by!==null)it.b={x:bx/10,y:by/10};
+      var length=val('cadLength'),angle=val('cadAngle');
+      if((it.type==='line'||it.type==='offset'||it.type==='measure')&&length!==null&&angle!==null){
+        if(length<=0){history.pop();updateReadout('Uzunlik 0 dan katta bo‘lishi kerak');return;}
+        var rad=angle*Math.PI/180;it.b={x:it.a.x+(length/10)*Math.cos(rad),y:it.a.y+(length/10)*Math.sin(rad)};
+      }
+      if(it.type==='curve'){
+        var c1x=val('cadC1x'),c1y=val('cadC1y'),c2x=val('cadC2x'),c2y=val('cadC2y');
+        if([c1x,c1y,c2x,c2y,bx,by].some(function(v){return v===null;})){history.pop();updateReadout('Egri chiziq uchun B, C1 va C2 nuqtalarini to‘liq kiriting');return;}
+        it.c1={x:c1x/10,y:c1y/10};it.c2={x:c2x/10,y:c2y/10};it.b={x:bx/10,y:by/10};
+      }
+    }
+    render();save();updateReadout('Qo‘lda kiritilgan o‘zgarish saqlandi');
+  }
+  function deleteSelected(){var i=items.findIndex(function(x){return x.id===selected;});if(i<0)return;checkpoint();items.splice(i,1);selected=null;render();save();updateReadout('Tanlangan element o‘chirildi');}
+  function duplicateSelected(){var it=items.find(function(x){return x.id===selected;});if(!it)return;var copy=clone(it);delete copy.id;
+    if(copy.type==='point'){copy.p.x+=1;copy.p.y+=1;}else ['a','b','c1','c2'].forEach(function(k){if(copy[k]){copy[k].x+=1;copy[k].y+=1;}});
+    add(copy);updateReadout('Element 10 mm siljitilgan nusxalandi');
+  }
   function id(){return 'cad-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);}
   function add(item){checkpoint();item.id=id();items.push(item);selected=item.id;pending=[];render();save();}
   function setTool(t){tool=t;pending=[];document.querySelectorAll('[data-cad-tool]').forEach(function(b){b.classList.toggle('active',b.dataset.cadTool===t);});var labels={select:'Tanlash: detalni bosing',move:'Ko‘chirish: detalni ushlab torting',point:'Nuqta: chizmaga bosing',line:'Chiziq: boshlanish va tugash nuqtasini belgilang',curve:'Egri chiziq: 4 ta boshqaruv nuqtasini belgilang',measure:'O‘lchov: ikki nuqtani belgilang',offset:'Offset: chiziqni tanlang, masofani kiriting',clear:'Tozalash: faqat qo‘shimcha chizmalarni o‘chiradi'};updateReadout(labels[t]||'');}
@@ -67,9 +106,11 @@
     document.querySelectorAll('[data-cad-tool]').forEach(function(b){b.addEventListener('click',function(){var t=b.dataset.cadTool;if(t==='clear'){clear();return;}setTool(t);});});
     var u=document.getElementById('cadUndo'),r=document.getElementById('cadRedo'),o=document.getElementById('cadOffsetApply'),s=document.getElementById('cadSnap');
     if(u)u.addEventListener('click',undo);if(r)r.addEventListener('click',redo);if(o)o.addEventListener('click',offsetSelected);if(s)s.addEventListener('change',function(){snap=s.checked;});
+    var ap=document.getElementById('cadApplyEdit'),del=document.getElementById('cadDelete'),dup=document.getElementById('cadDuplicate');
+    if(ap)ap.addEventListener('click',applyManual);if(del)del.addEventListener('click',deleteSelected);if(dup)dup.addEventListener('click',duplicateSelected);
     var canvas=document.getElementById('canvas');if(canvas){new MutationObserver(function(){var target=canvas.querySelector('svg');if(target)attach(target);}).observe(canvas,{childList:true,subtree:true});var initial=canvas.querySelector('svg');if(initial)attach(initial);}
     setTool('select');
   }
-  root.TikuvCADEditor={attach:attach,setTool:setTool,undo:undo,redo:redo,clear:clear,getItems:function(){return clone(items);}};
+  root.TikuvCADEditor={attach:attach,setTool:setTool,undo:undo,redo:redo,clear:clear,getItems:function(){return clone(items);},applyManual:applyManual,deleteSelected:deleteSelected,duplicateSelected:duplicateSelected};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind();
 })(window);
