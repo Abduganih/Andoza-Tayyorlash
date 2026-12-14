@@ -88,7 +88,7 @@
   function clear(){if(!items.length)return;checkpoint();items=[];selected=null;pending=[];render();save();updateReadout('Qo‘shimcha CAD chizmalari tozalandi; asosiy andoza saqlandi');}
   function onDown(evt){if(evt.button!==undefined&&evt.button!==0)return;var p=coords(evt);
     if(tool==='point'){add({type:'point',p:p});return;}
-    if(tool==='select'||tool==='move'){var hit=nearest(p);selected=hit&&hit.id;if(tool==='move'&&hit){drag={id:hit.id,start:p,original:clone(hit)};svg.setPointerCapture&&svg.setPointerCapture(evt.pointerId);}render();return;}
+    if(tool==='select'||tool==='move'){var hit=nearest(p);selected=hit&&hit.id;if(tool==='move'&&hit){var handle=null,keys=hit.type==='point'?['p']:hit.type==='curve'?['a','c1','c2','b']:['a','b'];keys.forEach(function(k){if(hit[k]&&d(p,hit[k])<1.1)handle=k;});drag={id:hit.id,start:p,original:clone(hit),handle:handle};svg.setPointerCapture&&svg.setPointerCapture(evt.pointerId);}render();return;}
     if(tool==='offset'){var hit2=nearest(p);if(hit2){selected=hit2.id;render();offsetSelected();}else updateReadout('Offset uchun mavjud chiziq ustiga bosing');return;}
     pending.push(p);if(tool==='line'&&pending.length===2){add({type:'line',a:pending[0],b:pending[1]});}
     else if(tool==='measure'&&pending.length===2){add({type:'measure',a:pending[0],b:pending[1]});}
@@ -96,7 +96,8 @@
     else updateReadout('Nuqta '+pending.length+' / '+(tool==='curve'?4:2)+' belgilandi');
   }
   function onMove(evt){if(!drag||!svg)return;var p=coords(evt),dx=p.x-drag.start.x,dy=p.y-drag.start.y;var it=items.find(function(x){return x.id===drag.id;});if(!it)return;var orig=drag.original;
-    if(it.type==='point'){it.p={x:orig.p.x+dx,y:orig.p.y+dy};}
+    if(drag.handle){var k=drag.handle;if(k==='p')it.p={x:orig.p.x+dx,y:orig.p.y+dy};else it[k]={x:orig[k].x+dx,y:orig[k].y+dy};}
+    else if(it.type==='point'){it.p={x:orig.p.x+dx,y:orig.p.y+dy};}
     else ['a','b','c1','c2'].forEach(function(k){if(orig[k])it[k]={x:orig[k].x+dx,y:orig[k].y+dy};});
     render();
   }
