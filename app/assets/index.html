@@ -36,6 +36,19 @@
     <button class="cad-mini" id="cadRedo" type="button">↷</button>
   </div>
   <p class="cad-status" id="cadStatus">Tanlash: detalni bosing</p>
+  <div class="cad-manual" id="cadManual">
+    <div class="cad-manual-head"><b>Qo‘lda tahrirlash</b><span id="cadEditType">Tanlanmagan</span></div>
+    <div class="cad-manual-grid">
+      <label>A X (mm)<input id="cadAx" type="number" step="0.1"></label><label>A Y (mm)<input id="cadAy" type="number" step="0.1"></label>
+      <label>B X (mm)<input id="cadBx" type="number" step="0.1"></label><label>B Y (mm)<input id="cadBy" type="number" step="0.1"></label>
+      <label>C1 X (mm)<input id="cadC1x" type="number" step="0.1"></label><label>C1 Y (mm)<input id="cadC1y" type="number" step="0.1"></label>
+      <label>C2 X (mm)<input id="cadC2x" type="number" step="0.1"></label><label>C2 Y (mm)<input id="cadC2y" type="number" step="0.1"></label>
+      <label>Uzunlik (mm)<input id="cadLength" type="number" step="0.1"></label><label>Burchak (°)<input id="cadAngle" type="number" step="0.1"></label>
+    </div>
+    <div class="cad-manual-actions"><button class="cad-mini" id="cadApplyEdit" type="button">O‘zgarishni qo‘llash</button><button class="cad-mini" id="cadDelete" type="button">O‘chirish</button><button class="cad-mini" id="cadDuplicate" type="button">Nusxa</button></div>
+    <p class="cad-status">Qiymatlar mm da. Egri chiziqda A, B, C1 va C2 boshqaruv nuqtalari tahrirlanadi.</p>
+  </div>
+
 </div>
 <div class="card flat"><div class="zoombar" aria-label="Chizma masshtabi"><button type="button" id="zoomOut" aria-label="Kichraytirish">−</button><span id="zoomLabel">150%</span><button type="button" id="zoomIn" aria-label="Kattalashtirish">+</button><button type="button" id="zoomFit">Moslash</button></div><div id="canvas" class="canvas"></div><p class="hint" id="patInfo"></p></div>
 <div class="row wrap"><button class="btn" id="btnSvg">⬇ SVG fayl</button><button class="btn" id="btnPdf">🖨 PDF (chop etish)</button><button class="btn ghost" id="btnSharePat">📤 Ulashish</button></div>
