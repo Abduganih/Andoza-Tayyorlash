@@ -55,26 +55,37 @@
     put('cadLength',a&&b?d(a,b)*10:null);put('cadAngle',a&&b?Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI:null);
   }
   function applyManual(){
-    var it=items.find(function(x){return x.id===selected;});if(!it){updateReadout('Avval tahrirlanadigan nuqta yoki chiziqni tanlang');return;}
+    var it=items.find(function(x){return x.id===selected;});
+    if(!it){updateReadout('Avval tahrirlanadigan nuqta yoki chiziqni tanlang');return;}
     var ax=val('cadAx'),ay=val('cadAy'),bx=val('cadBx'),by=val('cadBy');
-    if(ax===null||ay===null){updateReadout('A nuqtaning X va Y qiymatini kiriting');return;}
-    checkpoint();
-    if(it.type==='point'){it.p={x:ax/10,y:ay/10};}
-    else{
-      it.a={x:ax/10,y:ay/10};
-      if(bx!==null&&by!==null)it.b={x:bx/10,y:by/10};
-      var length=val('cadLength'),angle=val('cadAngle');
+    if(ax===null||ay===null||!Number.isFinite(ax)||!Number.isFinite(ay)){updateReadout('A nuqtaning X/Y qiymatlari to‘g‘ri bo‘lishi kerak');return;}
+    var next=clone(it);
+    if(it.type==='point')next.p={x:ax/10,y:ay/10};
+    else {
+      if(bx===null||by===null||!Number.isFinite(bx)||!Number.isFinite(by)){updateReadout('B nuqtaning X/Y qiymatlari to‘g‘ri bo‘lishi kerak');return;}
+      next.a={x:ax/10,y:ay/10};next.b={x:bx/10,y:by/10};
       var useLengthAngle=document.getElementById('cadUseLengthAngle');
-      if((it.type==='line'||it.type==='offset'||it.type==='measure')&&length!==null&&angle!==null&&useLengthAngle&&useLengthAngle.checked){
-        if(length<=0){history.pop();updateReadout('Uzunlik 0 dan katta bo‘lishi kerak');return;}
-        var rad=angle*Math.PI/180;it.b={x:it.a.x+(length/10)*Math.cos(rad),y:it.a.y+(length/10)*Math.sin(rad)};
+      if(useLengthAngle&&useLengthAngle.checked){
+        if(it.type==='curve'){updateReadout('Egri chiziqda uzunlik/burchak rejimi ishlatilmaydi');return;}
+        var length=val('cadLength'),angle=val('cadAngle');
+        if(length===null||!Number.isFinite(length)||length<=0||angle===null||!Number.isFinite(angle)){
+          updateReadout('Musbat uzunlik va to‘g‘ri burchak kiriting');return;
+        }
+        var rad=angle*Math.PI/180;
+        next.b={x:next.a.x+length/10*Math.cos(rad),y:next.a.y+length/10*Math.sin(rad)};
       }
       if(it.type==='curve'){
         var c1x=val('cadC1x'),c1y=val('cadC1y'),c2x=val('cadC2x'),c2y=val('cadC2y');
-        if([c1x,c1y,c2x,c2y,bx,by].some(function(v){return v===null;})){history.pop();updateReadout('Egri chiziq uchun B, C1 va C2 nuqtalarini to‘liq kiriting');return;}
-        it.c1={x:c1x/10,y:c1y/10};it.c2={x:c2x/10,y:c2y/10};it.b={x:bx/10,y:by/10};
+        if([c1x,c1y,c2x,c2y].some(function(v){return v===null||!Number.isFinite(v);}))
+          {updateReadout('C1 va C2 koordinatalarini to‘liq kiriting');return;}
+        next.c1={x:c1x/10,y:c1y/10};next.c2={x:c2x/10,y:c2y/10};
+      }
+      if((it.type==='line'||it.type==='offset'||it.type==='measure')&&d(next.a,next.b)<0.000001){
+        updateReadout('Chiziq uzunligi 0 mm bo‘lishi mumkin emas');return;
       }
     }
+    checkpoint();
+    Object.keys(next).forEach(function(k){it[k]=next[k];});
     render();save();updateReadout('Qo‘lda kiritilgan o‘zgarish saqlandi');
   }
   function deleteSelected(){var i=items.findIndex(function(x){return x.id===selected;});if(i<0)return;checkpoint();items.splice(i,1);selected=null;render();save();updateReadout('Tanlangan element o‘chirildi');}
