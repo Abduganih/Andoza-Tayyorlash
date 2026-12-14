@@ -26,6 +26,9 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Run professional CAD geometry tests
+        run: node test/cad_engine_test.js
+
       - name: Run pattern geometry tests
         run: node test/pattern_test.js
 
