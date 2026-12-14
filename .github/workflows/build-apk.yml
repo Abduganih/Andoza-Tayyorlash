@@ -49,12 +49,16 @@ jobs:
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Create temporary CI signing key
+      - name: Restore persistent TikuvCAD signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.TIKUVCAD_KEYSTORE_BASE64 }}
         run: |
-          keytool -genkeypair -v -keystore "$RUNNER_TEMP/tikuvcad-ci.jks" \
-            -storepass ci-only-password -keypass ci-only-password \
-            -alias tikuvcad-ci -keyalg RSA -keysize 2048 -validity 2 \
-            -dname "CN=TikuvCAD CI, OU=Build, O=TikuvCAD, L=Tashkent, C=UZ"
+          if [[ -z "$KEYSTORE_BASE64" ]]; then
+            echo "::error::Set TIKUVCAD_KEYSTORE_BASE64, TIKUVCAD_KEYSTORE_PASSWORD, TIKUVCAD_KEY_ALIAS and TIKUVCAD_KEY_PASSWORD in repository Actions secrets. A temporary key makes every APK incompatible with the previous install."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/tikuvcad-release.jks"
+          test -s "$RUNNER_TEMP/tikuvcad-release.jks"
 
       - name: Build and sign APK
         env:
