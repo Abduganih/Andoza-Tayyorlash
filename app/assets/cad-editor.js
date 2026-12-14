@@ -11,9 +11,11 @@
   function checkpoint(){history.push(JSON.stringify(items));if(history.length>60)history.shift();future=[];save();}
   function undo(){if(!history.length)return;future.push(JSON.stringify(items));items=JSON.parse(history.pop());selected=null;save();render();}
   function redo(){if(!future.length)return;history.push(JSON.stringify(items));items=JSON.parse(future.pop());selected=null;save();render();}
-  function snapPoint(p){return snap?{x:Math.round(p.x*2)/2,y:Math.round(p.y*2)/2}:p;}
+  function snapPoint(p){return snap?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10}:p;}
   function coords(evt){var p=svg.createSVGPoint();p.x=evt.clientX;p.y=evt.clientY;var m=svg.getScreenCTM();if(!m)return{x:0,y:0};var q=p.matrixTransform(m.inverse());return snapPoint({x:q.x,y:q.y});}
-  function fmt(n){return (Math.round(n*100)/100).toFixed(2).replace(/\.00$/,'');}
+  function fmt(n){return (Math.round(n*1000)/10).toFixed(1);}
+  function mm(n){return (Math.round(n*1000)/10).toFixed(1)+' mm';}
+  function textAt(x,y,value,color,size){var t=node('text',{x:x,y:y,fill:color||'#334155','font-size':size||'1.35','text-anchor':'middle','paint-order':'stroke','stroke':'#fff','stroke-width':'.45','stroke-linejoin':'round'});t.textContent=value;overlay.appendChild(t);}
   function d(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
   function lineDistance(p,a,b){var dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy;if(!l)return d(p,a);var t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/l));return d(p,{x:a.x+t*dx,y:a.y+t*dy});}
   function nearest(p){var best=null,dist=Infinity;items.forEach(function(it){var z=Infinity;if(it.type==='point')z=d(p,it.p);else if(it.type==='line'||it.type==='offset'||it.type==='measure')z=lineDistance(p,it.a,it.b);else if(it.type==='curve'){for(var i=0;i<30;i++){var q=bezier(it,i/30),r=bezier(it,(i+1)/30);z=Math.min(z,lineDistance(p,q,r));}}if(z<dist){dist=z;best=it;}});return dist<1.2?best:null;}
@@ -26,20 +28,20 @@
     items.forEach(function(it){
       var attrs={fill:'none',stroke:it.id===selected?'#d97706':'#2563eb','stroke-width':it.id===selected?'.55':'.35','vector-effect':'non-scaling-stroke'};
       if(it.type==='point'){
-        overlay.appendChild(node('circle',{cx:it.p.x,cy:it.p.y,r:it.id===selected?1.15:.75,fill:'#2563eb',stroke:'#fff','stroke-width':'.2'}));
+        overlay.appendChild(node('circle',{cx:it.p.x,cy:it.p.y,r:it.id===selected?1.15:.75,fill:'#2563eb',stroke:'#fff','stroke-width':'.2'}));textAt(it.p.x+1.8,it.p.y-1.8,'X '+mm(it.p.x*10)+' Y '+mm(it.p.y*10),'#1d4ed8');
       } else if(it.type==='curve'){
-        overlay.appendChild(node('path',Object.assign({d:'M'+it.a.x+','+it.a.y+' C'+it.c1.x+','+it.c1.y+' '+it.c2.x+','+it.c2.y+' '+it.b.x+','+it.b.y},attrs)));
+        overlay.appendChild(node('path',Object.assign({d:'M'+it.a.x+','+it.a.y+' C'+it.c1.x+','+it.c1.y+' '+it.c2.x+','+it.c2.y+' '+it.b.x+','+it.b.y},attrs)));var cl=root.TCCAD?root.TCCAD.cubicLength(it.a,it.c1,it.c2,it.b):d(it.a,it.b);textAt((it.a.x+it.b.x)/2,(it.a.y+it.b.y)/2-2,'Egri: '+mm(cl*10),'#1d4ed8','1.4');
         if(it.id===selected){[it.a,it.c1,it.c2,it.b].forEach(function(p){overlay.appendChild(node('circle',{cx:p.x,cy:p.y,r:'.7',fill:'#d97706'}));});}
       } else {
         overlay.appendChild(node('line',Object.assign({x1:it.a.x,y1:it.a.y,x2:it.b.x,y2:it.b.y},attrs)));
-        if(it.type==='measure'){var mid={x:(it.a.x+it.b.x)/2,y:(it.a.y+it.b.y)/2};var label=fmt(d(it.a,it.b))+' sm';var tx=node('text',{x:mid.x,y:mid.y-1.5,fill:'#b45309','font-size':'1.8','text-anchor':'middle'});tx.textContent=label;overlay.appendChild(tx);}
+        var mid={x:(it.a.x+it.b.x)/2,y:(it.a.y+it.b.y)/2};var len=d(it.a,it.b),ang=(Math.atan2(it.b.y-it.a.y,it.b.x-it.a.x)*180/Math.PI);if(it.type==='measure'){textAt(mid.x,mid.y-1.8,mm(len*10)+' / '+ang.toFixed(1)+'°','#b45309','1.7');}else if(it.type==='line'||it.type==='offset'){textAt(mid.x,mid.y-1.5,mm(len*10)+' '+ang.toFixed(1)+'°',it.id===selected?'#b45309':'#1d4ed8','1.45');}textAt(it.a.x,it.a.y-1.5,'('+mm(it.a.x*10)+', '+mm(it.a.y*10)+')','#475569','1.05');textAt(it.b.x,it.b.y+2.3,'('+mm(it.b.x*10)+', '+mm(it.b.y*10)+')','#475569','1.05');
         if(it.id===selected){[it.a,it.b].forEach(function(p){overlay.appendChild(node('circle',{cx:p.x,cy:p.y,r:'.7',fill:'#d97706'}));});}
       }
     });
     svg.appendChild(overlay);
     updateReadout();
   }
-  function updateReadout(msg){var elr=document.getElementById('cadStatus');if(!elr)return;if(msg){elr.textContent=msg;return;}var t=selected&&items.find(function(x){return x.id===selected;});if(t){elr.textContent=(t.type==='line'?'Chiziq':t.type==='curve'?'Egri chiziq':t.type==='point'?'Nuqta':t.type==='offset'?'Offset':'O‘lchov')+' tanlandi';}else elr.textContent='Asosiy andoza — ko‘k rangda yangi chizma — tanlangan detalni tahrirlang';}
+  function updateReadout(msg){var elr=document.getElementById('cadStatus');if(!elr)return;if(msg){elr.textContent=msg;return;}var t=selected&&items.find(function(x){return x.id===selected;});if(t){if(t.type==='point')elr.textContent='Nuqta: X '+mm(t.p.x*10)+', Y '+mm(t.p.y*10);else if(t.a&&t.b)elr.textContent=(t.type==='curve'?'Egri chiziq':t.type==='offset'?'Offset':t.type==='measure'?'O‘lchov':'Chiziq')+' · '+mm((t.type==='curve'&&root.TCCAD?root.TCCAD.cubicLength(t.a,t.c1,t.c2,t.b):d(t.a,t.b))*10)+' · burchak '+(Math.atan2(t.b.y-t.a.y,t.b.x-t.a.x)*180/Math.PI).toFixed(1)+'°';else elr.textContent='Detal tanlandi';}else elr.textContent='Aniqlik: 1 mm · koordinata va uzunliklar mm da hisoblanadi';}
   function id(){return 'cad-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);}
   function add(item){checkpoint();item.id=id();items.push(item);selected=item.id;pending=[];render();save();}
   function setTool(t){tool=t;pending=[];document.querySelectorAll('[data-cad-tool]').forEach(function(b){b.classList.toggle('active',b.dataset.cadTool===t);});var labels={select:'Tanlash: detalni bosing',move:'Ko‘chirish: detalni ushlab torting',point:'Nuqta: chizmaga bosing',line:'Chiziq: boshlanish va tugash nuqtasini belgilang',curve:'Egri chiziq: 4 ta boshqaruv nuqtasini belgilang',measure:'O‘lchov: ikki nuqtani belgilang',offset:'Offset: chiziqni tanlang, masofani kiriting',clear:'Tozalash: faqat qo‘shimcha chizmalarni o‘chiradi'};updateReadout(labels[t]||'');}
