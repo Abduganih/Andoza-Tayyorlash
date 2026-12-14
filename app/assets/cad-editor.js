@@ -64,7 +64,8 @@
       it.a={x:ax/10,y:ay/10};
       if(bx!==null&&by!==null)it.b={x:bx/10,y:by/10};
       var length=val('cadLength'),angle=val('cadAngle');
-      if((it.type==='line'||it.type==='offset'||it.type==='measure')&&length!==null&&angle!==null){
+      var useLengthAngle=document.getElementById('cadUseLengthAngle');
+      if((it.type==='line'||it.type==='offset'||it.type==='measure')&&length!==null&&angle!==null&&useLengthAngle&&useLengthAngle.checked){
         if(length<=0){history.pop();updateReadout('Uzunlik 0 dan katta bo‘lishi kerak');return;}
         var rad=angle*Math.PI/180;it.b={x:it.a.x+(length/10)*Math.cos(rad),y:it.a.y+(length/10)*Math.sin(rad)};
       }
