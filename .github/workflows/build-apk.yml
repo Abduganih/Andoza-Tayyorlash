@@ -64,10 +64,10 @@ jobs:
         env:
           ANDROID_API_LEVEL: "34"
           ANDROID_BUILD_TOOLS_VERSION: "34.0.0"
-          KEYSTORE_PATH: ${{ runner.temp }}/tikuvcad-ci.jks
-          KEYSTORE_PASSWORD: ci-only-password
-          KEY_ALIAS: tikuvcad-ci
-          KEY_PASSWORD: ci-only-password
+          KEYSTORE_PATH: ${{ runner.temp }}/tikuvcad-release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.TIKUVCAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.TIKUVCAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.TIKUVCAD_KEY_PASSWORD }}
         run: |
           chmod +x ./build_apk.sh
           ./build_apk.sh
