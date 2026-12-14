@@ -36,3 +36,5 @@ main{padding:12px;max-width:820px;margin:0 auto}.view{display:none;animation:fad
 .cad-manual-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .cad-manual-actions button:first-child{background:#e5f4f0;border-color:#b9ded5}
 @media(min-width:620px){.cad-manual-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+.cad-angle-mode{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:10px;color:var(--dim);font-weight:700}
