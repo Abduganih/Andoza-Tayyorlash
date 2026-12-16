@@ -40,6 +40,7 @@ const clearSquare=[{x:10.6,y:2},{x:11.6,y:2},{x:11.6,y:3},{x:10.6,y:3}];
 assert(M.polygonsConflict(largeSquare,containedSquare,0),'fully contained details must be treated as collision');
 assert(M.polygonsConflict(largeSquare,nearSquare,0.5),'details closer than required gap must collide');
 assert(!M.polygonsConflict(largeSquare,clearSquare,0.5),'details meeting the required clearance must be accepted');
+assert(!M.polygonsConflict(largeSquare,[{x:10.5,y:2},{x:11.5,y:2},{x:11.5,y:3},{x:10.5,y:3}],0.5),'exact clearance distance must be accepted');
 assert(M.polygonsConflict(largeSquare,[{x:10,y:0},{x:12,y:0},{x:12,y:2},{x:10,y:2}],0),'touching edges must not be accepted as a valid zero-gap placement');
 
 
