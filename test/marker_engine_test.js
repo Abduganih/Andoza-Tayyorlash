@@ -140,3 +140,14 @@ assert(concaveNfps.every(n=>n.length>=3&&M.isConvex(n)),'each decomposed NFP reg
 assert.strictEqual(M.triangulate([{x:0,y:0},{x:10,y:10},{x:0,y:10},{x:10,y:0}]),null,'self-intersecting polygon must not triangulate');
 
 // CI trigger for latest concave NFP regression coverage.
+
+
+const expandedSquare=M.expandConvexPolygon(fixedSquare,1),expandedBounds=M.bounds(expandedSquare);
+assert(Math.abs(expandedBounds.minX+1)<1e-8&&Math.abs(expandedBounds.minY+1)<1e-8,'NFP clearance expansion must extend each lower edge by the requested gap');
+assert(Math.abs(expandedBounds.maxX-11)<1e-8&&Math.abs(expandedBounds.maxY-11)<1e-8,'NFP clearance expansion must extend each upper edge by the requested gap');
+assert.throws(()=>M.expandConvexPolygon(concavePoly,1),/qavariq/,'NFP expansion must reject concave input');
+const boundaryCrossings=M.polygonBoundaryIntersections([
+ [{x:0,y:0},{x:10,y:0},{x:10,y:10},{x:0,y:10}],
+ [{x:5,y:-5},{x:15,y:-5},{x:15,y:5},{x:5,y:5}]
+]);
+assert(boundaryCrossings.some(p=>Math.abs(p.x-5)<1e-8&&Math.abs(p.y)<1e-8),'decomposed NFP union candidate generation must include intersecting region boundaries');
