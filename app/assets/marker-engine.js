@@ -48,6 +48,10 @@ function pointSegDist(p,a,b){var dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,(
 function polygonGap(a,b,gap){var ab=bounds(a),bb=bounds(b),clearance=Math.max(0,gap||0);if(ab.maxX+clearance<bb.minX-1e-7||bb.maxX+clearance<ab.minX-1e-7||ab.maxY+clearance<bb.minY-1e-7||bb.maxY+clearance<ab.minY-1e-7)return false;for(var i=0;i<a.length;i++){var a1=a[i],a2=a[(i+1)%a.length];for(var j=0;j<b.length;j++){var b1=b[j],b2=b[(j+1)%b.length];if(segHit(a1,a2,b1,b2))return true;if(gap>0&&(pointSegDist(a1,b1,b2)<gap-1e-7||pointSegDist(b1,a1,a2)<gap-1e-7))return true;}}return pointInside(a[0],b)||pointInside(b[0],a);}
 function rotatePoly(poly,deg){if(deg===0)return poly.map(p=>({x:p.x,y:p.y}));if(deg===90)return poly.map(p=>({x:-p.y,y:p.x}));if(deg===180)return poly.map(p=>({x:p.x===0?0:-p.x,y:p.y===0?0:-p.y}));if(deg===270)return poly.map(p=>({x:p.y===0?0:p.y,y:p.x===0?0:-p.x}));throw new RangeError('Aylantirish burchagi qo‘llanmaydi');}
 function normalizePoly(poly){var b=bounds(poly);return{points:poly.map(p=>({x:p.x-b.minX,y:p.y-b.minY})),width:b.maxX-b.minX,height:b.maxY-b.minY};}
+function convexHull(points){var pts=points.slice().sort(function(a,b){return a.x-b.x||a.y-b.y;}).filter(function(p,i,a){return i===0||Math.abs(p.x-a[i-1].x)>1e-9||Math.abs(p.y-a[i-1].y)>1e-9;});if(pts.length<=2)return pts;var lower=[],upper=[];pts.forEach(function(p){while(lower.length>=2&&cross(lower[lower.length-2],lower[lower.length-1],p)<=1e-9)lower.pop();lower.push(p);});for(var i=pts.length-1;i>=0;i--){var p=pts[i];while(upper.length>=2&&cross(upper[upper.length-2],upper[upper.length-1],p)<=1e-9)upper.pop();upper.push(p);}lower.pop();upper.pop();return lower.concat(upper);}
+function isConvex(poly){if(poly.length<3)return false;var sign=0;for(var i=0;i<poly.length;i++){var z=cross(poly[i],poly[(i+1)%poly.length],poly[(i+2)%poly.length]);if(Math.abs(z)<1e-9)continue;var next=z>0?1:-1;if(sign&&next!==sign)return false;sign=next;}return sign!==0;}
+function noFitPolygon(fixed,moving){if(!isConvex(fixed)||!isConvex(moving))return null;var sums=[];fixed.forEach(function(a){moving.forEach(function(b){sums.push({x:a.x-b.x,y:a.y-b.y});});});return convexHull(sums);}
+
 function packOnce(parts,options,sortMode){
  options=options||{};var width=finite(options.fabricWidth,'Mato eni'),gap=finite(options.gap===undefined?0.5:options.gap,'Detal oralig‘i'),margin=finite(options.margin===undefined?1:options.margin,'Chekka masofa');
  if(width<=2*margin||gap<0||margin<0)throw new RangeError('Mato eni yoki oraliq qiymati noto‘g‘ri');
@@ -69,6 +73,12 @@ function packOnce(parts,options,sortMode){
    var candidates=[{x:margin,y:margin}];
    placed.forEach(function(q){
     candidates.push({x:q.x+q.width+gap,y:q.y},{x:q.x,y:q.y+q.height+gap},{x:q.x+q.width+gap,y:q.y+q.height+gap});
+    // Convex NFP (Minkowski sum A + -B) supplies exact overlap-boundary translations.
+    var nfp=noFitPolygon(q.world,poly);
+    if(nfp){nfp.forEach(function(v){
+     candidates.push({x:v.x,y:v.y});
+     if(gap>0)for(var angle=0;angle<Math.PI*2;angle+=Math.PI/4)candidates.push({x:v.x+Math.cos(angle)*gap,y:v.y+Math.sin(angle)*gap});
+    });}
     // Vertex-to-vertex alignments add placements inside concave pockets and tight gaps.
     q.world.forEach(function(qv){poly.forEach(function(pv){
      [-1,0,1].forEach(function(sx){[-1,0,1].forEach(function(sy){
@@ -106,7 +116,7 @@ function packOnce(parts,options,sortMode){
   placed.push(result);maxLength=Math.max(maxLength,best.y+best.height);
  });
  var length=items.length?maxLength+margin:0,area=width*length,partArea=placed.reduce(function(sum,p){return sum+Math.abs(polygonArea(p.world));},0);
- var efficiency=area?partArea/area:0;return{fabricWidth:width,length:length,area:area,usedArea:partArea,efficiency:efficiency,estimatedWastePercent:Math.max(0,Math.min(100,(1-efficiency)*100)),placements:placed.map(function(p){delete p.world;return p;}),method:'vertex-edge-projection-bottom-left-multi-heuristic',sortStrategy:sortMode||'area',warning:'Konturlar poligon sifatida tekshiriladi; 90°/270° va 180° aylantirish faqat ruxsat etilgan, tanda ipi yoki yo‘nalish belgisi bo‘lmagan detallarda qo‘llanadi. Egri chiziqlar ko‘p nuqtali yaqinlashtiriladi.'};
+ var efficiency=area?partArea/area:0;return{fabricWidth:width,length:length,area:area,usedArea:partArea,efficiency:efficiency,estimatedWastePercent:Math.max(0,Math.min(100,(1-efficiency)*100)),placements:placed.map(function(p){delete p.world;return p;}),method:'convex-nfp+vertex-edge-projection-bottom-left-multi-heuristic',sortStrategy:sortMode||'area',warning:'Konturlar poligon sifatida tekshiriladi; 90°/270° va 180° aylantirish faqat ruxsat etilgan, tanda ipi yoki yo‘nalish belgisi bo‘lmagan detallarda qo‘llanadi. Egri chiziqlar ko‘p nuqtali yaqinlashtiriladi.'};
 }
 
 function pack(parts,options){
@@ -130,5 +140,5 @@ result.placements.forEach(function(p,i){var color=['#2563eb','#0891b2','#059669'
  if(p.grainline){var ga=mapPoint(p.grainline.a),gb=mapPoint(p.grainline.b);s+='<line class="grain" x1="'+ga.x.toFixed(3)+'" y1="'+ga.y.toFixed(3)+'" x2="'+gb.x.toFixed(3)+'" y2="'+gb.y.toFixed(3)+'" stroke="#111" stroke-width=".08" stroke-dasharray=".6 .25"/>';}
  (p.notches||[]).forEach(function(n){var a=mapPoint(n.at),b2=mapPoint({x:n.at.x+.5,y:n.at.y});s+='<line class="dart" data-role="notch" x1="'+a.x.toFixed(3)+'" y1="'+a.y.toFixed(3)+'" x2="'+b2.x.toFixed(3)+'" y2="'+b2.y.toFixed(3)+'" stroke="#111" stroke-width=".08"/>';});
  s+='<text x="'+(p.x+.15)+'" y="'+(p.y+.4)+'" font-size=".35" fill="'+color+'">'+String(p.name).replace(/[&<>"]/g,'')+' '+p.copy+'</text>';});return s+'</svg>';}
-root.TCMarker={flatten:flatten,bounds:bounds,offsetPolygon:offsetPolygon,polygonsConflict:polygonGap,rotatePolygon:rotatePoly,pack:pack,toSvg:svg};
+root.TCMarker={flatten:flatten,bounds:bounds,offsetPolygon:offsetPolygon,polygonsConflict:polygonGap,rotatePolygon:rotatePoly,convexHull:convexHull,isConvex:isConvex,noFitPolygon:noFitPolygon,pack:pack,toSvg:svg};
 })(typeof window!=='undefined'?window:globalThis);
