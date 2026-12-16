@@ -2,7 +2,7 @@ name: Build TikuvCAD APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feature/optitex-style-cad-foundation']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -72,10 +72,15 @@ jobs:
           chmod +x ./build_apk.sh
           ./build_apk.sh
 
+      - name: Verify APK output
+        run: |
+          test -s ./TikuvCAD.apk
+          ls -lh ./TikuvCAD.apk
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: TikuvCAD-installable-apk
-          path: TikuvCAD.apk
+          path: ./TikuvCAD.apk
           if-no-files-found: error
           retention-days: 14
