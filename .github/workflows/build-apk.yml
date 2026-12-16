@@ -62,7 +62,7 @@ jobs:
           echo "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/tikuvcad-release.jks"
           test -s "$RUNNER_TEMP/tikuvcad-release.jks"
           echo "KEYSTORE_PATH=$RUNNER_TEMP/tikuvcad-release.jks" >> "$GITHUB_ENV"
-          echo "SIGNING_PASSWORD=$SIGNING_PASSWORD" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASSWORD=$SIGNING_PASSWORD" >> "$GITHUB_ENV"
           echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
           echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
 
