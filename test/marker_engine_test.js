@@ -85,3 +85,12 @@ const fineCurve=M.flatten(curvedPart,20,0.01),coarseCurve=M.flatten(curvedPart,2
 assert(fineCurve.length>coarseCurve.length,'tighter curve tolerance must create more contour points');
 assert(fineCurve.length>10,'high-curvature Bezier must be adaptively subdivided');
 assert.throws(()=>M.flatten(curvedPart,20,0),/aniqligi/,'zero curve tolerance must be rejected');
+
+// Offset validates its input even when called independently of marker preparation.
+assert.throws(()=>M.offsetPolygon([{x:0,y:0},{x:10,y:10},{x:0,y:10},{x:10,y:0}],1),/boshlang‘ich kontur o‘zini kesib/);
+assert.throws(()=>M.offsetPolygon([{x:0,y:0},{x:10,y:0},{x:10,y:0},{x:0,y:10}],1),/uzunligi nol/);
+assert.throws(()=>M.offsetPolygon([{x:0,y:0},{x:10,y:0},{x:20,y:0}],1),/yuzasi nol/);
+const concaveOffset=M.offsetPolygon(concave.contour.map(s=>s.a),1);
+const concaveOffsetBounds=M.bounds(concaveOffset);
+assert(Math.abs(concaveOffsetBounds.minX+1)<1e-8&&Math.abs(concaveOffsetBounds.minY+1)<1e-8,'concave offset must expand outward on lower/left edges');
+assert(Math.abs(concaveOffsetBounds.maxX-31)<1e-8&&Math.abs(concaveOffsetBounds.maxY-31)<1e-8,'concave offset must expand outward on upper/right edges');
