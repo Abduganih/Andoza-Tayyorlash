@@ -108,9 +108,38 @@
     cg.path(poly([[0,0],[cLen,0],[cLen,cH],[0,cH]],true),'edge');cg.path(poly([[-1,-1],[cLen+1,-1],[cLen+1,cH+1],[-1,cH+1]],true),'seam');cg.line(0,cH/2,cLen,cH/2,'fold');cg.line(cLen-over/2-.9,cH/2,cLen-over/2+.9,cH/2,'dart');cg.path('M'+R(cLen-over)+','+R(cH/2-.55)+' L'+R(cLen-over+.55)+','+R(cH/2)+' L'+R(cLen-over)+','+R(cH/2+.55)+' L'+R(cLen-over-.55)+','+R(cH/2)+' Z','grainfill');tick(cg,cLen/2,0,1);tick(cg,cLen/2,cH,-1);cg.txt(cLen*.42,cH/2-1.2,'MANJET','panel','middle');cg.txt(cLen*.5,cH+4.6,'uzunlik '+R(cLen)+' sm · balandlik '+R(cH/2)+' sm','lbl','middle');cg.txt(cLen*.5,cH+7.6,'buklama · tugma teshigi · haq 1 sm','lbl','middle');
     s.merge(g,0,0);var y2=g.y2+16;s.merge(lg,0,y2);var xr=Math.max(g.x2,lg.x2)+22;s.merge(cg,xr,0);var bottom=Math.max(lg.y2+y2,cg.y2);calib(s,2,bottom+10);s.txt(2,bottom+26,'yoqa + manjet · boʻyin choki '+R(ni.total)+' sm · stoyka '+R(sbLen)+' · barg '+R(lfLen)+' · manjet '+R(cLen)+' sm','ttl');return{sheet:s,w:Math.max(xr+cLen,g.x2)+6,h:bottom};
   }
-  var DRAW={libos:libos,yubka:yubka,shim:shim,yeng:yeng,yoqa:yoqa};
-  var NAMES={libos:'Libos asosi',yubka:'Yubka',shim:'Shim',yeng:'Yeng',yoqa:'Yoqa + manjet'};
+
+  function koylak(m){
+    var s=new Sheet(),body=libos(m),sleeve=yeng(m),collar=yoqa(m);
+    s.merge(body.sheet,0,0);
+    var sx=body.w+18;
+    s.merge(sleeve.sheet,sx,0);
+    s.merge(sleeve.sheet,sx+sleeve.w+10,0);
+    var cy=Math.max(body.h,sleeve.h)+20;
+    s.merge(collar.sheet,0,cy);
+    var trim=new Sheet(),chest=(m.Sg+4)/2,plW=Math.max(3,(m.Tugma||2.5)+.5),plH=Math.max(24,m.Uzunlik*.38);
+    trim.path(poly([[0,0],[plW,0],[plW,plH],[0,plH]],true),'edge');
+    trim.line(plW/2,0,plW/2,plH,'fold');
+    for(var py=5;py<plH-2;py+=8){trim.path('M'+R(plW/2)+','+R(py-0.7)+' a0.7,0.7 0 1,0 0,1.4 a0.7,0.7 0 1,0 0,-1.4 Z','dart');}
+    trim.txt(plW/2,plH+3,'OLD PLANKA ×2','panel','middle');
+    trim.txt(plW/2,plH+6,'uzunlik '+R(plH)+' sm · buklama','lbl','middle');
+    var pocket=new Sheet(),pw=Math.max(11,chest*.24),ph=Math.max(13,pw*1.12),cut=2;
+    pocket.path('M0,0 L'+R(pw)+',0 L'+R(pw)+','+R(ph-cut)+' L'+R(pw/2)+','+R(ph)+' L0,'+R(ph-cut)+' Z','edge');
+    pocket.line(0,2,pw,2,'fold');
+    pocket.txt(pw/2,ph+3,'CHO‘NTAK','panel','middle');
+    pocket.txt(pw/2,ph+6,'1 dona · chok haqi 1 sm','lbl','middle');
+    var tx=Math.max(sx+sleeve.w*2+10,body.w+20);
+    s.merge(trim,tx,0);
+    s.merge(pocket,tx+plW+10,0);
+    var bottom=Math.max(cy+collar.h,plH+8,ph+8);
+    calib(s,2,bottom+10);
+    s.txt(2,bottom+26,'KO‘YLAK TO‘LIQ KOMPLEKT · old/orqa · 2 yeng · yoqa · stoyka · 2 manjet · 2 planka · cho‘ntak','ttl');
+    return{sheet:s,w:s.x2-s.x1,h:bottom};
+  }
+  var DRAW={koylak:koylak,libos:libos,yubka:yubka,shim:shim,yeng:yeng,yoqa:yoqa};
+  var NAMES={koylak:'Ko‘ylak — to‘liq komplekt',libos:'Libos asosi',yubka:'Yubka',shim:'Shim',yeng:'Yeng',yoqa:'Yoqa + manjet'};
   var NOTES={
+    koylak:'To‘liq ko‘ylak komplekti: old va orqa tana bo‘laklari, ikki yeng, yoqa bargi va stoykasi, ikki manjet, old planka jufti va ko‘krak cho‘ntagi. Mato bichishdan oldin yeng boshi uzunligini qo‘l oʻmizi bilan, yoqa chokini boʻyin oʻmizi bilan solishtirib tekshiring. Chok haqlari modelga qarab qo‘shiladi; chop etishdan oldin 5 sm nazorat kvadratini tekshiring.',
     libos:'Old va orqa boʻlaklar alohida chiziladi. Koʻkrak erkinligi +4 sm, bel +1 sm, boʻksa +3 sm qoʻshilgan. Yelka va yon choklar 1 sm, boʻyin va qoʻl oʻmizi 0,7–1 sm haq qoldirib kesiladi.',
     yubka:'Bel ichlari (dart) yon chok bilan birga belning ortiqchasini yopadi. Yon chok uchun 1,5 sm, bel uchun 1 sm, etak uchun 3–4 sm haq qoldiriladi.',
     shim:'Oldi va orqa boʻlaklar alohida. Qadam kengaytmasi va oʻtirish chuqurligi boʻyicha nazorat chizigʻini tekshiring. Bel bogʻich uchun 3–4 sm qoʻshimcha kerak boʻladi.',
