@@ -67,11 +67,11 @@ function pack(parts,options){
     if(pos.x<margin-1e-8||pos.y<margin-1e-8||pos.x+ow>width-margin+1e-8)return;
     var world=poly.map(p=>({x:p.x+pos.x,y:p.y+pos.y}));
     if(placed.some(function(q){return polygonGap(world,q.world,gap);}))return;
-    var bottom=pos.y+oh;if(!best||bottom<best.bottom-1e-8||(Math.abs(bottom-best.bottom)<1e-8&&pos.x<best.x))best={x:pos.x,y:pos.y,width:ow,height:oh,rotation:rot,world:world,bottom:bottom,sourceBounds:it.bounds,polygon:it.cutPolygon,allowance:0};
+    var bottom=pos.y+oh;if(!best||bottom<best.bottom-1e-8||(Math.abs(bottom-best.bottom)<1e-8&&pos.x<best.x))best={x:pos.x,y:pos.y,width:ow,height:oh,rotation:rot,world:world,bottom:bottom,sourceBounds:it.bounds,polygon:it.cutPolygon,stitchPolygon:it.polygon,seamAllowance:it.allowance};
    });
   });
   if(!best)throw new Error(it.name+' detali matoga to‘qnashmasdan joylashmadi. Mato enini oshiring yoki oraliqni kamaytiring.');
-  var result={id:it.id,partId:it.partId,name:it.name,copy:it.copy,x:best.x,y:best.y,width:best.width,height:best.height,rotation:best.rotation,sourceBounds:best.sourceBounds,polygon:best.polygon,allowance:best.allowance,world:best.world};
+  var result={id:it.id,partId:it.partId,name:it.name,copy:it.copy,x:best.x,y:best.y,width:best.width,height:best.height,rotation:best.rotation,sourceBounds:best.sourceBounds,polygon:best.polygon,stitchPolygon:best.stitchPolygon,seamAllowance:best.seamAllowance,world:best.world};
   placed.push(result);maxLength=Math.max(maxLength,best.y+best.height);
  });
  var length=items.length?maxLength+margin:0,area=width*length,partArea=placed.reduce(function(sum,p){return sum+Math.abs(polygonArea(p.world));},0);
@@ -80,6 +80,6 @@ function pack(parts,options){
 function polygonArea(p){var a=0;for(var i=0;i<p.length;i++){var q=p[i],n=p[(i+1)%p.length];a+=q.x*n.y-n.x*q.y;}return a/2;}
 
 function svg(result){var w=result.fabricWidth,h=Math.max(result.length,1),s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" width="'+(w*10)+'mm" height="'+(h*10)+'mm"><rect x="0" y="0" width="'+w+'" height="'+h+'" fill="#fff" stroke="#222" stroke-width=".08"/>';
-result.placements.forEach(function(p,i){var color=['#2563eb','#0891b2','#059669','#d97706','#dc2626','#9333ea'][i%6],b=p.sourceBounds,pts=p.polygon.map(function(q){var xx=q.x-b.minX,yy=q.y-b.minY;if(p.rotation===90)return{x:p.x+(b.maxY-b.minY-yy),y:p.y+xx};return{x:p.x+xx,y:p.y+yy};}),d=pts.map(function(q,j){return(j?'L':'M')+q.x.toFixed(3)+','+q.y.toFixed(3);}).join(' ')+' Z';s+='<path d="'+d+'" fill="'+color+'" fill-opacity=".08" stroke="'+color+'" stroke-width=".06"/><text x="'+(p.x+.15)+'" y="'+(p.y+.4)+'" font-size=".35" fill="'+color+'">'+String(p.name).replace(/[&<>"]/g,'')+' '+p.copy+'</text>';});return s+'</svg>';}
+result.placements.forEach(function(p,i){var color=['#2563eb','#0891b2','#059669','#d97706','#dc2626','#9333ea'][i%6],b=p.sourceBounds;function mapPoly(poly){var pts=poly.map(function(q){var xx=q.x-b.minX,yy=q.y-b.minY;if(p.rotation===90)return{x:p.x+(b.maxY-b.minY-yy),y:p.y+xx};return{x:p.x+xx,y:p.y+yy};});return pts.map(function(q,j){return(j?'L':'M')+q.x.toFixed(3)+','+q.y.toFixed(3);}).join(' ')+' Z';}var cutD=mapPoly(p.polygon),stitchD=mapPoly(p.stitchPolygon||p.polygon);s+='<path data-role="cut-line" d="'+cutD+'" fill="'+color+'" fill-opacity=".08" stroke="'+color+'" stroke-width=".06"/><path data-role="stitch-line" d="'+stitchD+'" fill="none" stroke="'+color+'" stroke-width=".04" stroke-dasharray=".3 .2"/><text x="'+(p.x+.15)+'" y="'+(p.y+.4)+'" font-size=".35" fill="'+color+'">'+String(p.name).replace(/[&<>"]/g,'')+' '+p.copy+'</text>';});return s+'</svg>';}
 root.TCMarker={flatten:flatten,bounds:bounds,offsetPolygon:offsetPolygon,pack:pack,toSvg:svg};
 })(typeof window!=='undefined'?window:globalThis);
