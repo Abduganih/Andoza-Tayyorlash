@@ -12,7 +12,7 @@ assert(Math.abs(ob.minX+1)<1e-8&&Math.abs(ob.minY+1)<1e-8,'seam allowance expand
 assert(Math.abs(ob.maxX-21)<1e-8&&Math.abs(ob.maxY-31)<1e-8,'seam allowance has exact rectangular offset');
 assert.throws(()=>M.offsetPolygon(parts[0].contour.map(s=>s.a),-1),/manfiy/);
 
-assert.strictEqual(r.placements.filter(p=>p.partId==='front').length,2);assert.strictEqual(r.placements.find(p=>p.partId==='sleeve').rotation,0);assert(M.toSvg(r).includes('<svg'));
+assert.strictEqual(r.placements.filter(p=>p.partId==='front').length,2);assert.strictEqual(r.placements.find(p=>p.partId==='sleeve').rotation,0);const frontPlacement=r.placements.find(p=>p.partId==='front');assert.strictEqual(frontPlacement.seamAllowance,1,'marker output must retain the configured seam allowance');const markerSvg=M.toSvg(r);assert(markerSvg.includes('data-role="cut-line"'));assert(markerSvg.includes('data-role="stitch-line"'));assert(markerSvg.includes('stroke-dasharray'), 'stitch line must be visually distinct from the cut line');
 assert.throws(()=>M.pack(parts,{fabricWidth:2}),/noto‘g‘ri/);
 
 // Concave pattern parts remain valid and use the polygon-based candidate search.
