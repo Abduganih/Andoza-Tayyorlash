@@ -91,5 +91,5 @@ result.placements.forEach(function(p,i){var color=['#2563eb','#0891b2','#059669'
  if(p.grainline){var ga=mapPoint(p.grainline.a),gb=mapPoint(p.grainline.b);s+='<line class="grain" x1="'+ga.x.toFixed(3)+'" y1="'+ga.y.toFixed(3)+'" x2="'+gb.x.toFixed(3)+'" y2="'+gb.y.toFixed(3)+'" stroke="#111" stroke-width=".08" stroke-dasharray=".6 .25"/>';}
  (p.notches||[]).forEach(function(n){var a=mapPoint(n.at),b2=mapPoint({x:n.at.x+.5,y:n.at.y});s+='<line class="dart" data-role="notch" x1="'+a.x.toFixed(3)+'" y1="'+a.y.toFixed(3)+'" x2="'+b2.x.toFixed(3)+'" y2="'+b2.y.toFixed(3)+'" stroke="#111" stroke-width=".08"/>';});
  s+='<text x="'+(p.x+.15)+'" y="'+(p.y+.4)+'" font-size=".35" fill="'+color+'">'+String(p.name).replace(/[&<>"]/g,'')+' '+p.copy+'</text>';});return s+'</svg>';}
-root.TCMarker={flatten:flatten,bounds:bounds,offsetPolygon:offsetPolygon,rotatePolygon:rotatePoly,pack:pack,toSvg:svg};
+root.TCMarker={flatten:flatten,bounds:bounds,offsetPolygon:offsetPolygon,polygonsConflict:polygonGap,rotatePolygon:rotatePoly,pack:pack,toSvg:svg};
 })(typeof window!=='undefined'?window:globalThis);
