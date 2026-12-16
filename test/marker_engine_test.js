@@ -1,7 +1,7 @@
 const assert=require('assert'),fs=require('fs'),path=require('path');const box={};new Function('window',fs.readFileSync(path.join(__dirname,'..','app','assets','marker-engine.js'),'utf8'))(box);const M=box.TCMarker;
 const parts=[{id:'front',name:'Old bo‘lak',quantity:2,allowance:1,contour:[{type:'line',a:{x:0,y:0},b:{x:20,y:0}},{type:'line',a:{x:20,y:0},b:{x:20,y:30}},{type:'line',a:{x:20,y:30},b:{x:0,y:30}},{type:'line',a:{x:0,y:30},b:{x:0,y:0}}]},{id:'sleeve',name:'Yeng',quantity:1,allowance:0.7,grainline:{a:{x:0,y:0},b:{x:0,y:10}},notches:[{id:'sleeve-notch',at:{x:0,y:7.5},label:'old'}],contour:[{type:'line',a:{x:0,y:0},b:{x:10,y:0}},{type:'line',a:{x:10,y:0},b:{x:10,y:15}},{type:'line',a:{x:10,y:15},b:{x:0,y:15}},{type:'line',a:{x:0,y:15},b:{x:0,y:0}}]}];
 const r=M.pack(parts,{fabricWidth:150,gap:1,margin:2,includeAllowance:true,allowRotate:true});
-assert.strictEqual(r.placements.length,3);assert(r.length>0);assert(r.efficiency>0&&r.efficiency<=1);assert(r.estimatedWastePercent>=0&&r.estimatedWastePercent<=100,'estimated waste must be a percentage');assert.strictEqual(r.method,'convex-nfp+vertex-edge-projection-bottom-left-multi-heuristic');assert(['area','height','width','max-side','perimeter'].includes(r.sortStrategy),'marker must report the selected multi-heuristic ordering');
+assert.strictEqual(r.placements.length,3);assert(r.length>0);assert(r.efficiency>0&&r.efficiency<=1);assert(r.estimatedWastePercent>=0&&r.estimatedWastePercent<=100,'estimated waste must be a percentage');assert.strictEqual(r.method,'convex-decomposed-nfp+vertex-edge-projection-bottom-left-multi-heuristic');assert(['area','height','width','max-side','perimeter'].includes(r.sortStrategy),'marker must report the selected multi-heuristic ordering');
 r.placements.forEach(p=>{assert(p.x>=2&&p.y>=2);assert(p.x+p.width<=148+1e-8);});
 function polysOverlap(a,b){for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++){const p=a[i],q=a[(i+1)%a.length],u=b[j],v=b[(j+1)%b.length],cross=(x,y,z)=>(y.x-x.x)*(z.y-x.y)-(y.y-x.y)*(z.x-x.x);if(cross(p,q,u)*cross(p,q,v)<-1e-8&&cross(u,v,p)*cross(u,v,q)<-1e-8)return true;}return false;}
 const polyPlaced=r.placements.map(p=>({p,pts:p.polygon.map(q=>{const b=p.sourceBounds,x=q.x-b.minX,y=q.y-b.minY;if(p.rotation===90)return{x:p.x+(b.maxY-b.minY-y),y:p.y+x};if(p.rotation===180)return{x:p.x+(b.maxX-b.minX-x),y:p.y+(b.maxY-b.minY-y)};if(p.rotation===270)return{x:p.x+y,y:p.y+(b.maxX-b.minX-x)};return{x:p.x+x,y:p.y+y};})}));for(let i=0;i<polyPlaced.length;i++)for(let j=i+1;j<polyPlaced.length;j++)assert(!polysOverlap(polyPlaced[i].pts,polyPlaced[j].pts));
@@ -30,7 +30,7 @@ const concave={id:'notch-shape',name:'O‘yma detal',quantity:1,contour:[
 const concaveResult=M.pack([concave,parts[1]],{fabricWidth:80,gap:0.8,margin:1,allowRotate:true});
 assert.strictEqual(concaveResult.placements.length,2);
 assert(concaveResult.length>0&&concaveResult.efficiency>0);
-assert.strictEqual(concaveResult.method,'convex-nfp+vertex-edge-projection-bottom-left-multi-heuristic');
+assert.strictEqual(concaveResult.method,'convex-decomposed-nfp+vertex-edge-projection-bottom-left-multi-heuristic');
 
 
 const largeSquare=[{x:0,y:0},{x:10,y:0},{x:10,y:10},{x:0,y:10}];
@@ -110,7 +110,7 @@ const pocketParts=[
 ];
 const pocketResult=M.pack(pocketParts,{fabricWidth:60,gap:0.5,margin:1});
 assert.strictEqual(pocketResult.placements.length,2,'vertex alignment candidate search must place both details');
-assert.strictEqual(pocketResult.method,'convex-nfp+vertex-edge-projection-bottom-left-multi-heuristic');
+assert.strictEqual(pocketResult.method,'convex-decomposed-nfp+vertex-edge-projection-bottom-left-multi-heuristic');
 
 
 // Convex no-fit polygon is the Minkowski sum of the fixed polygon and -moving polygon.
@@ -126,3 +126,15 @@ assert.strictEqual(squareNfp.length,4,'axis-aligned square NFP must remain a fou
 assert.strictEqual(M.noFitPolygon(concave.contour.map(s=>s.a),movingSquare),null,'concave polygons must use non-NFP fallback rather than convex hull approximation');
 
 // NFP regression suite is part of the marker CI gate.
+
+
+// Concave contours are ear-clipped into triangles; NFP is built for every convex pair.
+const concavePoly=concave.contour.map(s=>s.a);
+const triangles=M.triangulate(concavePoly);
+assert(triangles&&triangles.length===concavePoly.length-2,'simple concave polygon must triangulate into n-2 triangles');
+const triArea=triangles.reduce((sum,t)=>sum+Math.abs(M.bounds(t).maxX-M.bounds(t).minX)*0+Math.abs((t[0].x*(t[1].y-t[2].y)+t[1].x*(t[2].y-t[0].y)+t[2].x*(t[0].y-t[1].y))/2),0);
+assert(Math.abs(triArea-Math.abs(concavePoly.reduce((sum,p,i)=>sum+p.x*concavePoly[(i+1)%concavePoly.length].y-concavePoly[(i+1)%concavePoly.length].x*p.y,0)/2))<1e-7,'triangle areas must preserve concave polygon area');
+const concaveNfps=M.noFitPolygons(concavePoly,movingSquare);
+assert(concaveNfps&&concaveNfps.length===triangles.length,'concave NFP decomposition must produce triangle-pair forbidden regions');
+assert(concaveNfps.every(n=>n.length>=3&&M.isConvex(n)),'each decomposed NFP region must be convex');
+assert.strictEqual(M.triangulate([{x:0,y:0},{x:10,y:10},{x:0,y:10},{x:10,y:0}]),null,'self-intersecting polygon must not triangulate');
