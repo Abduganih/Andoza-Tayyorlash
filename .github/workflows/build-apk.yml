@@ -43,6 +43,9 @@ jobs:
       - name: Run DXF export tests
         run: node test/dxf_export_test.js
 
+      - name: Run marker layout tests
+        run: node test/marker_engine_test.js
+
       - name: Configure preinstalled Android SDK
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
