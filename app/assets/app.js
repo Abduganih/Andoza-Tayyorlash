@@ -10,7 +10,7 @@ var AI=[
 {n:'DeepSeek',d:'Bepul, cheklovsiz',u:'https://chat.deepseek.com',c:'#4d6bfe',i:'⌘'},
 {n:'Grok',d:'xAI · bepul',u:'https://grok.com',c:'#111827',i:'✕'},
 {n:'Perplexity',d:'Manba bilan javob',u:'https://www.perplexity.ai',c:'#20808d',i:'❋'}];
-var state={type:'ayol',m:null,pat:'libos'},zoom=1.5;
+var state={type:'ayol',m:null,pat:'tunika'},zoom=1.5;
 var $=function(id){return document.getElementById(id);};
 function toast(t){var el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(function(){el.classList.remove('on');},2200);}
 function isAndroid(){return typeof window.Android!=='undefined';}
@@ -32,7 +32,7 @@ function digits(){return($('phone').value||'').replace(/[^0-9]/g,'');}
 function wa(phone){return phone?'https://wa.me/'+phone:'https://web.whatsapp.com';}
 function tg(phone){return phone?'https://t.me/+'+phone:'https://web.telegram.org';}
 function save(){try{localStorage.setItem('tc.v1',JSON.stringify({t:state.type,m:state.m,p:state.pat}));}catch(e){}}
-function load(){try{var raw=localStorage.getItem('tc.v1');if(!raw)return false;var o=JSON.parse(raw);if(!o||!o.m)return false;state.type=o.t||'ayol';state.pat=TC.NAMES[o.p]?o.p:'koylak';state.m=Object.assign({},TC.DEFAULTS[state.type],o.m);return true;}catch(e){return false;}}
+function load(){try{var raw=localStorage.getItem('tc.v1');if(!raw)return false;var o=JSON.parse(raw);if(!o||!o.m)return false;state.type=o.t||'ayol';state.pat=TC.NAMES[o.p]?o.p:'tunika';state.m=Object.assign({},TC.DEFAULTS[state.type],o.m);return true;}catch(e){return false;}}
 function init(){
 if(!load())state.m=Object.assign({},TC.DEFAULTS.ayol);
 document.querySelectorAll('#typeChips .chip').forEach(function(c){c.addEventListener('click',function(){setType(c.dataset.type);});c.classList.toggle('active',c.dataset.type===state.type);});
