@@ -18,8 +18,8 @@ function offsetPolygon(poly,distanceValue){
  if(!Array.isArray(poly)||poly.length<3)throw new Error('Offset uchun kamida 3 ta kontur nuqtasi kerak');
  poly.forEach(function(p){if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))throw new Error('Offset konturida noto‘g‘ri koordinata bor');});
  for(var v=0;v<poly.length;v++)if(dist(poly[v],poly[(v+1)%poly.length])<1e-8)throw new Error('Offset konturida uzunligi nol bo‘lgan qirra bor');
- if(Math.abs(signedArea(poly))<1e-8)throw new Error('Offset konturining yuzasi nol');
  if(selfIntersects(poly))throw new Error('Offset uchun boshlang‘ich kontur o‘zini kesib o‘tadi');
+ if(Math.abs(signedArea(poly))<1e-8)throw new Error('Offset konturining yuzasi nol');
  if(d===0)return poly.map(function(p){return{x:p.x,y:p.y};});
  var ccw=signedArea(poly)>0,lines=[];
  for(var i=0;i<poly.length;i++){
