@@ -11,4 +11,14 @@ assert.throws(()=>d.setAllowance(id,-1),/manfiy/);
 const rules={A:{dxPerSize:0.25,dyPerSize:-0.1}},base={A:{x:10,y:20}};
 assert.deepStrictEqual(G.grade(48,52,base,rules).points.A,{x:10.5,y:19.8});
 assert.strictEqual(G.series(48,base,rules).length,7);assert.throws(()=>G.grade(48,52,base,{}),/qoidasi yo‘q/);
-console.log('Pattern document + grading tests: all tests passed');
+
+const gradeRules={};
+p.contour.forEach(s=>['a','b'].concat(s.type==='cubic'?['c1','c2']:[]).forEach(k=>{gradeRules[s.id+'.'+k]={dxPerSize:k==='b'?0.2:0.1,dyPerSize:k==='b'?0.05:0};}));
+gradeRules['grainline.a']={dxPerSize:0,dyPerSize:0};gradeRules['grainline.b']={dxPerSize:0,dyPerSize:0};
+p.notches.forEach(n=>gradeRules[n.id+'.at']={dxPerSize:0.1,dyPerSize:0});
+const graded=G.gradePart(48,52,p,gradeRules);
+assert.strictEqual(graded.contour[0].b.x,p.contour[0].b.x+0.4);
+assert.strictEqual(p.contour[0].b.x,12);
+assert.strictEqual(G.gradePartSeries(48,p,gradeRules).length,7);
+assert.throws(()=>G.gradePart(48,52,p,{}),/Gradatsiya qoidasi yo‘q/);
+\nconsole.log('Pattern document + grading tests: all tests passed');
