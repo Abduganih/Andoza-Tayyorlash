@@ -69,6 +69,13 @@ function packOnce(parts,options,sortMode){
    var candidates=[{x:margin,y:margin}];
    placed.forEach(function(q){
     candidates.push({x:q.x+q.width+gap,y:q.y},{x:q.x,y:q.y+q.height+gap},{x:q.x+q.width+gap,y:q.y+q.height+gap});
+    // Vertex-to-vertex alignments add placements inside concave pockets and tight gaps.
+    q.world.forEach(function(qv){poly.forEach(function(pv){
+     [-1,0,1].forEach(function(sx){[-1,0,1].forEach(function(sy){
+      if(sx===0&&sy===0&&gap>0)return;
+      candidates.push({x:qv.x-pv.x+sx*gap,y:qv.y-pv.y+sy*gap});
+     });});
+    });});
     for(var ei=0;ei<q.world.length;ei++){
      var qa=q.world[ei],qb=q.world[(ei+1)%q.world.length],edx=qb.x-qa.x,edy=qb.y-qa.y,elen=Math.hypot(edx,edy)||1;
      var nx=-edy/elen,ny=edx/elen;
@@ -99,7 +106,7 @@ function packOnce(parts,options,sortMode){
   placed.push(result);maxLength=Math.max(maxLength,best.y+best.height);
  });
  var length=items.length?maxLength+margin:0,area=width*length,partArea=placed.reduce(function(sum,p){return sum+Math.abs(polygonArea(p.world));},0);
- var efficiency=area?partArea/area:0;return{fabricWidth:width,length:length,area:area,usedArea:partArea,efficiency:efficiency,estimatedWastePercent:Math.max(0,Math.min(100,(1-efficiency)*100)),placements:placed.map(function(p){delete p.world;return p;}),method:'polygon-edge-projection-bottom-left-0-90-180-270',sortStrategy:sortMode||'area',warning:'Konturlar poligon sifatida tekshiriladi; 90°/270° va 180° aylantirish faqat ruxsat etilgan, tanda ipi yoki yo‘nalish belgisi bo‘lmagan detallarda qo‘llanadi. Egri chiziqlar ko‘p nuqtali yaqinlashtiriladi.'};
+ var efficiency=area?partArea/area:0;return{fabricWidth:width,length:length,area:area,usedArea:partArea,efficiency:efficiency,estimatedWastePercent:Math.max(0,Math.min(100,(1-efficiency)*100)),placements:placed.map(function(p){delete p.world;return p;}),method:'vertex-edge-projection-bottom-left-multi-heuristic',sortStrategy:sortMode||'area',warning:'Konturlar poligon sifatida tekshiriladi; 90°/270° va 180° aylantirish faqat ruxsat etilgan, tanda ipi yoki yo‘nalish belgisi bo‘lmagan detallarda qo‘llanadi. Egri chiziqlar ko‘p nuqtali yaqinlashtiriladi.'};
 }
 
 function pack(parts,options){
