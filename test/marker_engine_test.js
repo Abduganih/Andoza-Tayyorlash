@@ -32,4 +32,14 @@ assert.strictEqual(concaveResult.placements.length,2);
 assert(concaveResult.length>0&&concaveResult.efficiency>0);
 assert.strictEqual(concaveResult.method,'polygon-vertex-bottom-left-0-90-180-270');
 
+
+const largeSquare=[{x:0,y:0},{x:10,y:0},{x:10,y:10},{x:0,y:10}];
+const containedSquare=[{x:2,y:2},{x:3,y:2},{x:3,y:3},{x:2,y:3}];
+const nearSquare=[{x:10.4,y:2},{x:11.4,y:2},{x:11.4,y:3},{x:10.4,y:3}];
+const clearSquare=[{x:10.6,y:2},{x:11.6,y:2},{x:11.6,y:3},{x:10.6,y:3}];
+assert(M.polygonsConflict(largeSquare,containedSquare,0),'fully contained details must be treated as collision');
+assert(M.polygonsConflict(largeSquare,nearSquare,0.5),'details closer than required gap must collide');
+assert(!M.polygonsConflict(largeSquare,clearSquare,0.5),'details meeting the required clearance must be accepted');
+assert(M.polygonsConflict(largeSquare,[{x:10,y:0},{x:12,y:0},{x:12,y:2},{x:10,y:2}],0),'touching edges must not be accepted as a valid zero-gap placement');
+
 console.log('Marker engine tests: all tests passed');
