@@ -30,7 +30,8 @@ function offsetPolygon(poly,distanceValue){
  if(selfIntersects(out)||Math.abs(signedArea(out))<1e-8)throw new Error('Chok haqi offseti o‘zini kesib yubordi; bu detal uchun offsetni qo‘lda tekshirish kerak');
  return out;
 }
-\nfunction prepare(parts,opts){var items=[];parts.forEach(function(p){var qty=Math.max(1,Math.floor(p.quantity||1));for(var i=0;i<qty;i++){var poly=flatten(p,opts.curveSteps),allowance=opts.includeAllowance?(p.allowance||0):0,cutPoly=offsetPolygon(poly,allowance),b=bounds(cutPoly);items.push({id:p.id+'-'+(i+1),partId:p.id,name:p.name,copy:i+1,polygon:poly,cutPolygon:cutPoly,bounds:b,w:b.maxX-b.minX,h:b.maxY-b.minY,allowance:allowance,grainline:!!p.grainline,canRotate:opts.allowRotate&&!p.grainline});}});return items;}
+
+function prepare(parts,opts){var items=[];parts.forEach(function(p){var qty=Math.max(1,Math.floor(p.quantity||1));for(var i=0;i<qty;i++){var poly=flatten(p,opts.curveSteps),allowance=opts.includeAllowance?(p.allowance||0):0,cutPoly=offsetPolygon(poly,allowance),b=bounds(cutPoly);items.push({id:p.id+'-'+(i+1),partId:p.id,name:p.name,copy:i+1,polygon:poly,cutPolygon:cutPoly,bounds:b,w:b.maxX-b.minX,h:b.maxY-b.minY,allowance:allowance,grainline:!!p.grainline,canRotate:opts.allowRotate&&!p.grainline});}});return items;}
 function cross(a,b,c){return(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);}
 function onSeg(a,b,p){return Math.abs(cross(a,b,p))<1e-8&&p.x>=Math.min(a.x,b.x)-1e-8&&p.x<=Math.max(a.x,b.x)+1e-8&&p.y>=Math.min(a.y,b.y)-1e-8&&p.y<=Math.max(a.y,b.y)+1e-8;}
 function segHit(a,b,c,d){var x1=cross(a,b,c),x2=cross(a,b,d),x3=cross(c,d,a),x4=cross(c,d,b);return((x1>1e-8&&x2< -1e-8)||(x1< -1e-8&&x2>1e-8))&&((x3>1e-8&&x4< -1e-8)||(x3< -1e-8&&x4>1e-8))||onSeg(a,b,c)||onSeg(a,b,d)||onSeg(c,d,a)||onSeg(c,d,b);}
