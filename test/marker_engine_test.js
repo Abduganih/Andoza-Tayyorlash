@@ -42,4 +42,17 @@ assert(M.polygonsConflict(largeSquare,nearSquare,0.5),'details closer than requi
 assert(!M.polygonsConflict(largeSquare,clearSquare,0.5),'details meeting the required clearance must be accepted');
 assert(M.polygonsConflict(largeSquare,[{x:10,y:0},{x:12,y:0},{x:12,y:2},{x:10,y:2}],0),'touching edges must not be accepted as a valid zero-gap placement');
 
+
+const clockwiseSquare=largeSquare.slice().reverse();
+const clockwiseOffset=M.offsetPolygon(clockwiseSquare,1);
+const clockwiseBounds=M.bounds(clockwiseOffset);
+assert(Math.abs(clockwiseBounds.minX+1)<1e-8&&Math.abs(clockwiseBounds.minY+1)<1e-8,'clockwise contour offset must expand outward');
+assert(Math.abs(clockwiseBounds.maxX-11)<1e-8&&Math.abs(clockwiseBounds.maxY-11)<1e-8,'clockwise contour offset bounds must be orientation-independent');
+const bowTie={id:'invalid-bow-tie',name:'Noto‘g‘ri kontur',quantity:1,contour:[
+ {type:'line',a:{x:0,y:0},b:{x:10,y:10}},
+ {type:'line',a:{x:10,y:10},b:{x:0,y:10}},
+ {type:'line',a:{x:0,y:10},b:{x:10,y:0}},
+ {type:'line',a:{x:10,y:0},b:{x:0,y:0}}
+]};
+assert.throws(()=>M.pack([bowTie],{fabricWidth:50}),/yuzasi nol|o‘zini kesib o‘tadi/,'self-intersecting contour must be rejected before nesting');
 console.log('Marker engine tests: all tests passed');
