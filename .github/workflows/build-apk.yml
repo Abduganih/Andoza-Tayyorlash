@@ -48,26 +48,32 @@ jobs:
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Create temporary APK signing key
+      - name: Prepare persistent APK signing key
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.TIKUVCAD_KEYSTORE_BASE64 }}
+          SIGNING_PASSWORD: ${{ secrets.TIKUVCAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.TIKUVCAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.TIKUVCAD_KEY_PASSWORD }}
         run: |
-          SIGNING_PASSWORD="$(openssl rand -hex 24)"
+          test -n "$SIGNING_KEYSTORE_BASE64" || { echo "Missing TIKUVCAD_KEYSTORE_BASE64 repository secret"; exit 1; }
+          test -n "$SIGNING_PASSWORD" || { echo "Missing TIKUVCAD_KEYSTORE_PASSWORD repository secret"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "Missing TIKUVCAD_KEY_ALIAS repository secret"; exit 1; }
+          test -n "$KEY_PASSWORD" || { echo "Missing TIKUVCAD_KEY_PASSWORD repository secret"; exit 1; }
+          echo "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/tikuvcad-release.jks"
+          test -s "$RUNNER_TEMP/tikuvcad-release.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/tikuvcad-release.jks" >> "$GITHUB_ENV"
           echo "SIGNING_PASSWORD=$SIGNING_PASSWORD" >> "$GITHUB_ENV"
-          keytool -genkeypair -v \
-            -keystore "$RUNNER_TEMP/tikuvcad-temporary.jks" \
-            -storepass "$SIGNING_PASSWORD" \
-            -keypass "$SIGNING_PASSWORD" \
-            -alias tikuvcad \
-            -dname "CN=TikuvCAD Temporary Build, OU=Development, O=TikuvCAD, C=UZ" \
-            -keyalg RSA -keysize 2048 -validity 10000
+          echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Build and sign installable APK
         env:
           ANDROID_API_LEVEL: "34"
           ANDROID_BUILD_TOOLS_VERSION: "34.0.0"
-          KEYSTORE_PATH: ${{ runner.temp }}/tikuvcad-temporary.jks
+          KEYSTORE_PATH: ${{ env.KEYSTORE_PATH }}
           KEYSTORE_PASSWORD: ${{ env.SIGNING_PASSWORD }}
-          KEY_ALIAS: tikuvcad
-          KEY_PASSWORD: ${{ env.SIGNING_PASSWORD }}
+          KEY_ALIAS: ${{ env.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ env.KEY_PASSWORD }}
         run: |
           chmod +x ./build_apk.sh
           ./build_apk.sh
