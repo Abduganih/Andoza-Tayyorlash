@@ -13,7 +13,8 @@ assert(Math.abs(ob.maxX-21)<1e-8&&Math.abs(ob.maxY-31)<1e-8,'seam allowance has 
 assert.throws(()=>M.offsetPolygon(parts[0].contour.map(s=>s.a),-1),/manfiy/);
 
 assert.strictEqual(r.placements.filter(p=>p.partId==='front').length,2);assert.strictEqual(r.placements.find(p=>p.partId==='sleeve').rotation,0);assert(M.toSvg(r).includes('<svg'));
-assert.throws(()=>M.pack(parts,{fabricWidth:2}),/noto‘g‘ri/);\n
+assert.throws(()=>M.pack(parts,{fabricWidth:2}),/noto‘g‘ri/);
+
 // Concave pattern parts remain valid and use the polygon-based candidate search.
 const concave={id:'notch-shape',name:'O‘yma detal',quantity:1,contour:[
  {type:'line',a:{x:0,y:0},b:{x:30,y:0}},
