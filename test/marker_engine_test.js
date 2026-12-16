@@ -73,3 +73,15 @@ const zeroEdge={id:'zero-edge',name:'Nol qirra',quantity:1,contour:[
 ]};
 assert.throws(()=>M.pack([zeroEdge],{fabricWidth:50}),/uzunligi nol/,'zero-length edges must be rejected');
 console.log('Marker engine tests: all tests passed');
+
+// Adaptive Bezier flattening uses more points for tighter tolerances.
+const curvedPart={id:'curve',name:'Egri detal',contour:[
+ {type:'cubic',a:{x:0,y:0},c1:{x:0,y:30},c2:{x:30,y:30},b:{x:30,y:0}},
+ {type:'line',a:{x:30,y:0},b:{x:30,y:-10}},
+ {type:'line',a:{x:30,y:-10},b:{x:0,y:-10}},
+ {type:'line',a:{x:0,y:-10},b:{x:0,y:0}}
+]};
+const fineCurve=M.flatten(curvedPart,20,0.01),coarseCurve=M.flatten(curvedPart,20,0.5);
+assert(fineCurve.length>coarseCurve.length,'tighter curve tolerance must create more contour points');
+assert(fineCurve.length>10,'high-curvature Bezier must be adaptively subdivided');
+assert.throws(()=>M.flatten(curvedPart,20,0),/aniqligi/,'zero curve tolerance must be rejected');
