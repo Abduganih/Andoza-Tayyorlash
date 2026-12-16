@@ -19,7 +19,40 @@
   function drawBaseHandles(){if(!overlay||!baseSelected)return;var bp=basePaths.find(function(x){return x.index===baseSelected.index;});if(!bp)return;var seg=bp.segs[baseSelected.si];if(!seg)return;var pts=seg.type==='C'?[['c1',seg.c1],['c2',seg.c2],['p',seg.p]]:(seg.type==='M'||seg.type==='L')?[['p',seg.p]]:[];pts.forEach(function(pair){var p=transformPoint(bp.matrix,pair[1]),active=baseSelected.handle===pair[0];overlay.appendChild(node('circle',{cx:p.x,cy:p.y,r:active?1.35:.8,fill:active?'#dc2626':'#0f766e',stroke:'#fff','stroke-width':'.25','data-base':'1'}));});}
   function checkpointBase(){baseHistory.push(JSON.stringify(basePaths.map(function(p){return{index:p.index,d:p.d};})));if(baseHistory.length>60)baseHistory.shift();baseFuture=[];}
   function restoreBase(raw){var arr=JSON.parse(raw||'[]'),map={};arr.forEach(function(x){map[x.index]=x.d;});basePaths.forEach(function(p){if(map[p.index]){p.d=map[p.index];p.segs=parsePath(p.d);p.path.setAttribute('d',p.d);p.edited=true;}else{p.d=p.originalD;p.segs=parsePath(p.originalD);p.path.setAttribute('d',p.originalD);p.edited=false;}});saveBase();render();}
-  function nearestBase(p){var best=null,dist=Infinity,screen=svg&&svg.getScreenCTM(),scale=screen?Math.hypot(screen.a,screen.b):1,limit=18/Math.max(scale,.001);basePaths.forEach(function(bp){var cursor=null,start=null;bp.segs.forEach(function(seg,si){if(seg.type==='M'){cursor=seg.p;start=seg.p;var q=transformPoint(bp.matrix,cursor),z=d(p,q);if(z<dist){dist=z;best={index:bp.index,si:si,handle:'p',point:q};}return;}if(seg.type==='L'&&cursor){var a=transformPoint(bp.matrix,cursor),b=transformPoint(bp.matrix,seg.p),z=lineDistance(p,a,b);if(z<dist){dist=z;best={index:bp.index,si:si,handle:'p',point:b};}cursor=seg.p;return;}if(seg.type==='C'&&cursor){var a=transformPoint(bp.matrix,cursor),c1=transformPoint(bp.matrix,seg.c1),c2=transformPoint(bp.matrix,seg.c2),b=transformPoint(bp.matrix,seg.p),prev=a,z=Infinity;for(var i=1;i<=32;i++){var t=i/32,u=1-t,q={x:u*u*u*a.x+3*u*u*t*c1.x+3*u*t*t*c2.x+t*t*t*b.x,y:u*u*u*a.y+3*u*u*t*c1.y+3*u*t*t*c2.y+t*t*t*b.y};z=Math.min(z,lineDistance(p,prev,q));prev=q;}if(z<dist){dist=z;best={index:bp.index,si:si,handle:'p',point:b};}cursor=seg.p;return;}if(seg.type==='Z'&&cursor&&start){var a=transformPoint(bp.matrix,cursor),b=transformPoint(bp.matrix,start),z=lineDistance(p,a,b);if(z<dist){dist=z;best={index:bp.index,si:0,handle:'p',point:b};}cursor=start;}});});return dist<limit?best:null;}
+  function nearestBase(p){
+    var best=null,dist=Infinity,screen=svg&&svg.getScreenCTM(),scale=screen?Math.hypot(screen.a,screen.b):1,limit=18/Math.max(scale,.001);
+    function offer(bp,si,key,q){var z=d(p,q);if(z<dist){dist=z;best={index:bp.index,si:si,handle:key,point:q};}}
+    basePaths.forEach(function(bp){
+      var cursor=null,startPoint=null;
+      bp.segs.forEach(function(seg,si){
+        if(seg.type==='M'){cursor=seg.p;startPoint=seg.p;offer(bp,si,'p',transformPoint(bp.matrix,seg.p));return;}
+        if(seg.type==='L'&&cursor){
+          var a=transformPoint(bp.matrix,cursor),b=transformPoint(bp.matrix,seg.p),z=lineDistance(p,a,b);
+          if(z<dist){dist=z;best={index:bp.index,si:si,handle:'p',point:b};}
+          offer(bp,si,'p',b);cursor=seg.p;return;
+        }
+        if(seg.type==='C'&&cursor){
+          var a=transformPoint(bp.matrix,cursor),c1=transformPoint(bp.matrix,seg.c1),c2=transformPoint(bp.matrix,seg.c2),b=transformPoint(bp.matrix,seg.p),prev=a,z=Infinity;
+          for(var i=1;i<=40;i++){var t=i/40,u=1-t,q={x:u*u*u*a.x+3*u*u*t*c1.x+3*u*t*t*c2.x+t*t*t*b.x,y:u*u*u*a.y+3*u*u*t*c1.y+3*u*t*t*c2.y+t*t*t*b.y};z=Math.min(z,lineDistance(p,prev,q));prev=q;}
+          if(z<dist){dist=z;best={index:bp.index,si:si,handle:'p',point:b};}
+          offer(bp,si,'c1',c1);offer(bp,si,'c2',c2);offer(bp,si,'p',b);cursor=seg.p;return;
+        }
+        if(seg.type==='Z'&&cursor&&startPoint){
+          var a=transformPoint(bp.matrix,cursor),b=transformPoint(bp.matrix,startPoint),z=lineDistance(p,a,b);
+          if(z<dist){dist=z;best={index:bp.index,si:0,handle:'p',point:b};}cursor=startPoint;
+        }
+      });
+    });
+    return dist<limit?best:null;
+  }
+  function resetBase(){
+    if(!basePaths.length)return;
+    baseHistory.push(JSON.stringify(basePaths.map(function(p){return{index:p.index,d:p.d};})));
+    if(baseHistory.length>60)baseHistory.shift();
+    baseFuture=[];
+    basePaths.forEach(function(p){p.d=p.originalD;p.segs=parsePath(p.originalD);p.path.setAttribute('d',p.originalD);p.edited=false;});
+    saveBase();baseSelected=null;render();updateReadout('Asosiy andoza dastlabki holatiga qaytarildi');
+  }
   function setDocumentKey(k){k=String(k||'libos');if(k===documentKey)return;save();saveBase();documentKey=k;items=[];selected=null;baseSelected=null;pending=[];history=[];future=[];baseHistory=[];baseFuture=[];load();refreshBase();render();}
   function el(tag,attrs){var n=document.createElementNS(NS,tag);Object.keys(attrs||{}).forEach(function(k){n.setAttribute(k,attrs[k]);});return n;}
   function clone(v){return JSON.parse(JSON.stringify(v));}
@@ -136,13 +169,13 @@
   function attach(target){if(!target||target===svg)return;svg=target;svg.style.touchAction='none';var cv=document.getElementById('canvas');if(cv){cv.style.touchAction='none';cv.style.overscrollBehavior='contain';}svg.addEventListener('pointerdown',onDown);svg.addEventListener('pointermove',onMove);svg.addEventListener('pointerup',onUp);svg.addEventListener('pointercancel',onUp);refreshBase();render();}
   function bind(){if(bound)return;bound=true;load();
     document.querySelectorAll('[data-cad-tool]').forEach(function(b){b.addEventListener('click',function(){var t=b.dataset.cadTool;if(t==='clear'){clear();return;}setTool(t);});});
-    var u=document.getElementById('cadUndo'),r=document.getElementById('cadRedo'),o=document.getElementById('cadOffsetApply'),s=document.getElementById('cadSnap');
-    if(u)u.addEventListener('click',undo);if(r)r.addEventListener('click',redo);if(o)o.addEventListener('click',offsetSelected);if(s)s.addEventListener('change',function(){snap=s.checked;});
+    var u=document.getElementById('cadUndo'),r=document.getElementById('cadRedo'),o=document.getElementById('cadOffsetApply'),s=document.getElementById('cadSnap'),rb=document.getElementById('cadResetBase');
+    if(u)u.addEventListener('click',undo);if(r)r.addEventListener('click',redo);if(o)o.addEventListener('click',offsetSelected);if(rb)rb.addEventListener('click',resetBase);if(s)s.addEventListener('change',function(){snap=s.checked;});
     var ap=document.getElementById('cadApplyEdit'),del=document.getElementById('cadDelete'),dup=document.getElementById('cadDuplicate');
     if(ap)ap.addEventListener('click',applyManual);if(del)del.addEventListener('click',deleteSelected);if(dup)dup.addEventListener('click',duplicateSelected);
     var canvas=document.getElementById('canvas');if(canvas){new MutationObserver(function(){var target=canvas.querySelector('svg');if(target)attach(target);}).observe(canvas,{childList:true,subtree:true});var initial=canvas.querySelector('svg');if(initial)attach(initial);}
     setTool('select');
   }
-  root.TikuvCADEditor={attach:attach,setTool:setTool,undo:undo,redo:redo,clear:clear,getItems:function(){return clone(items);},getBasePaths:function(){return basePaths.map(function(p){return{index:p.index,d:p.d};});},setDocumentKey:setDocumentKey,applyManual:applyManual,deleteSelected:deleteSelected,duplicateSelected:duplicateSelected};
+  root.TikuvCADEditor={attach:attach,setTool:setTool,undo:undo,redo:redo,clear:clear,getItems:function(){return clone(items);},getBasePaths:function(){return basePaths.map(function(p){return{index:p.index,d:p.d};});},setDocumentKey:setDocumentKey,applyManual:applyManual,deleteSelected:deleteSelected,duplicateSelected:duplicateSelected,resetBase:resetBase};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind();
 })(window);
