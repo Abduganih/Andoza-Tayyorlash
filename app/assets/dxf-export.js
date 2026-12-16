@@ -26,7 +26,7 @@ function parsePath(d,steps){
  }
  return{points:out,closed:closed};
 }
-function layer(cls){if(cls==='dart')return'DART';if(cls==='fold')return'FOLD';if(cls==='seam')return'SEAM';if(cls==='grain'||cls==='grainfill')return'GRAIN';return'CUT';}
+function layer(cls,role){if(role==='stitch-line'||cls==='seam')return'SEAM';if(cls==='dart')return'DART';if(cls==='fold')return'FOLD';if(cls==='grain'||cls==='grainfill')return'GRAIN';return'CUT';}
 function poly(points,closed,lay,tx,ty){
  if(points.length<2)return'';var s='0\nPOLYLINE\n8\n'+lay+'\n66\n1\n70\n'+(closed?1:0)+'\n';
  points.forEach(function(p){s+='0\nVERTEX\n8\n'+lay+'\n10\n'+n((p[0]+tx)*10)+'\n20\n'+n(-(p[1]+ty)*10)+'\n30\n0.0\n';});
@@ -39,8 +39,8 @@ function svgToDxf(svgText,steps){
  tokens.forEach(function(tag){
   if(/^<\/g/.test(tag)){if(stack.length>1)stack.pop();return;}
   if(/^<g\b/.test(tag)){var tr=(tag.match(/\btransform="([^"]*)"/)||[])[1]||'',m=tr.match(/translate\(\s*([-+.\d]+)(?:[ ,]+([-+.\d]+))?\s*\)/),p=stack[stack.length-1];stack.push({x:p.x+(m?Number(m[1]):0),y:p.y+(m&&m[2]?Number(m[2]):0)});return;}
-  var pos=stack[stack.length-1],cl=(tag.match(/\bclass="([^"]*)"/)||[])[1]||'edge';
-  if(/^<path\b/.test(tag)){var d=(tag.match(/\bd="([^"]*)"/)||[])[1];if(!d)return;var p=parsePath(d,steps);out.push(poly(p.points,p.closed,layer(cl),pos.x,pos.y));}
+  var pos=stack[stack.length-1],cl=(tag.match(/\bclass="([^"]*)"/)||[])[1]||'edge',role=(tag.match(/\bdata-role="([^"]*)"/)||[])[1]||'';
+  if(/^<path\b/.test(tag)){var d=(tag.match(/\bd="([^"]*)"/)||[])[1];if(!d)return;var p=parsePath(d,steps);out.push(poly(p.points,p.closed,layer(cl,role),pos.x,pos.y));}
   else{var a={};['x1','y1','x2','y2'].forEach(function(k){var m=tag.match(new RegExp('\\b'+k+'="([^"]*)"'));a[k]=m?Number(m[1]):0;});out.push(line(a.x1,a.y1,a.x2,a.y2,layer(cl),pos.x,pos.y));}
  });
  var layers=['CUT','SEAM','DART','FOLD','GRAIN'];
