@@ -53,7 +53,15 @@ function pack(parts,options){
    var rotated=normalizePoly(rotatePoly(it.normal.points,rot)),poly=rotated.points,ow=rotated.width,oh=rotated.height;
    if(ow>usable+1e-8)return;
    var candidates=[{x:margin,y:margin}];
-   placed.forEach(function(q){candidates.push({x:q.x+q.width+gap,y:q.y},{x:q.x,y:q.y+q.height+gap},{x:q.x+q.width+gap,y:q.y+q.height+gap});});
+   placed.forEach(function(q){
+    candidates.push({x:q.x+q.width+gap,y:q.y},{x:q.x,y:q.y+q.height+gap},{x:q.x+q.width+gap,y:q.y+q.height+gap});
+    q.world.forEach(function(qv){
+     poly.forEach(function(pv){
+      candidates.push({x:qv.x-pv.x+gap,y:qv.y-pv.y},{x:qv.x-pv.x,y:qv.y-pv.y+gap});
+     });
+    });
+   });
+   var seen={};candidates=candidates.filter(function(p){var k=p.x.toFixed(5)+','+p.y.toFixed(5);if(seen[k])return false;seen[k]=true;return true;});
    candidates.sort((a,b)=>a.y-b.y||a.x-b.x);
    candidates.forEach(function(pos){
     if(pos.x<margin-1e-8||pos.x+ow>width-margin+1e-8)return;
@@ -67,7 +75,7 @@ function pack(parts,options){
   placed.push(result);maxLength=Math.max(maxLength,best.y+best.height);
  });
  var length=items.length?maxLength+margin:0,area=width*length,partArea=placed.reduce(function(sum,p){return sum+Math.abs(polygonArea(p.world));},0);
- return{fabricWidth:width,length:length,area:area,usedArea:partArea,efficiency:area?partArea/area:0,placements:placed.map(function(p){delete p.world;return p;}),method:'polygon-bottom-left-90deg',warning:'Poligonlar kesishishi va chekka masofa tekshiriladi; hozircha faqat 0°/90° aylantirish va vertex-based bottom-left joylashtirish. Egri chiziqlar ko‘p nuqtali yaqinlashtirishdir.'};
+ return{fabricWidth:width,length:length,area:area,usedArea:partArea,efficiency:area?partArea/area:0,placements:placed.map(function(p){delete p.world;return p;}),method:'polygon-vertex-bottom-left-90deg',warning:'Konturlar poligon sifatida tekshiriladi; nomzod joylar detallar uchlari bo‘yicha qidiriladi. Hozircha faqat 0°/90° aylantirish, egri chiziqlar ko‘p nuqtali yaqinlashtiriladi.'};
 }
 function polygonArea(p){var a=0;for(var i=0;i<p.length;i++){var q=p[i],n=p[(i+1)%p.length];a+=q.x*n.y-n.x*q.y;}return a/2;}
 
