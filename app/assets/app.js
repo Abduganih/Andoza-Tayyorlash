@@ -25,7 +25,28 @@ function svgString(){var s=svgMarkup();return s?new XMLSerializer().serializeToS
 function fileName(){return 'tikuvcad-'+state.pat+'-'+state.type+'.svg';}
 function saveSvg(){var str=svgString();if(!str){toast('Chizma topilmadi');return;}if(isAndroid()&&window.Android.saveSvg){var p=window.Android.saveSvg(str,fileName());toast(p?'Saqlandi: '+p:'Saqlash imkoni boʻlmadi');return;}var blob=new Blob([str],{type:'image/svg+xml'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fileName();document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500);toast('SVG yuklab olindi');}
 function saveDxf(){var str=svgString();if(!str||!window.TikuvCADDxf){toast('DXF moduli topilmadi');return;}var dxf=window.TikuvCADDxf.svgToDxf(str,32),name='tikuvcad-'+state.pat+'-'+state.type+'.dxf';if(isAndroid()&&window.Android.saveDxf){var p=window.Android.saveDxf(dxf,name);toast(p?'DXF saqlandi: '+p:'Faylni saqlash imkoni boʻlmadi');return;}var blob=new Blob([dxf],{type:'application/dxf'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500);toast('DXF fayl tayyor — mm birlikda');}
-function printPdf(){if(isAndroid()&&window.Android.printPage){window.Android.printPage();return;}window.print();}
+function printPdf(){
+ var source=svgMarkup();if(!source){toast('Chizma topilmadi');return;}
+ var vb=(source.getAttribute('viewBox')||'').trim().split(/[ ,]+/).map(Number);
+ if(vb.length!==4||vb.some(function(v){return !Number.isFinite(v);})||vb[2]<=0||vb[3]<=0){toast('Chizma masshtabini aniqlab bo‘lmadi');return;}
+ var pageW=19,pageH=27.7,stepX=18.5,stepY=27.2,cols=Math.max(1,Math.ceil(Math.max(0,vb[2]-pageW)/stepX)+1),rows=Math.max(1,Math.ceil(Math.max(0,vb[3]-pageH)/stepY)+1);
+ if(cols*rows>400){toast('Andoza juda katta: chop etish 400 sahifadan oshadi');return;}
+ var rootPrint=document.getElementById('printRoot');if(rootPrint)rootPrint.remove();
+ rootPrint=document.createElement('div');rootPrint.id='printRoot';
+ for(var y=0;y<rows;y++)for(var x=0;x<cols;x++){
+  var page=document.createElement('section');page.className='print-page';
+  var clone=source.cloneNode(true),vx=vb[0]+x*stepX,vy=vb[1]+y*stepY;
+  clone.setAttribute('viewBox',[vx,vy,pageW,pageH].join(' '));clone.setAttribute('width','190mm');clone.setAttribute('height','277mm');clone.setAttribute('preserveAspectRatio','xMinYMin meet');
+  clone.style.width='190mm';clone.style.height='277mm';clone.style.maxWidth='none';
+  var label=document.createElement('div');label.className='print-label';label.textContent='TikuvCAD · '+(state.pat||'andoza')+' · varaq '+(y*cols+x+1)+'/'+(rows*cols);
+  page.appendChild(clone);page.appendChild(label);rootPrint.appendChild(page);
+ }
+ document.body.appendChild(rootPrint);document.body.classList.add('print-mode');
+ var cleanup=function(){document.body.classList.remove('print-mode');var p=document.getElementById('printRoot');if(p)p.remove();window.removeEventListener('afterprint',cleanup);};
+ window.addEventListener('afterprint',cleanup);
+ if(isAndroid()&&window.Android.printPage){window.Android.printPage();}else{window.print();}
+ toast('1:1 chop etish: '+(rows*cols)+' ta A4 varaq · 5 mm ustma-ust');
+}
 function sharePat(){var txt=renderSummary();if(isAndroid()&&window.Android.shareText){window.Android.shareText(txt);return;}if(navigator.share){navigator.share({title:'TikuvCAD andoza',text:txt}).catch(function(){});return;}copy(txt);}
 function copy(t){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Nusxalandi');}catch(e){toast('Nusxalab boʻlmadi');}ta.remove();}
 function renderAI(){var box=$('aiList');box.innerHTML=AI.map(function(a,i){return '<div class="ai"><div class="av" style="background:'+a.c+'">'+a.i+'</div><div class="txt"><b>'+a.n+'</b><span>'+a.d+'</span></div><button data-i="'+i+'">Ochish</button></div>';}).join('');box.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){openUrl(AI[+b.dataset.i].u);});});}
