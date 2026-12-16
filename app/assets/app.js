@@ -55,7 +55,33 @@ function wa(phone){return phone?'https://wa.me/'+phone:'https://web.whatsapp.com
 function tg(phone){return phone?'https://t.me/+'+phone:'https://web.telegram.org';}
 function save(){try{localStorage.setItem('tc.v1',JSON.stringify({t:state.type,m:state.m,p:state.pat}));}catch(e){}}
 function load(){try{var raw=localStorage.getItem('tc.v1');if(!raw)return false;var o=JSON.parse(raw);if(!o||!o.m)return false;state.type=o.t||'ayol';state.pat=TC.NAMES[o.p]?o.p:'tunika';state.m=Object.assign({},TC.DEFAULTS[state.type],o.m);return true;}catch(e){return false;}}
-function init(){
+
+var gradeDoc=null,gradeRules=null,gradeSvg='';
+function gradeMessage(t){var el=$('gradeStatus');if(el)el.textContent=t;}
+function loadGradeFile(file){
+ if(!file)return;var reader=new FileReader();
+ reader.onerror=function(){gradeMessage('Faylni o‘qib bo‘lmadi.');};
+ reader.onload=function(){try{
+  var data=JSON.parse(String(reader.result||''));if(!data||!data.document||!data.rules)throw new Error('JSON ichida document va rules bo‘lishi shart.');
+  var doc=TCPatternDocument.fromJSON(data.document);if(!doc.parts.length)throw new Error('Hujjatda detallar yo‘q.');
+  if(!doc.meta.baseSize||!TCGrading.sizes.includes(Number(doc.meta.baseSize)))throw new Error('document.meta.baseSize 42–54 oralig‘ida bo‘lishi kerak.');
+  gradeDoc=doc;gradeRules=data.rules;
+  var sel=$('gradePartSelect');sel.innerHTML='';doc.parts.forEach(function(p){var o=document.createElement('option');o.value=p.id;o.textContent=p.name;sel.appendChild(o);});sel.disabled=false;$('btnGradePreview').disabled=false;
+  gradeMessage('Yuklandi: '+doc.parts.length+' detal. Bazaviy razmer '+doc.meta.baseSize+'.');
+ }catch(e){gradeDoc=null;gradeRules=null;$('gradePartSelect').disabled=true;$('btnGradePreview').disabled=true;gradeMessage('Xato: '+e.message);}};
+ reader.readAsText(file);
+}
+function previewGrading(){
+ if(!gradeDoc||!gradeRules)return;try{
+  var part=gradeDoc.part($('gradePartSelect').value),base=Number($('gradeBaseSize').value);
+  if(base!==Number(gradeDoc.meta.baseSize))throw new Error('Tanlangan bazaviy razmer hujjatdagi '+gradeDoc.meta.baseSize+' razmerga mos bo‘lishi kerak.');
+  var series=TCGrading.gradePartSeries(base,part,gradeRules);gradeSvg=TCGrading.renderSeriesSvg(series,{title:part.name+' · gradatsiya 42–54',padding:2});
+  var box=$('gradePreview');box.innerHTML=gradeSvg;var svg=box.querySelector('svg');if(svg){svg.style.width='100%';svg.style.height='auto';}
+  $('btnGradeSvg').disabled=false;gradeMessage('Tayyor: 7 razmer rangli ustma-ust ko‘rsatildi. Qoidalar hujjatdan olindi.');
+ }catch(e){gradeSvg='';$('gradePreview').innerHTML='';$('btnGradeSvg').disabled=true;gradeMessage('Gradatsiya xatosi: '+e.message);}
+}
+function saveGradeSvg(){if(!gradeSvg)return;var blob=new Blob([gradeSvg],{type:'image/svg+xml'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='tikuvcad-gradatsiya-42-54.svg';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(url);a.remove();},1200);}
+\nfunction init(){
 if(!load())state.m=Object.assign({},TC.DEFAULTS.ayol);
 document.querySelectorAll('#typeChips .chip').forEach(function(c){c.addEventListener('click',function(){setType(c.dataset.type);});c.classList.toggle('active',c.dataset.type===state.type);});
 document.querySelectorAll('#patternChips .chip').forEach(function(c){c.classList.toggle('active',c.dataset.pat===state.pat);c.addEventListener('click',function(){state.pat=c.dataset.pat;document.querySelectorAll('#patternChips .chip').forEach(function(x){x.classList.toggle('active',x===c);});draw();save();});});
@@ -63,7 +89,7 @@ document.querySelectorAll('.tab').forEach(function(t){t.addEventListener('click'
 $('zoomIn').addEventListener('click',function(){zoom=Math.min(3,zoom+.25);applyZoom();});$('zoomOut').addEventListener('click',function(){zoom=Math.max(1,zoom-.25);applyZoom();});$('zoomFit').addEventListener('click',function(){zoom=1;applyZoom();});
 $('btnReset').addEventListener('click',function(){state.m=Object.assign({},TC.DEFAULTS[state.type]);renderFields();draw();save();toast('Standart qiymatlar tiklandi');});
 $('btnToPattern').addEventListener('click',function(){document.querySelector('.tab[data-view="pattern"]').click();});
-$('btnSvg').addEventListener('click',saveSvg);$('btnDxf').addEventListener('click',saveDxf);$('btnPdf').addEventListener('click',printPdf);$('btnSharePat').addEventListener('click',sharePat);$('btnNativeShare').addEventListener('click',sharePat);
+$('gradeFile').addEventListener('change',function(){loadGradeFile(this.files&&this.files[0]);});$('btnGradePreview').addEventListener('click',previewGrading);$('btnGradeSvg').addEventListener('click',saveGradeSvg);\n$('btnSvg').addEventListener('click',saveSvg);$('btnDxf').addEventListener('click',saveDxf);$('btnPdf').addEventListener('click',printPdf);$('btnSharePat').addEventListener('click',sharePat);$('btnNativeShare').addEventListener('click',sharePat);
 $('btnTg').addEventListener('click',function(){openUrl(tg(digits()));});$('btnWa').addEventListener('click',function(){openUrl(wa(digits()));});
 $('btnWaPhone').addEventListener('click',function(){if(!digits()){toast('Avval telefon raqamini kiriting');return;}openUrl(wa(digits()));});
 $('btnTgPhone').addEventListener('click',function(){if(!digits()){toast('Avval telefon raqamini kiriting');return;}openUrl(tg(digits()));});
