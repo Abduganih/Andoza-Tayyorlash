@@ -50,7 +50,15 @@
   </details>
 
 </div>
-<div class="card flat"><div class="zoombar" aria-label="Chizma masshtabi"><button type="button" id="zoomOut" aria-label="Kichraytirish">−</button><span id="zoomLabel">150%</span><button type="button" id="zoomIn" aria-label="Kattalashtirish">+</button><button type="button" id="zoomFit">Moslash</button></div><div id="canvas" class="canvas"></div><p class="hint" id="patInfo"></p></div>
+<div class="card grading-card">
+ <h3>Gradatsiya 42–54 · Professional</h3>
+ <p class="hint">Ishlab chiqarish andozasi JSON faylini va tekshirilgan nuqta qoidalarini yuklang. Qoidalar bo‘lmasa razmerlar o‘zboshimchalik bilan o‘zgartirilmaydi.</p>
+ <label class="fl">Andoza + gradatsiya qoidalari JSON<input id="gradeFile" type="file" accept=".json,application/json"></label>
+ <div class="row wrap"><label class="fl">Asosiy detal<select id="gradePartSelect" disabled><option value="">Fayl yuklang</option></select></label><label class="fl">Bazaviy razmer<select id="gradeBaseSize"><option>42</option><option>44</option><option>46</option><option selected>48</option><option>50</option><option>52</option><option>54</option></select></label></div>
+ <div class="row wrap"><button class="btn primary" id="btnGradePreview" type="button" disabled>42–54 ko‘rsatish</button><button class="btn" id="btnGradeSvg" type="button" disabled>SVG saqlash</button></div>
+ <p class="cad-status" id="gradeStatus">Gradatsiya fayli yuklanmagan.</p>
+ <div id="gradePreview" class="grade-preview" aria-live="polite"></div>
+</div>\n<div class="card flat"><div class="zoombar" aria-label="Chizma masshtabi"><button type="button" id="zoomOut" aria-label="Kichraytirish">−</button><span id="zoomLabel">150%</span><button type="button" id="zoomIn" aria-label="Kattalashtirish">+</button><button type="button" id="zoomFit">Moslash</button></div><div id="canvas" class="canvas"></div><p class="hint" id="patInfo"></p></div>
 <div class="row wrap"><button class="btn" id="btnSvg">⬇ SVG fayl</button><button class="btn" id="btnDxf">📐 DXF (CAD)</button><button class="btn" id="btnPdf">🖨 PDF (chop etish)</button><button class="btn ghost" id="btnSharePat">📤 Ulashish</button></div>
 <p class="hint">PDF uchun tizim oynasida «Save as PDF» ni tanlang. Andoza 1:1 masshtabda chiqadi.</p>
 </section>
