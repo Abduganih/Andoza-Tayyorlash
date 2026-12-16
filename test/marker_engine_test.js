@@ -1,8 +1,8 @@
 const assert=require('assert'),fs=require('fs'),path=require('path');const box={};new Function('window',fs.readFileSync(path.join(__dirname,'..','app','assets','marker-engine.js'),'utf8'))(box);const M=box.TCMarker;
 const parts=[{id:'front',name:'Old bo‘lak',quantity:2,allowance:1,contour:[{type:'line',a:{x:0,y:0},b:{x:20,y:0}},{type:'line',a:{x:20,y:0},b:{x:20,y:30}},{type:'line',a:{x:20,y:30},b:{x:0,y:30}},{type:'line',a:{x:0,y:30},b:{x:0,y:0}}]},{id:'sleeve',name:'Yeng',quantity:1,allowance:0.7,grainline:{a:{x:0,y:0},b:{x:0,y:10}},contour:[{type:'line',a:{x:0,y:0},b:{x:10,y:0}},{type:'line',a:{x:10,y:0},b:{x:10,y:15}},{type:'line',a:{x:10,y:15},b:{x:0,y:15}},{type:'line',a:{x:0,y:15},b:{x:0,y:0}}]}];
 const r=M.pack(parts,{fabricWidth:150,gap:1,margin:2,includeAllowance:true,allowRotate:true});
-assert.strictEqual(r.placements.length,3);assert(r.length>0);assert(r.efficiency>0&&r.efficiency<=1);
-r.placements.forEach(p=>{assert(p.x>=2&&p.y>=2);assert(p.x+p.width<=148+1e-8);});
+assert.strictEqual(r.placements.length,3);assert(r.length>0);assert(r.efficiency>0&&r.efficiency<=1);assert.strictEqual(r.method,'polygon-bottom-left-90deg');
+r.placements.forEach(p=>{assert(p.x>=2&&p.y>=2);assert(p.x+p.width<=148+1e-8);});\nfunction polysOverlap(a,b){for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++){const p=a[i],q=a[(i+1)%a.length],u=b[j],v=b[(j+1)%b.length],cross=(x,y,z)=>(y.x-x.x)*(z.y-x.y)-(y.y-x.y)*(z.x-x.x);if(cross(p,q,u)*cross(p,q,v)<-1e-8&&cross(u,v,p)*cross(u,v,q)<-1e-8)return true;}return false;}\nconst polyPlaced=r.placements.map(p=>({p,pts:p.polygon.map(q=>{const b=p.sourceBounds,x=q.x-b.minX,y=q.y-b.minY;return p.rotation===90?{x:p.x+(b.maxY-b.minY-y),y:p.y+x}:{x:p.x+x,y:p.y+y};})}));for(let i=0;i<polyPlaced.length;i++)for(let j=i+1;j<polyPlaced.length;j++)assert(!polysOverlap(polyPlaced[i].pts,polyPlaced[j].pts));
 assert.strictEqual(r.placements.filter(p=>p.partId==='front').length,2);assert.strictEqual(r.placements.find(p=>p.partId==='sleeve').rotation,0);assert(M.toSvg(r).includes('<svg'));
 assert.throws(()=>M.pack(parts,{fabricWidth:2}),/noto‘g‘ri/);
 console.log('Marker engine tests: all tests passed');
