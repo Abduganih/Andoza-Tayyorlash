@@ -54,6 +54,32 @@ function noFitPolygon(fixed,moving){if(!isConvex(fixed)||!isConvex(moving))retur
 function pointInTriangle(p,a,b,c,orientation){var e=1e-8;return orientation*cross(a,b,p)>=-e&&orientation*cross(b,c,p)>=-e&&orientation*cross(c,a,p)>=-e;}
 function triangulate(poly){if(!Array.isArray(poly)||poly.length<3||selfIntersects(poly)||Math.abs(signedArea(poly))<1e-8)return null;var ids=poly.map(function(_,i){return i;}),orientation=signedArea(poly)>0?1:-1,triangles=[],guard=0;while(ids.length>3&&guard++<poly.length*poly.length){var ear=-1;for(var k=0;k<ids.length;k++){var ia=ids[(k+ids.length-1)%ids.length],ib=ids[k],ic=ids[(k+1)%ids.length],a=poly[ia],b=poly[ib],c=poly[ic];if(orientation*cross(a,b,c)<=1e-9)continue;var blocked=false;for(var m=0;m<ids.length;m++){var ix=ids[m];if(ix===ia||ix===ib||ix===ic)continue;if(pointInTriangle(poly[ix],a,b,c,orientation)){blocked=true;break;}}if(!blocked){ear=k;triangles.push([a,b,c].map(function(p){return{x:p.x,y:p.y};}));break;}}if(ear<0)return null;ids.splice(ear,1);}if(ids.length===3)triangles.push(ids.map(function(i){return{x:poly[i].x,y:poly[i].y};}));return triangles;}
 function noFitPolygons(fixed,moving){var a=isConvex(fixed)?[fixed]:triangulate(fixed),b=isConvex(moving)?[moving]:triangulate(moving);if(!a||!b)return null;var result=[];a.forEach(function(x){b.forEach(function(y){var n=noFitPolygon(x,y);if(n&&n.length>=3)result.push(n);});});return result;}
+function expandConvexPolygon(poly,distanceValue){
+ var d=finite(distanceValue,'NFP bo‘shlig‘i');if(d<0)throw new RangeError('NFP bo‘shlig‘i manfiy bo‘lishi mumkin emas');
+ if(d===0)return poly.map(function(p){return{x:p.x,y:p.y};});
+ if(!isConvex(poly))throw new Error('NFP kengaytirish uchun qavariq poligon kerak');
+ var ccw=signedArea(poly)>0,lines=[];
+ for(var i=0;i<poly.length;i++){var a=poly[i],b=poly[(i+1)%poly.length],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,nx=ccw?dy/len:-dy/len,ny=ccw?-dx/len:dx/len;lines.push({p:{x:a.x+nx*d,y:a.y+ny*d},v:{x:dx,y:dy}});}
+ var out=[];for(var k=0;k<poly.length;k++){var hit=lineIntersection(lines[(k+lines.length-1)%lines.length].p,lines[(k+lines.length-1)%lines.length].v,lines[k].p,lines[k].v);if(!hit)return null;out.push(hit);}
+ return out;
+}
+function segmentIntersectionPoint(a,b,c,d){
+ var rx=b.x-a.x,ry=b.y-a.y,sx=d.x-c.x,sy=d.y-c.y,den=rx*sy-ry*sx;
+ if(Math.abs(den)<1e-9)return null;
+ var t=((c.x-a.x)*sy-(c.y-a.y)*sx)/den,u=((c.x-a.x)*ry-(c.y-a.y)*rx)/den;
+ if(t< -1e-8||t>1+1e-8||u< -1e-8||u>1+1e-8)return null;
+ return{x:a.x+t*rx,y:a.y+t*ry};
+}
+function polygonBoundaryIntersections(polygons){
+ var points=[];
+ for(var p=0;p<polygons.length;p++)for(var q=p+1;q<polygons.length;q++){
+  var a=polygons[p],b=polygons[q];
+  for(var i=0;i<a.length;i++)for(var j=0;j<b.length;j++){
+   var hit=segmentIntersectionPoint(a[i],a[(i+1)%a.length],b[j],b[(j+1)%b.length]);if(hit)points.push(hit);
+  }
+ }
+ return points;
+}
 
 
 function packOnce(parts,options,sortMode){
@@ -79,10 +105,15 @@ function packOnce(parts,options,sortMode){
     candidates.push({x:q.x+q.width+gap,y:q.y},{x:q.x,y:q.y+q.height+gap},{x:q.x+q.width+gap,y:q.y+q.height+gap});
     // Convex NFP (Minkowski sum A + -B) supplies exact overlap-boundary translations.
     var nfpSets=noFitPolygons(q.world,poly);
-    if(nfpSets)nfpSets.forEach(function(nfp){nfp.forEach(function(v){
-     candidates.push({x:v.x,y:v.y});
-     if(gap>0)for(var angle=0;angle<Math.PI*2;angle+=Math.PI/4)candidates.push({x:v.x+Math.cos(angle)*gap,y:v.y+Math.sin(angle)*gap});
-    });});
+    if(nfpSets){
+     // Expand each convex forbidden region by the requested clearance; exact full-polygon
+     // polygonGap remains the final acceptance test for every proposed placement.
+     var expandedNfps=nfpSets.map(function(nfp){return expandConvexPolygon(nfp,gap)||nfp;});
+     expandedNfps.forEach(function(nfp){nfp.forEach(function(v){candidates.push({x:v.x,y:v.y});});});
+     // Intersections of decomposed NFP boundaries expose vertices created by the
+     // union of triangle-pair forbidden regions, not only original triangle corners.
+     polygonBoundaryIntersections(expandedNfps).forEach(function(v){candidates.push({x:v.x,y:v.y});});
+    }
     // Vertex-to-vertex alignments add placements inside concave pockets and tight gaps.
     q.world.forEach(function(qv){poly.forEach(function(pv){
      [-1,0,1].forEach(function(sx){[-1,0,1].forEach(function(sy){
@@ -144,5 +175,5 @@ result.placements.forEach(function(p,i){var color=['#2563eb','#0891b2','#059669'
  if(p.grainline){var ga=mapPoint(p.grainline.a),gb=mapPoint(p.grainline.b);s+='<line class="grain" x1="'+ga.x.toFixed(3)+'" y1="'+ga.y.toFixed(3)+'" x2="'+gb.x.toFixed(3)+'" y2="'+gb.y.toFixed(3)+'" stroke="#111" stroke-width=".08" stroke-dasharray=".6 .25"/>';}
  (p.notches||[]).forEach(function(n){var a=mapPoint(n.at),b2=mapPoint({x:n.at.x+.5,y:n.at.y});s+='<line class="dart" data-role="notch" x1="'+a.x.toFixed(3)+'" y1="'+a.y.toFixed(3)+'" x2="'+b2.x.toFixed(3)+'" y2="'+b2.y.toFixed(3)+'" stroke="#111" stroke-width=".08"/>';});
  s+='<text x="'+(p.x+.15)+'" y="'+(p.y+.4)+'" font-size=".35" fill="'+color+'">'+String(p.name).replace(/[&<>"]/g,'')+' '+p.copy+'</text>';});return s+'</svg>';}
-root.TCMarker={flatten:flatten,bounds:bounds,offsetPolygon:offsetPolygon,polygonsConflict:polygonGap,rotatePolygon:rotatePoly,convexHull:convexHull,isConvex:isConvex,triangulate:triangulate,noFitPolygon:noFitPolygon,noFitPolygons:noFitPolygons,pack:pack,toSvg:svg};
+root.TCMarker={flatten:flatten,bounds:bounds,offsetPolygon:offsetPolygon,polygonsConflict:polygonGap,rotatePolygon:rotatePoly,convexHull:convexHull,isConvex:isConvex,triangulate:triangulate,noFitPolygon:noFitPolygon,noFitPolygons:noFitPolygons,expandConvexPolygon:expandConvexPolygon,polygonBoundaryIntersections:polygonBoundaryIntersections,pack:pack,toSvg:svg};
 })(typeof window!=='undefined'?window:globalThis);
