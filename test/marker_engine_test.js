@@ -55,4 +55,20 @@ const bowTie={id:'invalid-bow-tie',name:'Noto‘g‘ri kontur',quantity:1,contou
  {type:'line',a:{x:10,y:0},b:{x:0,y:0}}
 ]};
 assert.throws(()=>M.pack([bowTie],{fabricWidth:50}),/yuzasi nol|o‘zini kesib o‘tadi/,'self-intersecting contour must be rejected before nesting');
+
+const badCoordinate={id:'bad-coordinate',name:'Noto‘g‘ri koordinata',quantity:1,contour:[
+ {type:'line',a:{x:0,y:0},b:{x:10,y:0}},
+ {type:'line',a:{x:10,y:0},b:{x:10,y:10}},
+ {type:'line',a:{x:10,y:10},b:{x:0,y:10}},
+ {type:'line',a:{x:0,y:10},b:{x:0,y:0}}
+]};
+badCoordinate.contour[1].b.x=NaN;
+assert.throws(()=>M.pack([badCoordinate],{fabricWidth:50}),/noto‘g‘ri koordinata/,'non-finite coordinates must be rejected');
+const zeroEdge={id:'zero-edge',name:'Nol qirra',quantity:1,contour:[
+ {type:'line',a:{x:0,y:0},b:{x:10,y:0}},
+ {type:'line',a:{x:10,y:0},b:{x:10,y:0}},
+ {type:'line',a:{x:10,y:0},b:{x:0,y:10}},
+ {type:'line',a:{x:0,y:10},b:{x:0,y:0}}
+]};
+assert.throws(()=>M.pack([zeroEdge],{fabricWidth:50}),/uzunligi nol/,'zero-length edges must be rejected');
 console.log('Marker engine tests: all tests passed');
