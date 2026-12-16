@@ -70,10 +70,6 @@ jobs:
         env:
           ANDROID_API_LEVEL: "34"
           ANDROID_BUILD_TOOLS_VERSION: "34.0.0"
-          KEYSTORE_PATH: ${{ env.KEYSTORE_PATH }}
-          KEYSTORE_PASSWORD: ${{ env.SIGNING_PASSWORD }}
-          KEY_ALIAS: ${{ env.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ env.KEY_PASSWORD }}
         run: |
           chmod +x ./build_apk.sh
           ./build_apk.sh
