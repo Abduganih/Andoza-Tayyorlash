@@ -40,6 +40,9 @@ jobs:
       - name: Run parametric pattern engine tests
         run: node test/pattern_engine_test.js
 
+      - name: Run DXF export tests
+        run: node test/dxf_export_test.js
+
       - name: Configure preinstalled Android SDK
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
