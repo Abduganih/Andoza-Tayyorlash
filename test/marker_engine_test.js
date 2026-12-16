@@ -11,6 +11,7 @@ const ob=M.bounds(offset);
 assert(Math.abs(ob.minX+1)<1e-8&&Math.abs(ob.minY+1)<1e-8,'seam allowance expands outside the cut contour');
 assert(Math.abs(ob.maxX-21)<1e-8&&Math.abs(ob.maxY-31)<1e-8,'seam allowance has exact rectangular offset');
 assert.throws(()=>M.offsetPolygon(parts[0].contour.map(s=>s.a),-1),/manfiy/);
-\nassert.strictEqual(r.placements.filter(p=>p.partId==='front').length,2);assert.strictEqual(r.placements.find(p=>p.partId==='sleeve').rotation,0);assert(M.toSvg(r).includes('<svg'));
+
+assert.strictEqual(r.placements.filter(p=>p.partId==='front').length,2);assert.strictEqual(r.placements.find(p=>p.partId==='sleeve').rotation,0);assert(M.toSvg(r).includes('<svg'));
 assert.throws(()=>M.pack(parts,{fabricWidth:2}),/noto‘g‘ri/);
 console.log('Marker engine tests: all tests passed');
