@@ -51,6 +51,10 @@ function normalizePoly(poly){var b=bounds(poly);return{points:poly.map(p=>({x:p.
 function convexHull(points){var pts=points.slice().sort(function(a,b){return a.x-b.x||a.y-b.y;}).filter(function(p,i,a){return i===0||Math.abs(p.x-a[i-1].x)>1e-9||Math.abs(p.y-a[i-1].y)>1e-9;});if(pts.length<=2)return pts;var lower=[],upper=[];pts.forEach(function(p){while(lower.length>=2&&cross(lower[lower.length-2],lower[lower.length-1],p)<=1e-9)lower.pop();lower.push(p);});for(var i=pts.length-1;i>=0;i--){var p=pts[i];while(upper.length>=2&&cross(upper[upper.length-2],upper[upper.length-1],p)<=1e-9)upper.pop();upper.push(p);}lower.pop();upper.pop();return lower.concat(upper);}
 function isConvex(poly){if(poly.length<3)return false;var sign=0;for(var i=0;i<poly.length;i++){var z=cross(poly[i],poly[(i+1)%poly.length],poly[(i+2)%poly.length]);if(Math.abs(z)<1e-9)continue;var next=z>0?1:-1;if(sign&&next!==sign)return false;sign=next;}return sign!==0;}
 function noFitPolygon(fixed,moving){if(!isConvex(fixed)||!isConvex(moving))return null;var sums=[];fixed.forEach(function(a){moving.forEach(function(b){sums.push({x:a.x-b.x,y:a.y-b.y});});});return convexHull(sums);}
+function pointInTriangle(p,a,b,c,orientation){var e=1e-8;return orientation*cross(a,b,p)>=-e&&orientation*cross(b,c,p)>=-e&&orientation*cross(c,a,p)>=-e;}
+function triangulate(poly){if(!Array.isArray(poly)||poly.length<3||selfIntersects(poly)||Math.abs(signedArea(poly))<1e-8)return null;var ids=poly.map(function(_,i){return i;}),orientation=signedArea(poly)>0?1:-1,triangles=[],guard=0;while(ids.length>3&&guard++<poly.length*poly.length){var ear=-1;for(var k=0;k<ids.length;k++){var ia=ids[(k+ids.length-1)%ids.length],ib=ids[k],ic=ids[(k+1)%ids.length],a=poly[ia],b=poly[ib],c=poly[ic];if(orientation*cross(a,b,c)<=1e-9)continue;var blocked=false;for(var m=0;m<ids.length;m++){var ix=ids[m];if(ix===ia||ix===ib||ix===ic)continue;if(pointInTriangle(poly[ix],a,b,c,orientation)){blocked=true;break;}}if(!blocked){ear=k;triangles.push([a,b,c].map(function(p){return{x:p.x,y:p.y};}));break;}}if(ear<0)return null;ids.splice(ear,1);}if(ids.length===3)triangles.push(ids.map(function(i){return{x:poly[i].x,y:poly[i].y};}));return triangles;}
+function noFitPolygons(fixed,moving){var a=isConvex(fixed)?[fixed]:triangulate(fixed),b=isConvex(moving)?[moving]:triangulate(moving);if(!a||!b)return null;var result=[];a.forEach(function(x){b.forEach(function(y){var n=noFitPolygon(x,y);if(n&&n.length>=3)result.push(n);});});return result;}
+
 
 function packOnce(parts,options,sortMode){
  options=options||{};var width=finite(options.fabricWidth,'Mato eni'),gap=finite(options.gap===undefined?0.5:options.gap,'Detal oralig‘i'),margin=finite(options.margin===undefined?1:options.margin,'Chekka masofa');
@@ -74,11 +78,11 @@ function packOnce(parts,options,sortMode){
    placed.forEach(function(q){
     candidates.push({x:q.x+q.width+gap,y:q.y},{x:q.x,y:q.y+q.height+gap},{x:q.x+q.width+gap,y:q.y+q.height+gap});
     // Convex NFP (Minkowski sum A + -B) supplies exact overlap-boundary translations.
-    var nfp=noFitPolygon(q.world,poly);
-    if(nfp){nfp.forEach(function(v){
+    var nfpSets=noFitPolygons(q.world,poly);
+    if(nfpSets)nfpSets.forEach(function(nfp){nfp.forEach(function(v){
      candidates.push({x:v.x,y:v.y});
      if(gap>0)for(var angle=0;angle<Math.PI*2;angle+=Math.PI/4)candidates.push({x:v.x+Math.cos(angle)*gap,y:v.y+Math.sin(angle)*gap});
-    });}
+    });});
     // Vertex-to-vertex alignments add placements inside concave pockets and tight gaps.
     q.world.forEach(function(qv){poly.forEach(function(pv){
      [-1,0,1].forEach(function(sx){[-1,0,1].forEach(function(sy){
@@ -116,7 +120,7 @@ function packOnce(parts,options,sortMode){
   placed.push(result);maxLength=Math.max(maxLength,best.y+best.height);
  });
  var length=items.length?maxLength+margin:0,area=width*length,partArea=placed.reduce(function(sum,p){return sum+Math.abs(polygonArea(p.world));},0);
- var efficiency=area?partArea/area:0;return{fabricWidth:width,length:length,area:area,usedArea:partArea,efficiency:efficiency,estimatedWastePercent:Math.max(0,Math.min(100,(1-efficiency)*100)),placements:placed.map(function(p){delete p.world;return p;}),method:'convex-nfp+vertex-edge-projection-bottom-left-multi-heuristic',sortStrategy:sortMode||'area',warning:'Konturlar poligon sifatida tekshiriladi; 90°/270° va 180° aylantirish faqat ruxsat etilgan, tanda ipi yoki yo‘nalish belgisi bo‘lmagan detallarda qo‘llanadi. Egri chiziqlar ko‘p nuqtali yaqinlashtiriladi.'};
+ var efficiency=area?partArea/area:0;return{fabricWidth:width,length:length,area:area,usedArea:partArea,efficiency:efficiency,estimatedWastePercent:Math.max(0,Math.min(100,(1-efficiency)*100)),placements:placed.map(function(p){delete p.world;return p;}),method:'convex-decomposed-nfp+vertex-edge-projection-bottom-left-multi-heuristic',sortStrategy:sortMode||'area',warning:'Konturlar poligon sifatida tekshiriladi; 90°/270° va 180° aylantirish faqat ruxsat etilgan, tanda ipi yoki yo‘nalish belgisi bo‘lmagan detallarda qo‘llanadi. Egri chiziqlar ko‘p nuqtali yaqinlashtiriladi.'};
 }
 
 function pack(parts,options){
@@ -140,5 +144,5 @@ result.placements.forEach(function(p,i){var color=['#2563eb','#0891b2','#059669'
  if(p.grainline){var ga=mapPoint(p.grainline.a),gb=mapPoint(p.grainline.b);s+='<line class="grain" x1="'+ga.x.toFixed(3)+'" y1="'+ga.y.toFixed(3)+'" x2="'+gb.x.toFixed(3)+'" y2="'+gb.y.toFixed(3)+'" stroke="#111" stroke-width=".08" stroke-dasharray=".6 .25"/>';}
  (p.notches||[]).forEach(function(n){var a=mapPoint(n.at),b2=mapPoint({x:n.at.x+.5,y:n.at.y});s+='<line class="dart" data-role="notch" x1="'+a.x.toFixed(3)+'" y1="'+a.y.toFixed(3)+'" x2="'+b2.x.toFixed(3)+'" y2="'+b2.y.toFixed(3)+'" stroke="#111" stroke-width=".08"/>';});
  s+='<text x="'+(p.x+.15)+'" y="'+(p.y+.4)+'" font-size=".35" fill="'+color+'">'+String(p.name).replace(/[&<>"]/g,'')+' '+p.copy+'</text>';});return s+'</svg>';}
-root.TCMarker={flatten:flatten,bounds:bounds,offsetPolygon:offsetPolygon,polygonsConflict:polygonGap,rotatePolygon:rotatePoly,convexHull:convexHull,isConvex:isConvex,noFitPolygon:noFitPolygon,pack:pack,toSvg:svg};
+root.TCMarker={flatten:flatten,bounds:bounds,offsetPolygon:offsetPolygon,polygonsConflict:polygonGap,rotatePolygon:rotatePoly,convexHull:convexHull,isConvex:isConvex,triangulate:triangulate,noFitPolygon:noFitPolygon,noFitPolygons:noFitPolygons,pack:pack,toSvg:svg};
 })(typeof window!=='undefined'?window:globalThis);
