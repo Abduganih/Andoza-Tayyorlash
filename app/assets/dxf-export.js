@@ -1,0 +1,27 @@
+/* TikuvCAD DXF R12 export. SVG centimetres are converted to millimetres. */
+(function(root){
+'use strict';
+function n(v){return Number(v.toFixed(3));}
+function parsePath(d,steps){
+ var t=d.match(/[a-zA-Z]|[-+]?(?:\\d*\\.)?\\d+(?:[eE][-+]?\\d+)?/g)||[],i=0,cmd=null,x=0,y=0,sx=0,sy=0,out=[],closed=false;
+ function add(px,py){out.push([px,py]);x=px;y=py;}
+ while(i<t.length){if(/[a-zA-Z]/.test(t[i]))cmd=t[i++];if(!cmd)break;var rel=cmd===cmd.toLowerCase(),c=cmd.toUpperCase();
+  if(c==='Z'){closed=true;x=sx;y=sy;cmd=null;continue;}
+  if(c==='M'||c==='L'){var a=+t[i++],b=+t[i++];if(rel){a+=x;b+=y;}add(a,b);if(c==='M'){sx=x;sy=y;cmd=rel?'l':'L';}}
+  else if(c==='C'){var v=[];for(var k=0;k<6;k++)v.push(+t[i++]);if(v.length!==6||v.some(function(q){return !Number.isFinite(q);}))break;if(rel){for(k=0;k<6;k+=2){v[k]+=x;v[k+1]+=y;}}var p0=[x,y],p1=[v[0],v[1]],p2=[v[2],v[3]],p3=[v[4],v[5]];for(var j=1;j<=steps;j++){var z=j/steps,u=1-z;add(u*u*u*p0[0]+3*u*u*z*p1[0]+3*u*z*z*p2[0]+z*z*z*p3[0],u*u*u*p0[1]+3*u*u*z*p1[1]+3*u*z*z*p2[1]+z*z*z*p3[1]);}}
+  else break;
+ }
+ return{points:out,closed:closed};
+}
+function layer(cls){if(cls==='dart')return'DART';if(cls==='fold')return'FOLD';if(cls==='seam')return'SEAM';if(cls==='grain'||cls==='grainfill')return'GRAIN';return'CUT';}
+function entityPolyline(points,closed,lay){if(points.length<2)return'';var s='0\\nPOLYLINE\\n8\\n'+lay+'\\n66\\n1\\n70\\n'+(closed?1:0)+'\\n';points.forEach(function(p){s+='0\\nVERTEX\\n8\\n'+lay+'\\n10\\n'+n(p[0]*10)+'\\n20\\n'+n(-p[1]*10)+'\\n30\\n0.0\\n';});return s+'0\\nSEQEND\\n8\\n'+lay+'\\n';}
+function svgToDxf(svgText,steps){steps=Math.max(8,Math.min(64,steps||24));var out=[],paths=svgText.match(/<path\\b[^>]*>/g)||[],lines=svgText.match(/<line\\b[^>]*>/g)||[];
+ paths.forEach(function(tag){var d=(tag.match(/\\bd="([^"]*)"/)||[])[1],cl=(tag.match(/\\bclass="([^"]*)"/)||[])[1]||'edge';if(!d)return;var parsed=parsePath(d,steps);out.push(entityPolyline(parsed.points,parsed.closed,layer(cl)));});
+ lines.forEach(function(tag){var a={};['x1','y1','x2','y2'].forEach(function(k){var m=tag.match(new RegExp('\\\\b'+k+'="([^"]*)"'));a[k]=m?Number(m[1]):0;});var cl=(tag.match(/\\bclass="([^"]*)"/)||[])[1]||'seam';out.push('0\\nLINE\\n8\\n'+layer(cl)+'\\n10\\n'+n(a.x1*10)+'\\n20\\n'+n(-a.y1*10)+'\\n30\\n0.0\\n11\\n'+n(a.x2*10)+'\\n21\\n'+n(-a.y2*10)+'\\n31\\n0.0\\n');});
+ var layers=['CUT','SEAM','DART','FOLD','GRAIN'],head='0\\nSECTION\\n2\\nHEADER\\n9\\n$ACADVER\\n1\\nAC1009\\n9\\n$INSUNITS\\n70\\n4\\n0\\nENDSEC\\n0\\nSECTION\\n2\\nTABLES\\n0\\nTABLE\\n2\\nLAYER\\n70\\n'+layers.length+'\\n';
+ layers.forEach(function(l){head+='0\\nLAYER\\n2\\n'+l+'\\n70\\n0\\n62\\n7\\n6\\nCONTINUOUS\\n';});
+ head+='0\\nENDTAB\\n0\\nENDSEC\\n0\\nSECTION\\n2\\nENTITIES\\n';
+ return head+out.join('')+'0\\nENDSEC\\n0\\nEOF\\n';
+}
+root.TikuvCADDxf={svgToDxf:svgToDxf,parsePath:parsePath};
+})(typeof window!=='undefined'?window:globalThis);
