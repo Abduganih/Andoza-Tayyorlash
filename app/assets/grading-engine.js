@@ -2,6 +2,7 @@
 (function(root){
 'use strict';
 var SIZES=[42,44,46,48,50,52,54];
+function clone(v){return JSON.parse(JSON.stringify(v));}
 function finite(v){if(!Number.isFinite(v))throw new TypeError('Gradatsiya qiymati son bo‘lishi kerak');return v;}
 function grade(baseSize,targetSize,points,rules){
  if(!SIZES.includes(baseSize)||!SIZES.includes(targetSize))throw new RangeError('Faqat 42, 44, 46, 48, 50, 52, 54 o‘lchamlar qo‘llanadi');
