@@ -45,29 +45,29 @@ jobs:
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
           test -n "$SDKMANAGER"
-          echo "Using SDK manager: $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Restore persistent TikuvCAD signing key
-        env:
-          KEYSTORE_BASE64: ${{ secrets.TIKUVCAD_KEYSTORE_BASE64 }}
+      - name: Create temporary APK signing key
         run: |
-          if [[ -z "$KEYSTORE_BASE64" ]]; then
-            echo "::error::Set TIKUVCAD_KEYSTORE_BASE64, TIKUVCAD_KEYSTORE_PASSWORD, TIKUVCAD_KEY_ALIAS and TIKUVCAD_KEY_PASSWORD in repository Actions secrets. A temporary key makes every APK incompatible with the previous install."
-            exit 1
-          fi
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/tikuvcad-release.jks"
-          test -s "$RUNNER_TEMP/tikuvcad-release.jks"
+          SIGNING_PASSWORD="$(openssl rand -hex 24)"
+          echo "SIGNING_PASSWORD=$SIGNING_PASSWORD" >> "$GITHUB_ENV"
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/tikuvcad-temporary.jks" \
+            -storepass "$SIGNING_PASSWORD" \
+            -keypass "$SIGNING_PASSWORD" \
+            -alias tikuvcad \
+            -dname "CN=TikuvCAD Temporary Build, OU=Development, O=TikuvCAD, C=UZ" \
+            -keyalg RSA -keysize 2048 -validity 10000
 
-      - name: Build and sign APK
+      - name: Build and sign installable APK
         env:
           ANDROID_API_LEVEL: "34"
           ANDROID_BUILD_TOOLS_VERSION: "34.0.0"
-          KEYSTORE_PATH: ${{ runner.temp }}/tikuvcad-release.jks
-          KEYSTORE_PASSWORD: ${{ secrets.TIKUVCAD_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.TIKUVCAD_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.TIKUVCAD_KEY_PASSWORD }}
+          KEYSTORE_PATH: ${{ runner.temp }}/tikuvcad-temporary.jks
+          KEYSTORE_PASSWORD: ${{ env.SIGNING_PASSWORD }}
+          KEY_ALIAS: tikuvcad
+          KEY_PASSWORD: ${{ env.SIGNING_PASSWORD }}
         run: |
           chmod +x ./build_apk.sh
           ./build_apk.sh
@@ -75,7 +75,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TikuvCAD-debug-apk
+          name: TikuvCAD-installable-apk
           path: TikuvCAD.apk
           if-no-files-found: error
           retention-days: 14
