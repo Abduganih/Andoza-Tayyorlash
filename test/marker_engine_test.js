@@ -138,3 +138,5 @@ const concaveNfps=M.noFitPolygons(concavePoly,movingSquare);
 assert(concaveNfps&&concaveNfps.length===triangles.length,'concave NFP decomposition must produce triangle-pair forbidden regions');
 assert(concaveNfps.every(n=>n.length>=3&&M.isConvex(n)),'each decomposed NFP region must be convex');
 assert.strictEqual(M.triangulate([{x:0,y:0},{x:10,y:10},{x:0,y:10},{x:10,y:0}]),null,'self-intersecting polygon must not triangulate');
+
+// CI trigger for latest concave NFP regression coverage.
