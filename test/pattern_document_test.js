@@ -21,5 +21,6 @@ assert.strictEqual(graded.contour[0].b.x,p.contour[0].b.x+0.4);
 assert.strictEqual(p.contour[0].b.x,12);
 assert.strictEqual(G.gradePartSeries(48,p,gradeRules).length,7);
 assert.throws(()=>G.gradePart(48,52,p,{}),/Gradatsiya qoidasi yo‘q/);
+const gradedSeries=G.gradePartSeries(48,p,gradeRules);const overlay=G.renderSeriesSvg(gradedSeries,{title:'Ko‘ylak gradatsiyasi'});assert(overlay.includes('data-size=\"42\"'));assert(overlay.includes('data-size=\"54\"'));assert(overlay.includes('#2563eb'));assert(overlay.includes('Ko‘ylak gradatsiyasi'));assert(overlay.includes('viewBox'));assert.throws(()=>G.renderSeriesSvg([]),/bo‘sh/);
 
 console.log('Pattern document + grading tests: all tests passed');
