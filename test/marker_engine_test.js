@@ -5,6 +5,12 @@ assert.strictEqual(r.placements.length,3);assert(r.length>0);assert(r.efficiency
 r.placements.forEach(p=>{assert(p.x>=2&&p.y>=2);assert(p.x+p.width<=148+1e-8);});
 function polysOverlap(a,b){for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++){const p=a[i],q=a[(i+1)%a.length],u=b[j],v=b[(j+1)%b.length],cross=(x,y,z)=>(y.x-x.x)*(z.y-x.y)-(y.y-x.y)*(z.x-x.x);if(cross(p,q,u)*cross(p,q,v)<-1e-8&&cross(u,v,p)*cross(u,v,q)<-1e-8)return true;}return false;}
 const polyPlaced=r.placements.map(p=>({p,pts:p.polygon.map(q=>{const b=p.sourceBounds,x=q.x-b.minX,y=q.y-b.minY;return p.rotation===90?{x:p.x+(b.maxY-b.minY-y),y:p.y+x}:{x:p.x+x,y:p.y+y};})}));for(let i=0;i<polyPlaced.length;i++)for(let j=i+1;j<polyPlaced.length;j++)assert(!polysOverlap(polyPlaced[i].pts,polyPlaced[j].pts));
-assert.strictEqual(r.placements.filter(p=>p.partId==='front').length,2);assert.strictEqual(r.placements.find(p=>p.partId==='sleeve').rotation,0);assert(M.toSvg(r).includes('<svg'));
+
+const offset=M.offsetPolygon(parts[0].contour.map(s=>s.a),1);
+const ob=M.bounds(offset);
+assert(Math.abs(ob.minX+1)<1e-8&&Math.abs(ob.minY+1)<1e-8,'seam allowance expands outside the cut contour');
+assert(Math.abs(ob.maxX-21)<1e-8&&Math.abs(ob.maxY-31)<1e-8,'seam allowance has exact rectangular offset');
+assert.throws(()=>M.offsetPolygon(parts[0].contour.map(s=>s.a),-1),/manfiy/);
+\nassert.strictEqual(r.placements.filter(p=>p.partId==='front').length,2);assert.strictEqual(r.placements.find(p=>p.partId==='sleeve').rotation,0);assert(M.toSvg(r).includes('<svg'));
 assert.throws(()=>M.pack(parts,{fabricWidth:2}),/noto‘g‘ri/);
 console.log('Marker engine tests: all tests passed');
