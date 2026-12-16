@@ -1,0 +1,5 @@
+const assert=require('assert'),fs=require('fs'),path=require('path');const box={};new Function('window',fs.readFileSync(path.join(__dirname,'..','app','assets','pattern-engine.js'),'utf8'))(box);const E=box.TCPatternEngine;
+assert.strictEqual(E.segmentLength({type:'line',a:{x:0,y:0},b:{x:3,y:4}}),5);
+const d=E.create({name:'Sinov libos'});d.setMeasurements({chest:92});d.addPoint('A',{x:0,y:0});d.addDerivedPoint('B',['A'],(a,m)=>({x:a.x+m.chest/2,y:a.y+10}));d.addDerivedPoint('C',['B'],b=>({x:b.x+5,y:b.y}));d.recompute();assert.deepStrictEqual(d.points.C,{x:51,y:10});d.movePoint('A',{x:2,y:3});assert.deepStrictEqual(d.points.C,{x:53,y:13});assert.throws(()=>d.movePoint('B',{x:1,y:1}),/Hisoblanadigan/);
+const line=(x1,y1,x2,y2)=>({type:'line',a:{x:x1,y:y1},b:{x:x2,y:y2}});d.addSeam('armhole',[line(0,0,0,10)]);d.addSeam('sleeveCap',[line(0,0,0,10)],{pair:'armhole',ease:0});assert.strictEqual(d.seamReport()[0].withinTolerance,true);assert.strictEqual(d.validate().valid,true);
+const graded=E.gradePoints({A:{x:10,y:20}},{A:{dx:.25,dy:-.1}},48,52);assert.deepStrictEqual(graded.A,{x:11,y:19.6});console.log('Pattern engine tests: all tests passed');
