@@ -109,6 +109,53 @@
     s.merge(g,0,0);var y2=g.y2+16;s.merge(lg,0,y2);var xr=Math.max(g.x2,lg.x2)+22;s.merge(cg,xr,0);var bottom=Math.max(lg.y2+y2,cg.y2);calib(s,2,bottom+10);s.txt(2,bottom+26,'yoqa + manjet · boʻyin choki '+R(ni.total)+' sm · stoyka '+R(sbLen)+' · barg '+R(lfLen)+' · manjet '+R(cLen)+' sm','ttl');return{sheet:s,w:Math.max(xr+cLen,g.x2)+6,h:bottom};
   }
 
+  function tunika(m){
+    var s=new Sheet(), ease=6.5, chest=m.Sg/2+ease, hip=m.Sb/2+ease;
+    var backLen=m.Dts, frontLen=m.Dtp, hem=Math.max(m.Uzunlik,Math.max(backLen,frontLen)+18);
+    var neckW=Math.max(3.2,m.Boyin/6+0.8), backDepth=2.2, frontDepth=Math.max(7,Math.min(11,neckW+4));
+    var shoulder=Math.max(9,m.Shp), slope=Math.max(2,Math.min(4,shoulder*.22));
+    var armDepth=Math.max(m.Bal, chest*.38), sideHip=Math.max(chest,hip);
+    var backArm=bezPts([shoulder,slope],[shoulder+2,armDepth*.24],[chest-3,armDepth*.58],[chest,armDepth],64);
+    var frontArm=bezPts([shoulder,slope+.4],[shoulder+2.6,armDepth*.26],[chest-2.4,armDepth*.62],[chest,armDepth],64);
+    var backNeck=bezPts([0,backDepth],[neckW*.25,backDepth*.35],[neckW*.68,.35],[neckW,.35],48);
+    var frontNeck=bezPts([0,frontDepth],[neckW*.18,frontDepth*.45],[neckW*.62,.35],[neckW,.35],48);
+    function body(front){
+      var g=new Sheet(),len=front?frontLen:backLen,dep=front?frontDepth:backDepth;
+      var arm=front?frontArm:backArm,neck=front?frontNeck:backNeck;
+      var sideX=sideHip,waistY=len,hipY=Math.min(len+17,hem-12);
+      var p='M'+poly(neck,false).slice(1)+' L'+R(shoulder)+','+R(slope+(front?.4:0))+
+        ' C'+R(arm[12][0])+','+R(arm[12][1])+' '+R(arm[38][0])+','+R(arm[38][1])+' '+R(chest)+','+R(armDepth)+
+        ' L'+R(sideX)+','+R(hipY)+' L'+R(sideX)+','+R(hem)+' L0,'+R(hem)+' Z';
+      g.path(p,'edge');
+      g.line(1.8,8,1.8,hem-10,'grain');g.path('M1.8,'+R(hem-10)+' l-1,2.5 l2,0 Z','grainfill');
+      g.txt(sideX*.52,hem-3,front?'TUNIKA OLD':'TUNIKA ORQA','panel','middle');
+      g.txt(neckW+1,dep-1,front?'old bo‘yin o‘mizi':'orqa bo‘yin o‘mizi','lbl');
+      g.txt(chest-8,armDepth-1,front?'old qo‘l o‘mizi':'orqa qo‘l o‘mizi','lbl');
+      g.txt(sideX+1,hipY+2,'yon chok','lbl');
+      return {sheet:g,arm:arm,neck:neck,armLen:plen(arm),neckLen:plen(neck),hem:hem};
+    }
+    var b=body(false),f=body(true);
+    s.merge(b.sheet,0,0);s.merge(f.sheet,sideHip+12,0);
+    var capTarget=(b.armLen+f.armLen)/2+1.5, sleeveLen=m.Yeng;
+    var capH=Math.max(8,Math.min(m.Bal*.78,capTarget*.28)),halfW=Math.max(7,(m.Bilak+5)/2);
+    var sleeve=new Sheet(),w=Math.max(2*halfW, m.Sg*.42),cx=w/2;
+    var cap=bezPts([0,capH],[w*.12,capH*.18],[w*.28,0],[cx,0],48);
+    var cap2=bezPts([cx,0],[w*.72,0],[w*.88,capH*.18],[w,capH],48);
+    var outline=cap.concat(cap2.slice(1));
+    outline.push([cx+halfW,sleeveLen],[cx-halfW,sleeveLen]);
+    sleeve.path(poly(outline,true),'edge');sleeve.line(cx,capH+2,cx,sleeveLen-9,'grain');
+    sleeve.txt(cx,capH*.55,'yeng boshi','lbl','middle');sleeve.txt(cx,sleeveLen-3,'YENG ×2','panel','middle');
+    var sx=sideHip*2+25, sy=0;s.merge(sleeve,sx,sy);s.merge(sleeve,sx+w+8,sy);
+    var collar=yoqa(m),cy=hem+22;s.merge(collar.sheet,0,cy);
+    var pl=new Sheet(),pw=Math.max(3.2,(m.Tugma||2.5)+1),ph=Math.max(30,Math.min(hem*.42,45));
+    pl.path(poly([[0,0],[pw,0],[pw,ph],[0,ph]],true),'edge');pl.line(pw/2,0,pw/2,ph,'fold');
+    for(var k=5;k<ph-3;k+=8)pl.path('M'+R(pw/2)+','+R(k)+' a0.65,0.65 0 1,0 0,1.3 a0.65,0.65 0 1,0 0,-1.3 Z','dart');
+    pl.txt(pw/2,ph+3,'OLD PLANKA ×2','panel','middle');
+    s.merge(pl,sx+w*2+16,0);
+    var bottom=Math.max(cy+collar.h,ph+8,hem);
+    calib(s,2,bottom+10);s.txt(2,bottom+26,'ERKIN TUNIKA · old/orqa · 2 yeng · yoqa/stoyka · 2 manjet · planka','ttl');
+    return{sheet:s,w:s.x2-s.x1,h:bottom};
+  }
   function koylak(m){
     var s=new Sheet(),body=libos(m),sleeve=yeng(m),collar=yoqa(m);
     s.merge(body.sheet,0,0);
@@ -136,9 +183,10 @@
     s.txt(2,bottom+26,'KO‘YLAK TO‘LIQ KOMPLEKT · old/orqa · 2 yeng · yoqa · stoyka · 2 manjet · 2 planka · cho‘ntak','ttl');
     return{sheet:s,w:s.x2-s.x1,h:bottom};
   }
-  var DRAW={koylak:koylak,libos:libos,yubka:yubka,shim:shim,yeng:yeng,yoqa:yoqa};
-  var NAMES={koylak:'Ko‘ylak — to‘liq komplekt',libos:'Libos asosi',yubka:'Yubka',shim:'Shim',yeng:'Yeng',yoqa:'Yoqa + manjet'};
+  var DRAW={tunika:tunika,koylak:koylak,libos:libos,yubka:yubka,shim:shim,yeng:yeng,yoqa:yoqa};
+  var NAMES={tunika:'Uzun erkin tunika',koylak:'Ko‘ylak — to‘liq komplekt',libos:'Libos asosi',yubka:'Yubka',shim:'Shim',yeng:'Yeng',yoqa:'Yoqa + manjet'};
   var NOTES={
+    tunika:'Uzun erkin tunika: old va orqa asosiy bo‘laklar, qo‘l o‘mizi, ikki yeng, yoqa/stoyka, manjet va old planka. Konstruksiya dastlabki hisob: ko‘krakka yarim aylanada 6.5 sm, bo‘ksaga yarim aylanada 6.5 sm erkinlik berilgan. Yeng boshi uzunligi o‘mizi bilan tikishdan oldin tekshirilishi shart; chok haqlari alohida qo‘shilmagan. Bu prototipni sinov bichuv va maket bilan tasdiqlamasdan ishlab chiqarishga ishlatmang.',
     koylak:'To‘liq ko‘ylak komplekti: old va orqa tana bo‘laklari, ikki yeng, yoqa bargi va stoykasi, ikki manjet, old planka jufti va ko‘krak cho‘ntagi. Mato bichishdan oldin yeng boshi uzunligini qo‘l oʻmizi bilan, yoqa chokini boʻyin oʻmizi bilan solishtirib tekshiring. Chok haqlari modelga qarab qo‘shiladi; chop etishdan oldin 5 sm nazorat kvadratini tekshiring.',
     libos:'Old va orqa boʻlaklar alohida chiziladi. Koʻkrak erkinligi +4 sm, bel +1 sm, boʻksa +3 sm qoʻshilgan. Yelka va yon choklar 1 sm, boʻyin va qoʻl oʻmizi 0,7–1 sm haq qoldirib kesiladi.',
     yubka:'Bel ichlari (dart) yon chok bilan birga belning ortiqchasini yopadi. Yon chok uchun 1,5 sm, bel uchun 1 sm, etak uchun 3–4 sm haq qoldiriladi.',
