@@ -1,4 +1,4 @@
-/* Conservative marker layout: rectangular envelopes guarantee no overlap; not true polygon nesting. Units: cm. */
+/* Polygon marker placement with sampled curves and mitered seam-allowance offsets. Units: cm. */
 (function(root){
 'use strict';
 function finite(v,n){if(!Number.isFinite(v))throw new TypeError((n||'Qiymat')+' son bo‘lishi kerak');return v;}
@@ -30,7 +30,7 @@ function offsetPolygon(poly,distanceValue){
  if(selfIntersects(out)||Math.abs(signedArea(out))<1e-8)throw new Error('Chok haqi offseti o‘zini kesib yubordi; bu detal uchun offsetni qo‘lda tekshirish kerak');
  return out;
 }
-\nfunction prepare(parts,opts){var items=[];parts.forEach(function(p){var qty=Math.max(1,Math.floor(p.quantity||1));for(var i=0;i<qty;i++){var poly=flatten(p,opts.curveSteps),allowance=opts.includeAllowance?(p.allowance||0):0,cutPoly=offsetPolygon(poly,allowance),b=bounds(cutPoly);items.push({id:p.id+'-'+(i+1),partId:p.id,name:p.name,copy:i+1,polygon:poly,cutPolygon:cutPoly,bounds:b,w:b.maxX-b.minX+2*allowance,h:b.maxY-b.minY+2*allowance,allowance:allowance,grainline:!!p.grainline,canRotate:opts.allowRotate&&!p.grainline});}});return items;}
+\nfunction prepare(parts,opts){var items=[];parts.forEach(function(p){var qty=Math.max(1,Math.floor(p.quantity||1));for(var i=0;i<qty;i++){var poly=flatten(p,opts.curveSteps),allowance=opts.includeAllowance?(p.allowance||0):0,cutPoly=offsetPolygon(poly,allowance),b=bounds(cutPoly);items.push({id:p.id+'-'+(i+1),partId:p.id,name:p.name,copy:i+1,polygon:poly,cutPolygon:cutPoly,bounds:b,w:b.maxX-b.minX,h:b.maxY-b.minY,allowance:allowance,grainline:!!p.grainline,canRotate:opts.allowRotate&&!p.grainline});}});return items;}
 function cross(a,b,c){return(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);}
 function onSeg(a,b,p){return Math.abs(cross(a,b,p))<1e-8&&p.x>=Math.min(a.x,b.x)-1e-8&&p.x<=Math.max(a.x,b.x)+1e-8&&p.y>=Math.min(a.y,b.y)-1e-8&&p.y<=Math.max(a.y,b.y)+1e-8;}
 function segHit(a,b,c,d){var x1=cross(a,b,c),x2=cross(a,b,d),x3=cross(c,d,a),x4=cross(c,d,b);return((x1>1e-8&&x2< -1e-8)||(x1< -1e-8&&x2>1e-8))&&((x3>1e-8&&x4< -1e-8)||(x3< -1e-8&&x4>1e-8))||onSeg(a,b,c)||onSeg(a,b,d)||onSeg(c,d,a)||onSeg(c,d,b);}
@@ -43,7 +43,7 @@ function pack(parts,options){
  options=options||{};var width=finite(options.fabricWidth,'Mato eni'),gap=finite(options.gap===undefined?0.5:options.gap,'Detal oralig‘i'),margin=finite(options.margin===undefined?1:options.margin,'Chekka masofa');
  if(width<=2*margin||gap<0||margin<0)throw new RangeError('Mato eni yoki oraliq qiymati noto‘g‘ri');
  var usable=width-2*margin,items=prepare(parts,{includeAllowance:!!options.includeAllowance,allowRotate:!!options.allowRotate,curveSteps:options.curveSteps||20});
- items.forEach(function(it){it.normal=normalizePoly(it.cutPolygon);if(it.normal.width+2*it.allowance>usable&&it.normal.height+2*it.allowance>usable)throw new Error(it.name+' detali mato eniga sig‘maydi');});
+ items.forEach(function(it){it.normal=normalizePoly(it.cutPolygon);if(it.normal.width>usable&&it.normal.height>usable)throw new Error(it.name+' detali mato eniga sig‘maydi');});
  items.sort(function(a,b){return b.w*b.h-a.w*a.h;});
  var placed=[],maxLength=0;
  items.forEach(function(it){
