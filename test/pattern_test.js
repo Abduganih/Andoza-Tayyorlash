@@ -33,4 +33,18 @@ for(const t of types){const m=TC.DEFAULTS[t],ni=TC.debug.neckInfo(m),over=Math.m
 console.log('\n--- edge measurements ---');
 const cases=[['small',Object.assign({},TC.DEFAULTS.bola,{Boyin:9,Bilak:4.5,Sg:20})],['large',Object.assign({},TC.DEFAULTS.erkak,{Boyin:26,Bilak:13,Sg:64,Tugma:5})]];
 for(const [name,m] of cases)for(const p of ['yoqa','libos','yeng']){const r=TC.buildSVG(p,m),badValue=/NaN|undefined|Infinity/.test(r.svg);if(badValue)bad(name+'/'+p+' invalid values');console.log((badValue?'FAIL':'OK  ')+' | '+name+' '+p+' '+r.w.toFixed(1)+'×'+r.h.toFixed(1)+' cm');}
+
+console.log('\n--- complete shirt set regression ---');
+const shirt=TC.buildSVG('koylak',TC.DEFAULTS.ayol);
+const shirtSvg=shirt.svg;
+const shirtLabels=['ORQA','OLD','YENG','STOYKA','YOQA','MANJET','OLD PLANKA','CHO‘NTAK'];
+const missing=shirtLabels.filter(label=>!shirtSvg.includes(label));
+if(missing.length)bad('complete shirt missing labels: '+missing.join(', '));
+else console.log('OK  | complete shirt contains body, sleeves, collar, cuffs, plackets and pocket');
+const shirtPaths=(shirtSvg.match(/<path /g)||[]).length;
+if(shirtPaths<15)bad('complete shirt piece geometry is incomplete ('+shirtPaths+' paths)');
+else console.log('OK  | complete shirt geometry paths: '+shirtPaths);
+if(/NaN|undefined|Infinity/.test(shirtSvg))bad('complete shirt contains invalid geometry values');
+else console.log('OK  | complete shirt geometry values are finite');
+
 console.log(fail===0?'\n=== ALL TESTS PASSED ===':'\n=== FAILURES: '+fail+' ===');process.exit(fail===0?0:1);
