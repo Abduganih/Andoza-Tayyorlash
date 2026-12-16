@@ -47,4 +47,17 @@ else console.log('OK  | complete shirt geometry paths: '+shirtPaths);
 if(/NaN|undefined|Infinity/.test(shirtSvg))bad('complete shirt contains invalid geometry values');
 else console.log('OK  | complete shirt geometry values are finite');
 
+
+console.log('\n--- relaxed tunic construction regression ---');
+const tun=TC.buildSVG('tunika',TC.DEFAULTS.ayol),tunSvg=tun.svg;
+const tunLabels=['TUNIKA ORQA','TUNIKA OLD','YENG ×2','STOYKA','YOQA','MANJET','OLD PLANKA'];
+const tunMissing=tunLabels.filter(x=>!tunSvg.includes(x));
+if(tunMissing.length)bad('tunic missing pieces/labels: '+tunMissing.join(', '));
+else console.log('OK  | tunic pieces and labels present');
+if(/NaN|undefined|Infinity/.test(tunSvg))bad('tunic contains invalid coordinates');
+else console.log('OK  | tunic coordinates finite');
+const tunLong=TC.buildSVG('tunika',Object.assign({},TC.DEFAULTS.ayol,{Uzunlik:120}));
+if(tunLong.h<=tun.h)bad('tunic length does not respond to garment length');
+else console.log('OK  | tunic length responds to input');
+
 console.log(fail===0?'\n=== ALL TESTS PASSED ===':'\n=== FAILURES: '+fail+' ===');process.exit(fail===0?0:1);
