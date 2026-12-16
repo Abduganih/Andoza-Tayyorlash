@@ -57,7 +57,13 @@ function pack(parts,options){
     candidates.push({x:q.x+q.width+gap,y:q.y},{x:q.x,y:q.y+q.height+gap},{x:q.x+q.width+gap,y:q.y+q.height+gap});
     q.world.forEach(function(qv){
      poly.forEach(function(pv){
-      candidates.push({x:qv.x-pv.x+gap,y:qv.y-pv.y},{x:qv.x-pv.x,y:qv.y-pv.y+gap});
+      var ax=qv.x-pv.x,ay=qv.y-pv.y;
+      candidates.push(
+       {x:ax+gap,y:ay},{x:ax-gap,y:ay},
+       {x:ax,y:ay+gap},{x:ax,y:ay-gap},
+       {x:ax+gap,y:ay+gap},{x:ax+gap,y:ay-gap},
+       {x:ax-gap,y:ay+gap},{x:ax-gap,y:ay-gap}
+      );
      });
     });
    });
