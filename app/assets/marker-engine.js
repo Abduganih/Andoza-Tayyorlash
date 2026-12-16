@@ -15,6 +15,11 @@ function lineIntersection(p,d,q,e){var den=d.x*e.y-d.y*e.x;if(Math.abs(den)<1e-1
 function selfIntersects(poly){for(var i=0;i<poly.length;i++){var a=poly[i],b=poly[(i+1)%poly.length];for(var j=i+1;j<poly.length;j++){if(j===i||(j+1)%poly.length===i||(i+1)%poly.length===j)continue;var c=poly[j],d=poly[(j+1)%poly.length];if(segHit(a,b,c,d))return true;}}return false;}
 function offsetPolygon(poly,distanceValue){
  var d=finite(distanceValue,'Chok haqi');if(d<0)throw new RangeError('Chok haqi manfiy bo‘lishi mumkin emas');
+ if(!Array.isArray(poly)||poly.length<3)throw new Error('Offset uchun kamida 3 ta kontur nuqtasi kerak');
+ poly.forEach(function(p){if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))throw new Error('Offset konturida noto‘g‘ri koordinata bor');});
+ for(var v=0;v<poly.length;v++)if(dist(poly[v],poly[(v+1)%poly.length])<1e-8)throw new Error('Offset konturida uzunligi nol bo‘lgan qirra bor');
+ if(Math.abs(signedArea(poly))<1e-8)throw new Error('Offset konturining yuzasi nol');
+ if(selfIntersects(poly))throw new Error('Offset uchun boshlang‘ich kontur o‘zini kesib o‘tadi');
  if(d===0)return poly.map(function(p){return{x:p.x,y:p.y};});
  var ccw=signedArea(poly)>0,lines=[];
  for(var i=0;i<poly.length;i++){
