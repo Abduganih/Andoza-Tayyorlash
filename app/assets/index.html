@@ -51,7 +51,7 @@
 
 </div>
 <div class="card flat"><div class="zoombar" aria-label="Chizma masshtabi"><button type="button" id="zoomOut" aria-label="Kichraytirish">−</button><span id="zoomLabel">150%</span><button type="button" id="zoomIn" aria-label="Kattalashtirish">+</button><button type="button" id="zoomFit">Moslash</button></div><div id="canvas" class="canvas"></div><p class="hint" id="patInfo"></p></div>
-<div class="row wrap"><button class="btn" id="btnSvg">⬇ SVG fayl</button><button class="btn" id="btnPdf">🖨 PDF (chop etish)</button><button class="btn ghost" id="btnSharePat">📤 Ulashish</button></div>
+<div class="row wrap"><button class="btn" id="btnSvg">⬇ SVG fayl</button><button class="btn" id="btnDxf">📐 DXF (CAD)</button><button class="btn" id="btnPdf">🖨 PDF (chop etish)</button><button class="btn ghost" id="btnSharePat">📤 Ulashish</button></div>
 <p class="hint">PDF uchun tizim oynasida «Save as PDF» ni tanlang. Andoza 1:1 masshtabda chiqadi.</p>
 </section>
 <section class="view" id="v-ai"><div class="card"><h2>AI yordamchilar</h2><p class="hint">Ilovada AI hisobi saqlanmaydi va toʻlov talab qilinmaydi — har bir tugma rasmiy bepul veb-versiyani brauzerda ochadi. Hisobingizga oʻzingiz kirasiz.</p><div class="aiList" id="aiList"></div></div><div class="card note"><h3>Nega ichkariga oʻrnatilmagan?</h3><p>ChatGPT, Gemini, Claude va Meta AI ning API'lari pullik va kalit talab qiladi. Ularning kodini ilova ichiga koʻchirish esa litsenziyani buzadi. Shuning uchun rasmiy saytlar ochiladi — buning uchun hech qanday toʻlov yoʻq.</p></div></section>
@@ -65,7 +65,7 @@
 <script src="cad-engine.js"></script>
 <script src="cad-document.js"></script>
 <script src="grading-engine.js"></script>
-<script src="pattern-engine.js"></script>
+<script src="pattern-engine.js"></script><script src="dxf-export.js"></script>
 <script src="patterns.js"></script><script src="app.js"></script>
 <script src="cad-editor.js"></script>
 </body></html>
