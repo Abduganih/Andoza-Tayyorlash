@@ -64,7 +64,7 @@ function pack(parts,options){
    var seen={};candidates=candidates.filter(function(p){var k=p.x.toFixed(5)+','+p.y.toFixed(5);if(seen[k])return false;seen[k]=true;return true;});
    candidates.sort((a,b)=>a.y-b.y||a.x-b.x);
    candidates.forEach(function(pos){
-    if(pos.x<margin-1e-8||pos.x+ow>width-margin+1e-8)return;
+    if(pos.x<margin-1e-8||pos.y<margin-1e-8||pos.x+ow>width-margin+1e-8)return;
     var world=poly.map(p=>({x:p.x+pos.x,y:p.y+pos.y}));
     if(placed.some(function(q){return polygonGap(world,q.world,gap);}))return;
     var bottom=pos.y+oh;if(!best||bottom<best.bottom-1e-8||(Math.abs(bottom-best.bottom)<1e-8&&pos.x<best.x))best={x:pos.x,y:pos.y,width:ow,height:oh,rotation:rot,world:world,bottom:bottom,sourceBounds:it.bounds,polygon:it.cutPolygon,allowance:0};
