@@ -21,4 +21,5 @@ assert.strictEqual(graded.contour[0].b.x,p.contour[0].b.x+0.4);
 assert.strictEqual(p.contour[0].b.x,12);
 assert.strictEqual(G.gradePartSeries(48,p,gradeRules).length,7);
 assert.throws(()=>G.gradePart(48,52,p,{}),/Gradatsiya qoidasi yo‘q/);
-\nconsole.log('Pattern document + grading tests: all tests passed');
+
+console.log('Pattern document + grading tests: all tests passed');
