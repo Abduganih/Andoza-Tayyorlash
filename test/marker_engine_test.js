@@ -124,3 +124,5 @@ assert(Math.abs(nfpBounds.minX+2)<1e-8&&Math.abs(nfpBounds.minY+2)<1e-8,'NFP low
 assert(Math.abs(nfpBounds.maxX-10)<1e-8&&Math.abs(nfpBounds.maxY-10)<1e-8,'NFP upper bounds must equal fixed polygon extents');
 assert.strictEqual(squareNfp.length,4,'axis-aligned square NFP must remain a four-corner convex polygon');
 assert.strictEqual(M.noFitPolygon(concave.contour.map(s=>s.a),movingSquare),null,'concave polygons must use non-NFP fallback rather than convex hull approximation');
+
+// NFP regression suite is part of the marker CI gate.
