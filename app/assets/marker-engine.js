@@ -40,12 +40,18 @@ function pointSegDist(p,a,b){var dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,(
 function polygonGap(a,b,gap){var ab=bounds(a),bb=bounds(b),clearance=Math.max(0,gap||0);if(ab.maxX<bb.minX-clearance-1e-7||bb.maxX<ab.minX-clearance-1e-7||ab.maxY<bb.minY-clearance-1e-7||bb.maxY<ab.minY-clearance-1e-7)return false;for(var i=0;i<a.length;i++){var a1=a[i],a2=a[(i+1)%a.length];for(var j=0;j<b.length;j++){var b1=b[j],b2=b[(j+1)%b.length];if(segHit(a1,a2,b1,b2))return true;if(gap>0&&(pointSegDist(a1,b1,b2)<gap-1e-7||pointSegDist(b1,a1,a2)<gap-1e-7))return true;}}return pointInside(a[0],b)||pointInside(b[0],a);}
 function rotatePoly(poly,deg){if(deg===0)return poly.map(p=>({x:p.x,y:p.y}));if(deg===90)return poly.map(p=>({x:-p.y,y:p.x}));if(deg===180)return poly.map(p=>({x:p.x===0?0:-p.x,y:p.y===0?0:-p.y}));if(deg===270)return poly.map(p=>({x:p.y===0?0:p.y,y:p.x===0?0:-p.x}));throw new RangeError('Aylantirish burchagi qo‘llanmaydi');}
 function normalizePoly(poly){var b=bounds(poly);return{points:poly.map(p=>({x:p.x-b.minX,y:p.y-b.minY})),width:b.maxX-b.minX,height:b.maxY-b.minY};}
-function pack(parts,options){
+function packOnce(parts,options,sortMode){
  options=options||{};var width=finite(options.fabricWidth,'Mato eni'),gap=finite(options.gap===undefined?0.5:options.gap,'Detal oralig‘i'),margin=finite(options.margin===undefined?1:options.margin,'Chekka masofa');
  if(width<=2*margin||gap<0||margin<0)throw new RangeError('Mato eni yoki oraliq qiymati noto‘g‘ri');
  var usable=width-2*margin,items=prepare(parts,{includeAllowance:!!options.includeAllowance,allowRotate:!!options.allowRotate,allowHalfTurn:!!options.allowHalfTurn,curveSteps:options.curveSteps||20});
  items.forEach(function(it){it.normal=normalizePoly(it.cutPolygon);if(it.normal.width>usable&&it.normal.height>usable)throw new Error(it.name+' detali mato eniga sig‘maydi');});
- items.sort(function(a,b){return b.w*b.h-a.w*a.h;});
+ items.sort(function(a,b){
+  if(sortMode==='height')return b.h-a.h||b.w-a.w;
+  if(sortMode==='width')return b.w-a.w||b.h-a.h;
+  if(sortMode==='perimeter')return (2*(b.w+b.h))-(2*(a.w+a.h))||b.w*b.h-a.w*a.h;
+  if(sortMode==='max-side')return Math.max(b.w,b.h)-Math.max(a.w,a.h)||b.w*b.h-a.w*a.h;
+  return b.w*b.h-a.w*a.h;
+ });
  var placed=[],maxLength=0;
  items.forEach(function(it){
   var orientations=[0];if(it.canRotate)orientations.push(90,270);if(it.canHalfTurn)orientations.push(180);var best=null;
@@ -85,8 +91,22 @@ function pack(parts,options){
   placed.push(result);maxLength=Math.max(maxLength,best.y+best.height);
  });
  var length=items.length?maxLength+margin:0,area=width*length,partArea=placed.reduce(function(sum,p){return sum+Math.abs(polygonArea(p.world));},0);
- var efficiency=area?partArea/area:0;return{fabricWidth:width,length:length,area:area,usedArea:partArea,efficiency:efficiency,estimatedWastePercent:Math.max(0,Math.min(100,(1-efficiency)*100)),placements:placed.map(function(p){delete p.world;return p;}),method:'polygon-edge-projection-bottom-left-0-90-180-270',warning:'Konturlar poligon sifatida tekshiriladi; 90°/270° va 180° aylantirish faqat ruxsat etilgan, tanda ipi yoki yo‘nalish belgisi bo‘lmagan detallarda qo‘llanadi. Egri chiziqlar ko‘p nuqtali yaqinlashtiriladi.'};
+ var efficiency=area?partArea/area:0;return{fabricWidth:width,length:length,area:area,usedArea:partArea,efficiency:efficiency,estimatedWastePercent:Math.max(0,Math.min(100,(1-efficiency)*100)),placements:placed.map(function(p){delete p.world;return p;}),method:'polygon-edge-projection-bottom-left-0-90-180-270',sortStrategy:sortMode||'area',warning:'Konturlar poligon sifatida tekshiriladi; 90°/270° va 180° aylantirish faqat ruxsat etilgan, tanda ipi yoki yo‘nalish belgisi bo‘lmagan detallarda qo‘llanadi. Egri chiziqlar ko‘p nuqtali yaqinlashtiriladi.'};
 }
+
+function pack(parts,options){
+ options=options||{};
+ var modes=['area','height','width','max-side','perimeter'],best=null,failures=[];
+ modes.forEach(function(mode){
+  try{
+   var result=packOnce(parts,options,mode);
+   if(!best||result.length<best.length-1e-8||(Math.abs(result.length-best.length)<1e-8&&result.efficiency>best.efficiency))best=result;
+  }catch(e){failures.push(e);}
+ });
+ if(best)return best;
+ throw failures[0]||new Error('Marker joylashtirish bajarilmadi');
+}
+
 function polygonArea(p){var a=0;for(var i=0;i<p.length;i++){var q=p[i],n=p[(i+1)%p.length];a+=q.x*n.y-n.x*q.y;}return a/2;}
 
 function svg(result){var w=result.fabricWidth,h=Math.max(result.length,1),s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" width="'+(w*10)+'mm" height="'+(h*10)+'mm"><rect x="0" y="0" width="'+w+'" height="'+h+'" fill="#fff" stroke="#222" stroke-width=".08"/>';
