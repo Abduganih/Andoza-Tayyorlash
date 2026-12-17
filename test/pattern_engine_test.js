@@ -14,4 +14,8 @@ assert(E.segmentLength(curve,{toleranceCm:0.0001})>E.segmentLength({type:'line',
 assert.throws(()=>E.segmentLength(curve,{toleranceCm:0}),/noldan katta/);
 assert.throws(()=>E.segmentLength(curve,{toleranceCm:0.01,maxDepth:0}),/1–30/);
 
-const invalidEase=E.create();assert.throws(()=>invalidEase.addSeam('bad',[line(0,0,0,1)],{ease:-0.1}),/manfiy/);assert.throws(()=>invalidEase.addSeam('bad',[],{}),/kamida/);assert.throws(()=>invalidEase.addSeam('bad',[line(0,0,0,1)],{pair:'bad'}),/Juft chok/);assert.throws(()=>d.seamReport(-0.1),/Ruxsat manfiy/);\nconst missingPair=E.create();missingPair.addSeam('front',[line(0,0,0,10)],{pair:'sleeve'});assert.throws(()=>missingPair.validate(),/juft chok topilmadi/);\nconst crossedPair=E.create();crossedPair.addSeam('front',[line(0,0,0,10)],{pair:'sleeve'});crossedPair.addSeam('sleeve',[line(0,0,0,10)],{pair:'back'});assert.throws(()=>crossedPair.seamReport(),/bog‘lanishi mos emas/);\n\nconsole.log('Pattern engine tests: all tests passed');
+const invalidEase=E.create();assert.throws(()=>invalidEase.addSeam('bad',[line(0,0,0,1)],{ease:-0.1}),/manfiy/);assert.throws(()=>invalidEase.addSeam('bad',[],{}),/kamida/);assert.throws(()=>invalidEase.addSeam('bad',[line(0,0,0,1)],{pair:'bad'}),/Juft chok/);assert.throws(()=>d.seamReport(-0.1),/Ruxsat manfiy/);
+const missingPair=E.create();missingPair.addSeam('front',[line(0,0,0,10)],{pair:'sleeve'});assert.throws(()=>missingPair.validate(),/juft chok topilmadi/);
+const crossedPair=E.create();crossedPair.addSeam('front',[line(0,0,0,10)],{pair:'sleeve'});crossedPair.addSeam('sleeve',[line(0,0,0,10)],{pair:'back'});assert.throws(()=>crossedPair.seamReport(),/bog‘lanishi mos emas/);
+
+console.log('Pattern engine tests: all tests passed');
