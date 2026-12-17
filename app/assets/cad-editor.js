@@ -130,7 +130,7 @@
     }
     var best=Infinity;for(var i=1;i<flat.length;i++)best=Math.min(best,lineDistance(p,flat[i-1],flat[i]));return best;
   }
-  function nearest(p){var best=null,dist=Infinity;items.forEach(function(it){var z=Infinity;if(it.type==='point')z=d(p,it.p);else if(it.type==='line'||it.type==='offset'||it.type==='measure')z=lineDistance(p,it.a,it.b);else if(it.type==='curve'){z=curveDistance(p,it.a,it.c1,it.c2,it.b,null);}if(z<dist){dist=z;best=it;}});return dist<1.2?best:null;}
+  function nearest(p){var best=null,dist=Infinity;items.forEach(function(it){var z=Infinity;if(it.type==='point')z=d(p,it.p);else if(it.type==='line'||it.type==='offset'||it.type==='measure')z=lineDistance(p,it.a,it.b);else if(it.type==='curve'){z=curveDistance(p,it.a,it.c1,it.c2,it.b,null);}else if(it.type==='cutContour'&&Array.isArray(it.points)){for(var k=0;k<it.points.length;k++)z=Math.min(z,lineDistance(p,it.points[k],it.points[(k+1)%it.points.length]));}if(z<dist){dist=z;best=it;}});return dist<1.2?best:null;}
   function bezier(it,t){var u=1-t;return{x:u*u*u*it.a.x+3*u*u*t*it.c1.x+3*u*t*t*it.c2.x+t*t*t*it.b.x,y:u*u*u*it.a.y+3*u*u*t*it.c1.y+3*u*t*t*it.c2.y+t*t*t*it.b.y};}
   function node(tag,attrs){return el(tag,attrs);}
   function gridForViewBox(vb,limit){
@@ -234,6 +234,33 @@
   function id(){return 'cad-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);}
   function add(item){checkpoint();item.id=id();items.push(item);selected=item.id;pending=[];render();save();}
   function setTool(t){tool=t;pending=[];if(svg){svg.style.touchAction='none';var cv=document.getElementById('canvas');if(cv)cv.style.touchAction='none';}document.querySelectorAll('[data-cad-tool]').forEach(function(b){b.classList.toggle('active',b.dataset.cadTool===t);});var labels={select:'Tanlash: detalni bosing',move:'Ko‘chirish: detalni ushlab torting',point:'Nuqta: chizmaga bosing',line:'Chiziq: boshlanish va tugash nuqtasini belgilang',curve:'Egri chiziq: 4 ta boshqaruv nuqtasini belgilang',measure:'O‘lchov: ikki nuqtani belgilang',offset:'Offset: chiziqni tanlang, masofani kiriting',clear:'Tozalash: faqat qo‘shimcha chizmalarni o‘chiradi'};updateReadout(labels[t]||'');}
+  function contourPoints(bp){
+    if(!bp||!bp.segs||!bp.segs.some(function(s){return s.type==='Z';}))throw new Error('Tanlangan detal yopiq kontur emas');
+    var pts=[],cursor=null,start=null,closed=false;
+    bp.segs.forEach(function(seg){
+      if(seg.type==='M'){if(pts.length)throw new Error('Bir nechta konturli detal hozircha qo‘llanmaydi');cursor=seg.p;start=seg.p;pts.push(transformPoint(bp.matrix,seg.p));}
+      else if(seg.type==='L'){if(!cursor)throw new Error('Kontur boshlanish nuqtasi topilmadi');pts.push(transformPoint(bp.matrix,seg.p));cursor=seg.p;}
+      else if(seg.type==='C'){if(!cursor)throw new Error('Bezier boshlanish nuqtasi topilmadi');var flat=root.TCCAD.flattenCubic(cursor,seg.c1,seg.c2,seg.p,.015,18);flat.slice(1).forEach(function(p){pts.push(transformPoint(bp.matrix,p));});cursor=seg.p;}
+      else if(seg.type==='Z'){closed=true;cursor=start;}
+    });
+    if(!closed||pts.length<3)throw new Error('Chok haqi uchun yopiq, kamida 3 nuqtali kontur kerak');
+    if(d(pts[0],pts[pts.length-1])<1e-8)pts.pop();
+    return pts;
+  }
+  function applySeamAllowance(){
+    if(!root.TCCAD){updateReadout('Geometriya yadrosi yuklanmagan');return;}
+    if(!baseSelected){updateReadout('Avval Tanlash rejimida detal konturini bosing');return;}
+    var bp=basePaths.find(function(x){return x.index===baseSelected.index;});
+    var input=document.getElementById('cadOffsetMm'),mm=Number(input&&input.value||7);
+    if(!Number.isFinite(mm)||mm<=0||mm>100){updateReadout('Chok haqi 1–100 mm oralig‘ida bo‘lsin');return;}
+    try{
+      var source=contourPoints(bp),result=root.TCCAD.seamAllowance(source,mm,4);
+      checkpoint();
+      items.push({id:id(),type:'cutContour',points:result.points,allowanceMm:mm,sourceIndex:bp.index});
+      selected=items[items.length-1].id;save();render();
+      updateReadout(mm+' mm chok haqi tashqi kesish konturi yaratildi. Asl kontur saqlandi.');
+    }catch(e){updateReadout('Chok haqi yaratilmadi: '+e.message);}
+  }
   function offsetSelected(){var it=items.find(function(x){return x.id===selected;});if(!it||!(it.type==='line'||it.type==='offset')){updateReadout('Offset uchun avval chiziqni tanlang');return;}var input=document.getElementById('cadOffsetMm'),mm=Math.max(0,Number(input&&input.value||7));if(!Number.isFinite(mm)||mm<=0){updateReadout('Offset masofasi 0 dan katta bo‘lsin');return;}var dx=it.b.x-it.a.x,dy=it.b.y-it.a.y,len=Math.hypot(dx,dy);if(len<1e-8)return;var cm=mm/10,nx=dy/len,ny=-dx/len;add({type:'offset',a:{x:it.a.x+nx*cm,y:it.a.y+ny*cm},b:{x:it.b.x+nx*cm,y:it.b.y+ny*cm}});updateReadout(mm+' mm offset yaratildi');}
   function clear(){if(!items.length)return;checkpoint();items=[];selected=null;pending=[];render();save();updateReadout('Qo‘shimcha CAD chizmalari tozalandi; asosiy andoza saqlandi');}
   function onDown(evt){if(evt.button!==undefined&&evt.button!==0)return;if(evt.pointerType==='touch'){activePointers[evt.pointerId]={x:evt.clientX,y:evt.clientY};if(svg.setPointerCapture)try{svg.setPointerCapture(evt.pointerId);}catch(e){}if(Object.keys(activePointers).length>=2){multiTouch=true;gestureLock=true;drag=null;lastCentroid=centroid();evt.preventDefault();return;}if(gestureLock)return;}var p=coords(evt);if(!p){updateReadout('Chizma koordinatasi aniqlanmadi — ekran masshtabini tekshiring');return;}var bh=(tool==='select'||tool==='move')?nearestBase(p):null;if(bh){baseSelected=bh;selected=null;if(tool==='move'){drag={base:true,start:p,original:JSON.parse(JSON.stringify(basePaths.find(function(x){return x.index===bh.index;}).segs)),before:JSON.stringify(basePaths.map(function(x){return{index:x.index,d:x.d};})),handle:bh};svg.setPointerCapture&&svg.setPointerCapture(evt.pointerId);}render();updateReadout(tool==='move'?'Asosiy andoza nuqtasi tanlandi — sudrab ko‘chiring':'Asosiy andoza nuqtasi tanlandi — ko‘chirish uchun Ko‘chirish rejimini tanlang');return;}
@@ -256,7 +283,7 @@
   function bind(){if(bound)return;bound=true;load();
     document.querySelectorAll('[data-cad-tool]').forEach(function(b){b.addEventListener('click',function(){var t=b.dataset.cadTool;if(t==='clear'){clear();return;}setTool(t);});});
     var u=document.getElementById('cadUndo'),r=document.getElementById('cadRedo'),o=document.getElementById('cadOffsetApply'),s=document.getElementById('cadSnap'),rb=document.getElementById('cadResetBase');
-    if(u)u.addEventListener('click',undo);if(r)r.addEventListener('click',redo);if(o)o.addEventListener('click',offsetSelected);if(rb)rb.addEventListener('click',resetBase);if(s)s.addEventListener('change',function(){snap=s.checked;});
+    if(u)u.addEventListener('click',undo);if(r)r.addEventListener('click',redo);if(o)o.addEventListener('click',offsetSelected);var seam=document.getElementById('cadSeamApply');if(seam)seam.addEventListener('click',applySeamAllowance);if(rb)rb.addEventListener('click',resetBase);if(s)s.addEventListener('change',function(){snap=s.checked;});
     var ap=document.getElementById('cadApplyEdit'),del=document.getElementById('cadDelete'),dup=document.getElementById('cadDuplicate');
     if(ap)ap.addEventListener('click',applyManual);if(del)del.addEventListener('click',deleteSelected);if(dup)dup.addEventListener('click',duplicateSelected);
     var canvas=document.getElementById('canvas');if(canvas){new MutationObserver(function(){var target=canvas.querySelector('svg');if(target)attach(target);}).observe(canvas,{childList:true,subtree:true});var initial=canvas.querySelector('svg');if(initial)attach(initial);}
@@ -265,6 +292,6 @@
   function viewBoxForZoom(viewBox,scale,centerViewBox){if(!viewBox||!Number.isFinite(scale)||scale<=0||![viewBox.x,viewBox.y,viewBox.width,viewBox.height].every(Number.isFinite)||viewBox.width<=0||viewBox.height<=0)return null;scale=Math.max(.25,Math.min(8,scale));var w=viewBox.width/scale,h=viewBox.height/scale,c=centerViewBox&&[centerViewBox.x,centerViewBox.y,centerViewBox.width,centerViewBox.height].every(Number.isFinite)&&centerViewBox.width>0&&centerViewBox.height>0?centerViewBox:viewBox,cx=c.x+c.width/2,cy=c.y+c.height/2;return[cx-w/2,cy-h/2,w,h];}
   function setZoom(scale){if(!svg||!homeViewBox)return false;var a=(svg.getAttribute('viewBox')||'').trim().split(/[ ,]+/).map(Number),current=a.length===4&&a.every(Number.isFinite)?{x:a[0],y:a[1],width:a[2],height:a[3]}:homeViewBox;var vb=viewBoxForZoom(homeViewBox,scale,current);if(!vb)return false;svg.setAttribute('viewBox',vb.join(' '));drawGrid();return true;}
   function fitView(){if(!svg||!homeViewBox)return false;svg.setAttribute('viewBox',[homeViewBox.x,homeViewBox.y,homeViewBox.width,homeViewBox.height].join(' '));drawGrid();return true;}
-  root.TikuvCADEditor={createHistory:createHistory,attach:attach,setTool:setTool,setZoom:setZoom,fitView:fitView,viewBoxForZoom:viewBoxForZoom,gridForViewBox:gridForViewBox,undo:undo,redo:redo,clear:clear,getItems:function(){return clone(items);},getBasePaths:function(){return basePaths.map(function(p){return{index:p.index,d:p.d};});},setDocumentKey:setDocumentKey,applyManual:applyManual,deleteSelected:deleteSelected,duplicateSelected:duplicateSelected,resetBase:resetBase,parsePath:parsePath,pathString:pathString,curveDistance:curveDistance,clientToSvgPoint:clientToSvgPoint,snapToMm:snapToMm};
+  root.TikuvCADEditor={createHistory:createHistory,attach:attach,setTool:setTool,setZoom:setZoom,fitView:fitView,viewBoxForZoom:viewBoxForZoom,gridForViewBox:gridForViewBox,undo:undo,redo:redo,clear:clear,getItems:function(){return clone(items);},getBasePaths:function(){return basePaths.map(function(p){return{index:p.index,d:p.d};});},setDocumentKey:setDocumentKey,applyManual:applyManual,applySeamAllowance:applySeamAllowance,contourPoints:contourPoints,deleteSelected:deleteSelected,duplicateSelected:duplicateSelected,resetBase:resetBase,parsePath:parsePath,pathString:pathString,curveDistance:curveDistance,clientToSvgPoint:clientToSvgPoint,snapToMm:snapToMm};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind();
 })(window);
