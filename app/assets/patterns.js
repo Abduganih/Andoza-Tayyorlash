@@ -166,7 +166,7 @@
     s.merge(pl,sx+w*2+16,0);
     var bottom=Math.max(cy+collar.h,ph+8,hem);
     calib(s,2,bottom+10);s.txt(2,bottom+26,'ERKIN TUNIKA · old/orqa · 2 yeng · yoqa/stoyka · 2 manjet · planka','ttl');
-    return{sheet:s,w:s.x2-s.x1,h:bottom,diagnostics:{frontArmholeCm:f.armLen,backArmholeCm:b.armLen,armholeTotalCm:armholeTotal,sleeveCapCm:plen(capCurve),sleeveEaseCm:plen(capCurve)-armholeTotal,necklineHalfCm:b.neckLen+f.neckLen,standSeamCm:collar.diagnostics.standSeamCm,necklineEaseCm:collar.diagnostics.necklineEaseCm,frontSideSeamCm:f.sideLen,backSideSeamCm:b.sideLen,sideSeamDifferenceCm:Math.abs(f.sideLen-b.sideLen)}};
+    return{sheet:s,w:s.x2-s.x1,h:bottom,diagnostics:{frontArmholeCm:f.armLen,backArmholeCm:b.armLen,armholeTotalCm:armholeTotal,sleeveCapCm:plen(capCurve),sleeveEaseCm:plen(capCurve)-armholeTotal,necklineHalfCm:b.neckLen+f.neckLen,standSeamCm:collar.diagnostics.standSeamCm,necklineEaseCm:collar.diagnostics.necklineEaseCm,frontSideSeamCm:f.sideLen,backSideSeamCm:b.sideLen,sideSeamDifferenceCm:Math.abs(f.sideLen-b.sideLen),sideSeamToleranceCm:0.5,sideSeamStatus:Math.abs(f.sideLen-b.sideLen)<=0.5?'mos':'tekshirish'}};
   }
   function koylak(m){
     var s=new Sheet(),body=libos(m),sleeve=yeng(m),collar=yoqa(m);
