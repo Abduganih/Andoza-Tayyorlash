@@ -15,7 +15,8 @@ test('trim to segment intersection',()=>{const r=G.trimSegment(G.point(0,0),G.po
 test('extend to infinite construction line',()=>{const r=G.extendSegmentToLine(G.point(0,0),G.point(2,0),G.point(5,-1),G.point(5,1));near(r.b.x,5);});
 test('snap nearest point within tolerance',()=>{const r=G.snap(G.point(1.1,1),[G.point(0,0),G.point(1,1)],.2);near(r.point.x,1);});
 test('grading moves point by rule',()=>{const r=G.applyGrading({A:G.point(10,20)},{A:{dx:1.5,dy:-.5}},2);near(r.A.x,13);near(r.A.y,19);});
-test('multi-size grading series',()=>{const r=G.gradeSeries({A:G.point(10,20),B:G.point(30,20)},{A:{dx:1,dy:0},B:{dx:2,dy:0}},[-1,0,1]);near(r['-1'].A.x,9);near(r['0'].B.x,30);near(r['1'].B.x,32);});\ntest('seam length control',()=>{const r=G.compareSeams([G.point(0,0),G.point(5,0)],[G.point(0,0),G.point(5.2,0)],.25);if(!r.ok)throw Error('within tolerance rejected');});
+test('multi-size grading series',()=>{const r=G.gradeSeries({A:G.point(10,20),B:G.point(30,20)},{A:{dx:1,dy:0},B:{dx:2,dy:0}},[-1,0,1]);near(r['-1'].A.x,9);near(r['0'].B.x,30);near(r['1'].B.x,32);});
+test('seam length control',()=>{const r=G.compareSeams([G.point(0,0),G.point(5,0)],[G.point(0,0),G.point(5.2,0)],.25);if(!r.ok)throw Error('within tolerance rejected');});
 test('closed rectangle offset outward',()=>{const p=G.offsetPolygon([G.point(0,0),G.point(100,0),G.point(100,50),G.point(0,50)],10);near(G.polygonArea(p),8400);near(G.bounds(p).width,120);near(G.bounds(p).height,70);});
 test('closed polygon metrics',()=>{const r=G.validatePolygon([G.point(0,0),G.point(100,0),G.point(100,50),G.point(0,50)]);near(r.area,5000);near(r.perimeter,300);});
 test('closed polygon rejects self crossing',()=>{let ok=false;try{G.validatePolygon([G.point(0,0),G.point(10,10),G.point(0,8),G.point(8,0)]);}catch(e){ok=true;}if(!ok)throw Error('self crossing accepted');});
