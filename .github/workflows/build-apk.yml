@@ -1,4 +1,5 @@
 name: Build TikuvCAD APK
+# CI validates pattern geometry, CAD geometry, JS syntax, and Android packaging.
 
 on:
   push:
