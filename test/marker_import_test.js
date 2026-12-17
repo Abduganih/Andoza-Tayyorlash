@@ -1,0 +1,20 @@
+const assert=require('assert'),fs=require('fs'),path=require('path');
+const root={};
+function load(file){new Function('window',fs.readFileSync(path.join(__dirname,'..','app','assets',file),'utf8'))(root);}
+load('cad-engine.js');load('cad-document.js');load('dxf-export.js');load('marker-import.js');
+const I=root.TCMarkerImport;
+const svg='<svg xmlns="http://www.w3.org/2000/svg"><path class="edge" d="M0,0 L20,0 L20,30 L0,30 Z"/><path class="edge" d="M30,0 L40,0 L40,15 L30,15 Z"/><path class="grain" d="M5,2 L5,25"/></svg>';
+const imported=I.fromSvg(svg,{name:'Sinov'});
+assert.strictEqual(imported.parts,2);
+assert.strictEqual(imported.document.parts.length,2);
+assert.strictEqual(imported.productionReady,false);
+assert.strictEqual(imported.document.parts[0].allowance,0,'unverified seam allowance must not be invented');
+assert.strictEqual(imported.document.parts[0].grainline,null,'grainline must not be guessed from an unrelated SVG line');
+assert.strictEqual(imported.document.validate().valid,true);
+const marker=root.TCMarkerImport.fromSvg(svg);
+const packed=root.TCMarkerImport.fromSvg(svg);
+assert.strictEqual(marker.parts,packed.parts);
+assert.throws(()=>I.fromSvg('<svg><path class="edge" d="M0,0 L10,0 L10,10"/></svg>'),/kontur yopiq/);
+assert.throws(()=>I.fromSvg('<svg><path class="edge" d="M0,0 L10,10 L0,10 L10,0 Z"/></svg>'),/o‘zini kesib/);
+assert.throws(()=>I.fromSvg('<svg><path class="seam" d="M0,0 L10,0 L10,10 Z"/></svg>'),/edge konturlari topilmadi/);
+console.log('Marker SVG import tests: all tests passed');
