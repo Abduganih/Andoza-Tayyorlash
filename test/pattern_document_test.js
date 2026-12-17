@@ -58,6 +58,16 @@ const squareId=productionDoc.addPart({name:'Sinov kvadrati',allowance:0.7,grainl
  {type:'line',a:{x:0,y:10},b:{x:0,y:0}}
 ]});
 assert.strictEqual(productionDoc.validateProduction().valid,true,'yopiq va tanda ipi bor detal tekshiruvdan o‘tishi kerak');
+const bowTieDoc=Doc.create({name:'Kesishgan kontur sinovi'});
+bowTieDoc.addPart({name:'Kesishgan detal',grainline:{a:{x:1,y:1},b:{x:1,y:9}},contour:[
+ {type:'line',a:{x:0,y:0},b:{x:10,y:10}},
+ {type:'line',a:{x:10,y:10},b:{x:0,y:10}},
+ {type:'line',a:{x:0,y:10},b:{x:10,y:0}},
+ {type:'line',a:{x:10,y:0},b:{x:0,y:0}}
+]});
+const bowTieProduction=bowTieDoc.validateProduction();
+assert.strictEqual(bowTieProduction.valid,false,'self-intersecting pattern contour must fail production validation');
+assert(bowTieProduction.errors.some(e=>e.includes('kontur o‘zini kesib o‘tadi')),'self-intersection must be explained in Uzbek');
 const savedEndpoint=productionDoc.part(squareId).contour[0].b;
 productionDoc.part(squareId).contour[0].b=null;
 assert.doesNotThrow(()=>productionDoc.validateProduction(),'production validation must report malformed geometry instead of crashing');
