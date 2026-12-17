@@ -80,3 +80,5 @@ jobs:
 # Trigger validation for latest grading, seam, notch and grainline updates.
 
 # Re-run CI after seam checker syntax correction.
+
+# Validate true-scale SVG export and strict seam measurements.
