@@ -83,9 +83,7 @@
   }
   function resetBase(){
     if(!basePaths.length)return;
-    baseHistory.push(JSON.stringify(basePaths.map(function(p){return{index:p.index,d:p.d};})));
-    if(baseHistory.length>60)baseHistory.shift();
-    baseFuture=[];
+    recordUndo('base',baseSnapshot());
     basePaths.forEach(function(p){p.d=p.originalD;p.segs=parsePath(p.originalD);p.path.setAttribute('d',p.originalD);p.edited=false;});
     saveBase();baseSelected=null;render();updateReadout('Asosiy andoza dastlabki holatiga qaytarildi');
   }
