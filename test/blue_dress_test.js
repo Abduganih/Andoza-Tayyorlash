@@ -22,7 +22,7 @@ assert.strictEqual(schedule[3].size,48);
 assert.strictEqual(schedule[3].bust,96);
 assert.strictEqual(schedule[3].waist,80);
 assert.strictEqual(schedule[3].hip,104);
-assert(model.svg.includes('class="size-detail"'));
+assert(/class="[^"]*size-detail/.test(model.svg),'base-size sewing details must remain visible');
 assert(model.svg.includes('BLUE DRESS · 48 BAZA'));
 
 assert(model.svg.startsWith('<svg'));
