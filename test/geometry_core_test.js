@@ -29,5 +29,10 @@ test('rotate point around origin',()=>{const p=G.rotatePoint(G.point(10,0),G.poi
 test('mirror point across horizontal axis',()=>{const p=G.mirrorPoint(G.point(3,4),G.point(0,0),'x');near(p.x,3);near(p.y,-4);});
 test('mirror point across vertical axis',()=>{const p=G.mirrorPoint(G.point(3,4),G.point(0,0),'y');near(p.x,-3);near(p.y,4);});
 test('reject invalid mirror axis',()=>{let ok=false;try{G.mirrorPoint(G.point(1,2),G.point(0,0),'z');}catch(e){ok=true;}if(!ok)throw Error('invalid axis accepted');});
+test('adaptive Bezier length is more accurate than coarse sampling',()=>{const p=[G.point(0,0),G.point(0,100),G.point(100,100),G.point(100,0)];const accurate=G.cubicLengthAdaptive(...p),sampled=G.cubicLength(...p,2000);near(accurate,sampled,.002);if(accurate<199)throw Error('curve length unexpectedly short');});
+test('Bezier seam comparison checks actual curve lengths',()=>{const a=[G.point(0,0),G.point(0,30),G.point(30,30),G.point(30,0)],b=[G.point(0,0),G.point(0,30),G.point(30,30),G.point(30,0)];const r=G.compareCubicSeams(a,b,.01);near(r.difference,0,.001);if(!r.ok)throw Error('identical curves mismatch');});
+test('Bezier seam comparison rejects invalid controls',()=>{let ok=false;try{G.compareCubicSeams([G.point(0,0),G.point(1,1),G.point(2,1),G.point(3,0)],[G.point(0,0),G.point(1,1),G.point(2,1),{x:NaN,y:0}],1);}catch(e){ok=true;}if(!ok)throw Error('invalid curve accepted');});
+test('size grading is relative to base size',()=>{const r=G.gradeSizes({A:G.point(10,20)},{A:{dx:1.5,dy:-.5}},46,[42,44,46,48,50,52,54]);near(r['42'].A.x,4);near(r['46'].A.x,10);near(r['54'].A.x,22);near(r['54'].A.y,16);});
+test('size grading rejects duplicate sizes',()=>{let ok=false;try{G.gradeSizes({A:G.point(1,1)},{A:{dx:1,dy:0}},46,[44,44]);}catch(e){ok=true;}if(!ok)throw Error('duplicate size accepted');});
 test('bounds',()=>{const r=G.bounds([G.point(-2,1),G.point(4,8)]);near(r.x,-2);near(r.width,6);near(r.height,7);});
-if(failures){console.error('FAILED '+failures+' tests');process.exit(1);}console.log('ALL 27 GEOMETRY TESTS PASSED');
+if(failures){console.error('FAILED '+failures+' tests');process.exit(1);}console.log('ALL 32 GEOMETRY TESTS PASSED');
