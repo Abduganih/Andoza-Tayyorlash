@@ -99,7 +99,9 @@
     src.forEach(function(p){if(!clean.length||distance(clean[clean.length-1],p)>1e-9)clean.push(p);});
     if(clean.length>2&&distance(clean[0],clean[clean.length-1])<1e-9)clean.pop();
     if(clean.length<3) throw new RangeError('Offset konturida kamida 3 ta turli nuqta bo‘lishi kerak');
-    var inputHits=polygonSelfIntersections(clean);\n    if(inputHits.length) throw new RangeError('Boshlang‘ich kontur o‘zini kesib o‘tadi: '+inputHits.map(function(h){return h.edgeA+'/'+h.edgeB;}).join(', '));\n    var area=polygonArea(clean);
+    var inputHits=polygonSelfIntersections(clean);
+    if(inputHits.length) throw new RangeError('Boshlang‘ich kontur o‘zini kesib o‘tadi: '+inputHits.map(function(h){return h.edgeA+'/'+h.edgeB;}).join(', '));
+    var area=polygonArea(clean);
     if(Math.abs(area)<1e-9) throw new RangeError('Kontur yuzasi nolga teng');
     var sign=area>0?1:-1,d=amount*sign,normals=[];
     for(var i=0;i<clean.length;i++){
