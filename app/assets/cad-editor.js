@@ -95,7 +95,8 @@
   function undo(){if(baseHistory.length){baseFuture.push(JSON.stringify(basePaths.map(function(p){return{index:p.index,d:p.d};})));restoreBase(baseHistory.pop());return;}if(!history.length)return;future.push(JSON.stringify(items));items=JSON.parse(history.pop());selected=null;save();render();}
   function redo(){if(baseFuture.length){baseHistory.push(JSON.stringify(basePaths.map(function(p){return{index:p.index,d:p.d};})));restoreBase(baseFuture.pop());return;}if(!future.length)return;history.push(JSON.stringify(items));items=JSON.parse(future.pop());selected=null;save();render();}
   function snapPoint(p){return snap?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10}:p;}
-  function coords(evt){if(!svg||!evt||!Number.isFinite(evt.clientX)||!Number.isFinite(evt.clientY)||typeof svg.createSVGPoint!=='function')return null;try{var p=svg.createSVGPoint();p.x=evt.clientX;p.y=evt.clientY;var m=svg.getScreenCTM();if(!m||typeof m.inverse!=='function')return null;var q=p.matrixTransform(m.inverse());if(!q||!Number.isFinite(q.x)||!Number.isFinite(q.y))return null;return snapPoint({x:q.x,y:q.y});}catch(e){return null;}}
+  function clientToSvgPoint(evt,target,doSnap){if(!target||!evt||!Number.isFinite(evt.clientX)||!Number.isFinite(evt.clientY)||typeof target.createSVGPoint!=='function')return null;try{var p=target.createSVGPoint();p.x=evt.clientX;p.y=evt.clientY;var m=target.getScreenCTM();if(!m||typeof m.inverse!=='function')return null;var q=p.matrixTransform(m.inverse());if(!q||!Number.isFinite(q.x)||!Number.isFinite(q.y))return null;var point={x:q.x,y:q.y};return doSnap?{x:Math.round(point.x*10)/10,y:Math.round(point.y*10)/10}:point;}catch(e){return null;}}
+  function coords(evt){return clientToSvgPoint(evt,svg,snap);}
   function fmt(n){return (Math.round(n*1000)/10).toFixed(1);}
   function mm(n){return (Math.round(n*10)/10).toFixed(1)+' mm';}
   function textAt(x,y,value,color,size){var t=node('text',{x:x,y:y,fill:color||'#334155','font-size':size||'1.35','text-anchor':'middle','paint-order':'stroke','stroke':'#fff','stroke-width':'.45','stroke-linejoin':'round'});t.textContent=value;overlay.appendChild(t);}
@@ -224,6 +225,6 @@
     var canvas=document.getElementById('canvas');if(canvas){new MutationObserver(function(){var target=canvas.querySelector('svg');if(target)attach(target);}).observe(canvas,{childList:true,subtree:true});var initial=canvas.querySelector('svg');if(initial)attach(initial);}
     setTool('select');
   }
-  root.TikuvCADEditor={attach:attach,setTool:setTool,undo:undo,redo:redo,clear:clear,getItems:function(){return clone(items);},getBasePaths:function(){return basePaths.map(function(p){return{index:p.index,d:p.d};});},setDocumentKey:setDocumentKey,applyManual:applyManual,deleteSelected:deleteSelected,duplicateSelected:duplicateSelected,resetBase:resetBase,parsePath:parsePath,pathString:pathString,curveDistance:curveDistance};
+  root.TikuvCADEditor={attach:attach,setTool:setTool,undo:undo,redo:redo,clear:clear,getItems:function(){return clone(items);},getBasePaths:function(){return basePaths.map(function(p){return{index:p.index,d:p.d};});},setDocumentKey:setDocumentKey,applyManual:applyManual,deleteSelected:deleteSelected,duplicateSelected:duplicateSelected,resetBase:resetBase,parsePath:parsePath,pathString:pathString,curveDistance:curveDistance,clientToSvgPoint:clientToSvgPoint};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind();
 })(window);
