@@ -21,7 +21,7 @@ function fromSvg(svgText,options){
  var doc=root.TCPatternDocument.create({name:options.name||'Joriy chizma marker importi',category:'Ishlab chiqarish SVG',baseSize:options.baseSize||48});
  var count=0,foldCount=0;
  groups.forEach(function(group,index){
-  var head=group.slice(0,group.indexOf('>')+1),name=attr(head,'data-piece')||('Detal '+(index+1)),fold=attr(head,'data-cut-on-fold')==='true';
+  var head=group.slice(0,group.indexOf('>')+1),name=attr(head,'data-piece')||('Detal '+(index+1)),fold=attr(head,'data-cut-on-fold')==='true',quantity=Number(attr(head,'data-cut-quantity')||1);
   var tags=group.match(/<path[^>]*>|<line[^>]*>/g)||[];
   var edge=tags.filter(function(tag){var classes=attr(tag,'class')||'';return classes.split(/\s+/).indexOf('edge')>=0;})[0];
   if(!edge)throw new Error(name+': tikuv konturi topilmadi');
@@ -38,8 +38,7 @@ function fromSvg(svgText,options){
   });
   var grainTag=tags.filter(function(tag){return tag.indexOf('data-role="grainline"')>=0;})[0],grainline=null;
   if(grainTag){var gx1=Number(attr(grainTag,'x1')),gy1=Number(attr(grainTag,'y1')),gx2=Number(attr(grainTag,'x2')),gy2=Number(attr(grainTag,'y2'));if([gx1,gy1,gx2,gy2].every(Number.isFinite))grainline={a:{x:gx1,y:gy1},b:{x:gx2,y:gy2}};}
-  doc.addPart({id:'svg-part-'+(index+1),name:name,quantity:1,allowance:allowance,contour:contour,notches:notches,grainline:grainline,cutOnFold:fold});
-  count++;if(fold)foldCount++;
+  var partId='svg-part-'+(index+1);\n  doc.addPart({id:partId,name:name,quantity:quantity,allowance:allowance,contour:contour,notches:notches,grainline:grainline,cutOnFold:false});\n  if(fold){var part=doc.part(partId),last=part.contour[part.contour.length-1];if(Math.abs(last.a.x-last.b.x)>0.02)throw new Error(name+': buklama qirrasi vertikal markaz chizig‘ida emas');doc.setFoldLine(partId,last.id);}\n  count++;if(fold)foldCount++;
  });
  if(!count)throw new Error('Ishlab chiqarish SVG ichida detal guruhlari topilmadi');
  var check=doc.validate();if(!check.valid)throw new Error(check.errors.join('; '));
