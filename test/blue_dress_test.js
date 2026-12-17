@@ -4,6 +4,8 @@ function load(file){new Function('window',fs.readFileSync(path.join(__dirname,'.
 load('cad-engine.js');
 load('marker-engine.js');
 load('dxf-export.js');
+load('cad-document.js');
+load('marker-import.js');
 load('patterns.js');
 load('blue-dress.js');
 const model=box.TCBlueDress.build();
@@ -58,6 +60,14 @@ assert(model.productionSvg.includes('data-role="grainline"'),'grainline must be 
 assert.strictEqual(model.diagnostics.production.allowanceCm,1);
 assert(model.diagnostics.production.notchCount>0&&model.diagnostics.production.grainCount>0);
 const prodDxf=box.TikuvCADDxf.svgToDxf(model.productionSvg,48);
+const imported=box.TCMarkerImport.fromSvg(model.productionSvg,{name:'BLUE DRESS test'});
+assert.strictEqual(imported.parts,model.diagnostics.production.cutCount,'marker import must preserve every production piece');
+assert(imported.document.parts.every(p=>p.allowance===1),'marker import must preserve 1 cm seam allowance');
+assert(imported.document.parts.some(p=>p.cutOnFold),'marker import must preserve cut-on-fold metadata');
+assert(imported.document.parts.some(p=>p.notches.length>0),'marker import must preserve notches');
+assert(imported.document.parts.some(p=>p.grainline),'marker import must preserve grainline');
+assert(imported.warnings.some(w=>w.includes('buklama')),'unsupported fold nesting must be reported, not silently ignored');
+
 ['CUT','SEAM','NOTCH','GRAIN'].forEach(layer=>assert(prodDxf.includes('8\\n'+layer+'\\n'),'DXF must contain '+layer+' layer'));
 assert(!/NaN|Infinity/.test(prodDxf),'production DXF must contain finite coordinates');
 
