@@ -38,7 +38,10 @@ function fromSvg(svgText,options){
   });
   var grainTag=tags.filter(function(tag){return tag.indexOf('data-role="grainline"')>=0;})[0],grainline=null;
   if(grainTag){var gx1=Number(attr(grainTag,'x1')),gy1=Number(attr(grainTag,'y1')),gx2=Number(attr(grainTag,'x2')),gy2=Number(attr(grainTag,'y2'));if([gx1,gy1,gx2,gy2].every(Number.isFinite))grainline={a:{x:gx1,y:gy1},b:{x:gx2,y:gy2}};}
-  var partId='svg-part-'+(index+1);\n  doc.addPart({id:partId,name:name,quantity:quantity,allowance:allowance,contour:contour,notches:notches,grainline:grainline,cutOnFold:false});\n  if(fold){var part=doc.part(partId),last=part.contour[part.contour.length-1];if(Math.abs(last.a.x-last.b.x)>0.02)throw new Error(name+': buklama qirrasi vertikal markaz chizig‘ida emas');doc.setFoldLine(partId,last.id);}\n  count++;if(fold)foldCount++;
+  var partId='svg-part-'+(index+1);
+  doc.addPart({id:partId,name:name,quantity:quantity,allowance:allowance,contour:contour,notches:notches,grainline:grainline,cutOnFold:false});
+  if(fold){var part=doc.part(partId),last=part.contour[part.contour.length-1];if(Math.abs(last.a.x-last.b.x)>0.02)throw new Error(name+': buklama qirrasi vertikal markaz chizig‘ida emas');doc.setFoldLine(partId,last.id);}
+  count++;if(fold)foldCount++;
  });
  if(!count)throw new Error('Ishlab chiqarish SVG ichida detal guruhlari topilmadi');
  var check=doc.validate();if(!check.valid)throw new Error(check.errors.join('; '));
