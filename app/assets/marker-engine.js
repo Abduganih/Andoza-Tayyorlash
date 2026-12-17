@@ -82,6 +82,17 @@ function polygonBoundaryIntersections(polygons){
 }
 
 
+function validatePacking(placed,width,length,margin,gap,expectedCount){
+ if(placed.length!==expectedCount)throw new Error('Marker ichki tekshiruvi: detallar soni mos kelmadi');
+ placed.forEach(function(p,index){
+  if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isFinite(p.width)||!Number.isFinite(p.height)||p.width<=0||p.height<=0)throw new Error('Marker ichki tekshiruvi: '+p.name+' joylashuvi noto‘g‘ri');
+  if(p.x<margin-1e-7||p.y<margin-1e-7||p.x+p.width>width-margin+1e-7||p.y+p.height>length-margin+1e-7)throw new Error('Marker ichki tekshiruvi: '+p.name+' mato chegarasidan chiqdi');
+  if(!Array.isArray(p.world)||p.world.length<3||p.world.some(function(v){return !Number.isFinite(v.x)||!Number.isFinite(v.y);}))throw new Error('Marker ichki tekshiruvi: '+p.name+' konturi noto‘g‘ri');
+  var b=bounds(p.world);
+  if(Math.abs(b.minX-p.x)>1e-5||Math.abs(b.minY-p.y)>1e-5||Math.abs((b.maxX-b.minX)-p.width)>1e-5||Math.abs((b.maxY-b.minY)-p.height)>1e-5)throw new Error('Marker ichki tekshiruvi: '+p.name+' o‘lchamlari joylashuvga mos emas');
+  for(var j=0;j<index;j++)if(polygonGap(p.world,placed[j].world,gap))throw new Error('Marker ichki tekshiruvi: '+p.name+' va '+placed[j].name+' detallar oralig‘i buzilgan');
+ });
+}
 function packOnce(parts,options,sortMode){
  options=options||{};var width=finite(options.fabricWidth,'Mato eni'),gap=finite(options.gap===undefined?0.5:options.gap,'Detal oralig‘i'),margin=finite(options.margin===undefined?1:options.margin,'Chekka masofa');
  if(width<=2*margin||gap<0||margin<0)throw new RangeError('Mato eni yoki oraliq qiymati noto‘g‘ri');
@@ -150,7 +161,7 @@ function packOnce(parts,options,sortMode){
   var result={id:it.id,partId:it.partId,name:it.name,copy:it.copy,x:best.x,y:best.y,width:best.width,height:best.height,rotation:best.rotation,allowedRotations:orientations.slice(),sourceBounds:best.sourceBounds,polygon:best.polygon,stitchPolygon:best.stitchPolygon,seamAllowance:best.seamAllowance,grainline:best.grainline,notches:best.notches,world:best.world};
   placed.push(result);maxLength=Math.max(maxLength,best.y+best.height);
  });
- var length=items.length?maxLength+margin:0,area=width*length,partArea=placed.reduce(function(sum,p){return sum+Math.abs(polygonArea(p.world));},0);
+ var length=items.length?maxLength+margin:0;validatePacking(placed,width,length,margin,gap,items.length);var area=width*length,partArea=placed.reduce(function(sum,p){return sum+Math.abs(polygonArea(p.world));},0);
  var efficiency=area?partArea/area:0;return{fabricWidth:width,length:length,area:area,usedArea:partArea,efficiency:efficiency,estimatedWastePercent:Math.max(0,Math.min(100,(1-efficiency)*100)),placements:placed.map(function(p){delete p.world;return p;}),method:'convex-decomposed-nfp+vertex-edge-projection-bottom-left-multi-heuristic',sortStrategy:sortMode||'area',warning:'Konturlar poligon sifatida tekshiriladi; 90°/270° va 180° aylantirish faqat ruxsat etilgan, tanda ipi yoki yo‘nalish belgisi bo‘lmagan detallarda qo‘llanadi. Egri chiziqlar ko‘p nuqtali yaqinlashtiriladi.'};
 }
 
