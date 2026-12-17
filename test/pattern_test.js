@@ -43,4 +43,14 @@ for(const t of types){const m=TC.DEFAULTS[t],ni=TC.debug.neckInfo(m),over=Math.m
 console.log('\n--- edge measurements ---');
 const cases=[['small',Object.assign({},TC.DEFAULTS.bola,{Boyin:9,Bilak:6.5,Sg:20})],['large',Object.assign({},TC.DEFAULTS.erkak,{Boyin:26,Bilak:13,Sg:64,Tugma:5})]];
 for(const [name,m] of cases)for(const p of ['yoqa','libos','yeng']){const r=TC.buildSVG(p,m),badValue=/NaN|undefined|Infinity/.test(r.svg);if(badValue)bad(name+'/'+p+' invalid values');console.log((badValue?'FAIL':'OK  ')+' | '+name+' '+p+' '+r.w.toFixed(1)+'×'+r.h.toFixed(1)+' cm');}
+console.log('\n--- yeng boshi / old-orqa qo‘l o‘mizi uzunligi ---');
+for(const t of types){
+ const fit=TC.debug.sleeveFitInfo(TC.DEFAULTS[t]);
+ const values=[fit.frontArmhole,fit.backArmhole,fit.totalArmhole,fit.sleeveCap,fit.ease];
+ const ok=values.every(Number.isFinite)&&fit.frontArmhole>0&&fit.backArmhole>0&&fit.sleeveCap>0&&fit.method.indexOf('600')>=0;
+ if(!ok)bad(t+' sleeve/armhole analysis returned invalid values');
+ console.log((ok?'OK  ':'FAIL')+' | '+t+' oldi '+rd(fit.frontArmhole)+' sm, orqa '+rd(fit.backArmhole)+' sm, qo‘l o‘mizi jami '+rd(fit.totalArmhole)+' sm, yeng boshi '+rd(fit.sleeveCap)+' sm, farq '+rd(fit.ease)+' sm');
+}
+let invalidFit=false;try{TC.debug.sleeveFitInfo(Object.assign({},TC.DEFAULTS.ayol,{Sg:0}));}catch(e){invalidFit=true;}
+if(!invalidFit)bad('invalid measurements accepted by sleeve/armhole analysis');else console.log('OK  | noto‘g‘ri o‘lchov bilan yeng mosligi hisoblanmadi');
 console.log(fail===0?'\n=== ALL TESTS PASSED ===':'\n=== FAILURES: '+fail+' ===');process.exit(fail===0?0:1);
