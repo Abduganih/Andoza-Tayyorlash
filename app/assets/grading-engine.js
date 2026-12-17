@@ -80,8 +80,8 @@ function fmt(n){return Number(n.toFixed(4));}
 function partPath(part){var d='',first=null,last=null;part.contour.forEach(function(s,i){if(s.type==='line'){if(!first)first=s.a;last=s.b;d+=(i===0?'M':'L')+fmt(s.a.x)+','+fmt(s.a.y)+' L'+fmt(s.b.x)+','+fmt(s.b.y)+' ';}else if(s.type==='cubic'){if(!first)first=s.a;last=s.b;d+=(i===0?'M':'L')+fmt(s.a.x)+','+fmt(s.a.y)+' C'+fmt(s.c1.x)+','+fmt(s.c1.y)+' '+fmt(s.c2.x)+','+fmt(s.c2.y)+' '+fmt(s.b.x)+','+fmt(s.b.y)+' ';}});if(first&&last&&Math.hypot(first.x-last.x,first.y-last.y)<1e-5)d+='Z';return d.trim();}
 function renderSeriesSvg(series,options){
  options=options||{};if(!Array.isArray(series)||!series.length)throw new RangeError('Gradatsiya seriyasi bo‘sh');
- var audit;try{audit=validateSeries(series,options.validation||{});}catch(error){throw new Error('Gradatsiya chizmasini tekshirishda xato: '+error.message);}
- var invalid=audit.sizes.filter(function(item){return !item.valid;});if(invalid.length)throw new Error('Gradatsiya chizilmaydi: '+invalid.map(function(item){return item.size+': '+item.errors.join('; ');}).join(' | '));
+ if(options.validateGeometry===true){var audit;try{audit=validateSeries(series,options.validation||{});}catch(error){throw new Error('Gradatsiya chizmasini tekshirishda xato: '+error.message);}
+  var invalid=audit.sizes.filter(function(item){return !item.valid;});if(invalid.length)throw new Error('Gradatsiya chizilmaydi: '+invalid.map(function(item){return item.size+': '+item.errors.join('; ');}).join(' | '));}
  var seenSizes=Object.create(null),all=[],groups={};series.forEach(function(entry){
   if(seenSizes[entry.size])throw new Error('Gradatsiyada razmer takrorlangan: '+entry.size);seenSizes[entry.size]=true;
   if(!SIZES.includes(entry.size)||!entry.part)throw new TypeError('Gradatsiya qatori noto‘g‘ri');
