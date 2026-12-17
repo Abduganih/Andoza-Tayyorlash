@@ -19,7 +19,37 @@ PatternDocument.prototype.movePoint=function(partId,segmentId,handle,position){v
 PatternDocument.prototype.translatePart=function(partId,dx,dy){finite(dx,'DX');finite(dy,'DY');var p=this.part(partId);function move(v){if(v&&Number.isFinite(v.x)&&Number.isFinite(v.y)){v.x+=dx;v.y+=dy;}}p.contour.forEach(function(s){['a','b','c1','c2'].forEach(function(k){move(s[k]);});});p.internal.forEach(function(s){['a','b','c1','c2','p'].forEach(function(k){if(Array.isArray(s[k]))s[k].forEach(move);else move(s[k]);});});if(p.grainline){move(p.grainline.a);move(p.grainline.b);}p.notches.forEach(function(n){move(n.at);});this.revision++;};
 PatternDocument.prototype.setFoldLine=function(partId,segmentId){var p=this.part(partId),s=p.contour.find(function(x){return x.id===segmentId;});if(!s||s.type!=='line')throw new RangeError('Buklama chizig‘i konturdagi to‘g‘ri chiziq segmentiga bog‘lanishi kerak');p.cutOnFold=true;p.foldLine={segmentId:s.id};this.revision++;return clone(p.foldLine);};
 PatternDocument.prototype.setAllowance=function(partId,cm){cm=finite(cm,'Chok haqi');if(cm<0)throw new RangeError('Chok haqi manfiy bo‘lmaydi');this.part(partId).allowance=cm;this.revision++;};
-PatternDocument.prototype.validate=function(){var errors=[],ids={};this.parts.forEach(function(p){if(ids[p.id])errors.push('Takroriy detal ID: '+p.id);ids[p.id]=1;if(!Number.isInteger(p.quantity)||p.quantity<1)errors.push(p.name+': detal soni musbat butun son bo‘lishi kerak');if(!p.contour.length)errors.push(p.name+': kontur yo‘q');p.contour.forEach(function(s){['a','b'].concat(s.type==='cubic'?['c1','c2']:[]).forEach(function(k){if(!s[k]||!Number.isFinite(s[k].x)||!Number.isFinite(s[k].y))errors.push(p.name+': noto‘g‘ri '+k);});if(s.type==='line'&&Math.hypot(s.b.x-s.a.x,s.b.y-s.a.y)<1e-8)errors.push(p.name+': nol uzunlikdagi chiziq');});if(p.allowance<0)errors.push(p.name+': chok haqi manfiy');if(p.cutOnFold){var fold=p.foldLine&&p.contour.find(function(s){return s.id===p.foldLine.segmentId;});if(!fold||fold.type!=='line')errors.push(p.name+': buklama chizig‘i konturdagi to‘g‘ri segmentga ulanmagan');}});return{valid:errors.length===0,errors:errors,parts:this.parts.length};};
+PatternDocument.prototype.validate=function(){
+ var errors=[],ids={};
+ this.parts.forEach(function(p){
+  if(!p||typeof p!=='object'){errors.push('Noto‘g‘ri detal yozuvi');return;}
+  var name=String(p.name||'Nomsiz detal');
+  if(!p.id)errors.push(name+': detal ID yo‘q');
+  else if(ids[p.id])errors.push('Takroriy detal ID: '+p.id);
+  ids[p.id]=1;
+  if(!Number.isInteger(p.quantity)||p.quantity<1)errors.push(name+': detal soni musbat butun son bo‘lishi kerak');
+  if(!Array.isArray(p.contour)||!p.contour.length){errors.push(name+': kontur yo‘q');}
+  else p.contour.forEach(function(s,index){
+   if(!s||typeof s!=='object'){errors.push(name+': '+(index+1)+'-kontur segmenti noto‘g‘ri');return;}
+   var keys=s.type==='cubic'?['a','c1','c2','b']:['a','b'];
+   if(s.type!=='line'&&s.type!=='cubic'){errors.push(name+': noma’lum kontur segmenti '+String(s.type));return;}
+   keys.forEach(function(k){
+    var q=s[k];
+    if(!q||!Number.isFinite(q.x)||!Number.isFinite(q.y))errors.push(name+': '+(index+1)+'-segmentda noto‘g‘ri '+k+' nuqta');
+   });
+   if(s.type==='line'&&s.a&&s.b&&Number.isFinite(s.a.x)&&Number.isFinite(s.a.y)&&Number.isFinite(s.b.x)&&Number.isFinite(s.b.y)&&Math.hypot(s.b.x-s.a.x,s.b.y-s.a.y)<1e-8)errors.push(name+': nol uzunlikdagi chiziq');
+  });
+  if(!Number.isFinite(p.allowance)||p.allowance<0)errors.push(name+': chok haqi noto‘g‘ri');
+  if(p.grainline&&(!p.grainline.a||!p.grainline.b||!Number.isFinite(p.grainline.a.x)||!Number.isFinite(p.grainline.a.y)||!Number.isFinite(p.grainline.b.x)||!Number.isFinite(p.grainline.b.y)))errors.push(name+': tanda ipi koordinatalari noto‘g‘ri');
+  if(!Array.isArray(p.notches))errors.push(name+': kertiklar ro‘yxati noto‘g‘ri');
+  else p.notches.forEach(function(n,index){if(!n||!n.at||!Number.isFinite(n.at.x)||!Number.isFinite(n.at.y))errors.push(name+': '+(index+1)+'-kertik koordinatasi noto‘g‘ri');});
+  if(p.cutOnFold){
+   var fold=p.foldLine&&Array.isArray(p.contour)&&p.contour.find(function(s){return s&&s.id===p.foldLine.segmentId;});
+   if(!fold||fold.type!=='line'||!fold.a||!fold.b||!Number.isFinite(fold.a.x)||!Number.isFinite(fold.a.y)||!Number.isFinite(fold.b.x)||!Number.isFinite(fold.b.y))errors.push(name+': buklama chizig‘i konturdagi to‘g‘ri segmentga ulanmagan');
+  }
+ });
+ return{valid:errors.length===0,errors:errors,parts:this.parts.length};
+};
 PatternDocument.prototype.buildAllowanceContour=function(partId,amountCm){
  var p=this.part(partId),amount=amountCm===undefined?p.allowance:finite(amountCm,'Chok haqi');
  if(amount<0)throw new RangeError('Chok haqi manfiy bo‘lmaydi');
