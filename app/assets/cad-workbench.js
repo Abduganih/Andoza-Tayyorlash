@@ -43,7 +43,8 @@ function snapped(p){
 function hit(e){var t=e.target.closest('[data-id]');return t?t.getAttribute('data-id'):null;}
 function onDown(e){if(e.button!==0)return;var p=screenPoint(e);p=G.point((p.x-state.pan.x)/state.zoom,(p.y-state.pan.y)/state.zoom);
  if(state.tool==='select'){var id=hit(e);if(id){state.selected=id;state.dragStart=p;state.dragOriginal=clone(state.items.find(function(x){return x.id===id;}));state.dragChanged=false;}else{state.selected=null;state.dragPan={x:e.clientX,y:e.clientY,pan:clone(state.pan)};}draw();updateProps();return;}
- p=snapped(p);\n if(state.tool==='point'){add({type:'point',p:p});return;}
+ p=snapped(p);
+ if(state.tool==='point'){add({type:'point',p:p});return;}
  if(state.tool==='line'){state.pending.push(p);if(state.pending.length===2){add({type:'line',a:state.pending[0],b:state.pending[1]});state.pending=[];}draw();return;}
  if(state.tool==='curve'){state.pending.push(p);if(state.pending.length===4){add({type:'curve',p:state.pending.slice()});state.pending=[];}draw();return;}
  if(state.tool==='polygon'){if(state.pending.length>=3&&G.distance(p,state.pending[0])<5){finishPolygon();return;}state.pending.push(p);draw();return;}
