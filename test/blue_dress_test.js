@@ -24,6 +24,17 @@ assert.strictEqual(schedule[3].waist,80);
 assert.strictEqual(schedule[3].hip,104);
 assert(/class="[^"]*size-detail/.test(model.svg),'base-size sewing details must remain visible');
 assert(model.svg.includes('BLUE DRESS · 48 BAZA'));
+assert(model.svg.includes('YOQA 14.4 × 8.2 sm'),'front neckline width/depth annotation must be present');
+assert(model.svg.includes('YOQA 14.4 × 2.2 sm'),'back neckline width/depth annotation must be present');
+assert(model.svg.includes('YELKA 13.5 sm'),'shoulder length annotation must be present');
+assert.strictEqual((model.svg.match(/class="measureLabel"/g)||[]).length,4,'only the base front/back bodice should show measurement labels');
+assert.strictEqual(schedule[3].neckWidth,14.4);
+assert.strictEqual(schedule[3].frontNeckDepth,8.2);
+assert.strictEqual(schedule[3].backNeckDepth,2.2);
+assert.strictEqual(schedule[3].frontShoulderDrop,3.8);
+assert.strictEqual(schedule[3].backShoulderDrop,2.8);
+assert(model.note.includes('yoqa o‘mizi'));
+
 
 assert(model.svg.startsWith('<svg'));
 assert(model.svg.includes('width="'));
