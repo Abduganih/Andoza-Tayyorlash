@@ -158,7 +158,8 @@
   }
   function render(){
     if(!svg)return;
-    drawGrid();\n    var old=svg.querySelector('#cad-user-layer');if(old)old.remove();
+    drawGrid();
+    var old=svg.querySelector('#cad-user-layer');if(old)old.remove();
     overlay=node('g',{id:'cad-user-layer','data-layer':'user'});
     items.forEach(function(it){
       var attrs={fill:'none',stroke:it.id===selected?'#d97706':'#2563eb','stroke-width':it.id===selected?'.55':'.35','vector-effect':'non-scaling-stroke'};
