@@ -78,3 +78,5 @@ jobs:
           retention-days: 14
 
 # Trigger validation for latest grading, seam, notch and grainline updates.
+
+# Re-run CI after seam checker syntax correction.
