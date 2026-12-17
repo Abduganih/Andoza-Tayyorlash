@@ -65,4 +65,32 @@ noGrain.addPart({name:'Tanda ipsiz detal',contour:[
 ]});
 assert(noGrain.validateProduction().errors.some(e=>e.includes('tanda ipi')));
 
+
+// Manufacturing-oriented grading validation: closed outline, area, seam continuity and notch integrity.
+const squarePart={name:'Gradatsiya sinov kvadrati',allowance:0.7,contour:[
+ {id:'s1',type:'line',a:{x:0,y:0},b:{x:10,y:0}},
+ {id:'s2',type:'line',a:{x:10,y:0},b:{x:10,y:10}},
+ {id:'s3',type:'line',a:{x:10,y:10},b:{x:0,y:10}},
+ {id:'s4',type:'line',a:{x:0,y:10},b:{x:0,y:0}}
+],grainline:{a:{x:5,y:1},b:{x:5,y:9}},notches:[{id:'n1',at:{x:10,y:5}}]};
+const squareRules={};
+squarePart.contour.forEach(seg=>['a','b'].forEach(k=>{const q=seg[k];squareRules[seg.id+'.'+k]={dxPerSize:q.x*0.02,dyPerSize:q.y*0.02};}));
+squareRules['grainline.a']={dxPerSize:0.1,dyPerSize:0.02};squareRules['grainline.b']={dxPerSize:0.1,dyPerSize:0.18};squareRules['n1.at']={dxPerSize:0.2,dyPerSize:0.1};
+const squareSeries=G.gradePartSeries(48,squarePart,squareRules);
+const gradeCheck=G.validateSeries(squareSeries);
+assert.strictEqual(gradeCheck.valid,true,JSON.stringify(gradeCheck.sizes));
+assert.deepStrictEqual(gradeCheck.sizes.map(x=>x.size),[42,44,46,48,50,52,54]);
+assert(gradeCheck.sizes.every(x=>x.metrics.closingErrorMm<0.1));
+assert(gradeCheck.sizes[0].metrics.areaCm2<gradeCheck.sizes[6].metrics.areaCm2);
+const openValidation=G.validatePart({name:'Ochiq detal',contour:[{type:'line',a:{x:0,y:0},b:{x:10,y:0}},{type:'line',a:{x:10,y:0},b:{x:10,y:10}}]});
+assert.strictEqual(openValidation.valid,false);
+assert(openValidation.errors.some(x=>x.includes('yopilmagan')));
+const bowTieValidation=G.validatePart({name:'Kesishgan detal',contour:[
+ {type:'line',a:{x:0,y:0},b:{x:10,y:10}},
+ {type:'line',a:{x:10,y:10},b:{x:0,y:10}},
+ {type:'line',a:{x:0,y:10},b:{x:10,y:0}},
+ {type:'line',a:{x:10,y:0},b:{x:0,y:0}}
+]});
+assert.strictEqual(bowTieValidation.valid,false);
+assert(bowTieValidation.errors.some(x=>x.includes('o‘zini kesib')));
 console.log('Pattern document + grading tests: all tests passed');
