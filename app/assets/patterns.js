@@ -99,14 +99,14 @@
   function bandPts(bot,top,dy){var p=bot.slice(0);for(var i=top.length-1;i>=0;i--)p.push([top[i][0],top[i][1]+dy]);return p;}
   function tick(g,x,y,dir){g.line(R(x),R(y),R(x),R(y+dir*1.1),'seam');}
   function shift(pts,dx,dy){return pts.map(function(p){return[p[0]+dx,p[1]+dy];});}
-  function yoqa(m){
-    var s=new Sheet(),ni=neckInfo(m),over=Math.max(1.5,m.Tugma||2.5),cw=Math.max(2.5,m.YoqaK||4.5),sbLen=ni.half+over,sbSag=Math.max(.9,sbLen*.07),hs=Math.max(2.2,Math.min(cw*.85,4.2)),stLen=Math.max(4,sbLen-1.2),lfLen=stLen+.6;
+  function yoqa(m,neckHalfOverride){
+    var s=new Sheet(),ni=neckHalfOverride===undefined?neckInfo(m):{half:neckHalfOverride,total:2*neckHalfOverride},over=Math.max(1.5,m.Tugma||2.5),cw=Math.max(2.5,m.YoqaK||4.5),sbLen=ni.half+over,sbSag=Math.max(.9,sbLen*.07),hs=Math.max(2.2,Math.min(cw*.85,4.2)),stLen=Math.max(4,sbLen-1.2),lfLen=stLen+.6;
     var g=new Sheet(),bot=arcPts(sbLen,sbSag,40),top=arcPts(stLen,sbSag*.98,40);
     g.path(poly(bandPts(bot,top,-hs),true),'edge');g.path(poly(bandPts(shift(bot,0,1),top,-hs-1),true),'seam');tick(g,0,0,1);tick(g,bot[bot.length-1][0],bot[bot.length-1][1],1);tick(g,bot[Math.round(bot.length/2)][0],bot[Math.round(bot.length/2)][1],1);g.txt(.5,-hs-2.4,'buklama (CB)','lbl');g.txt(sbLen*.5,-hs*.42,'STOYKA','panel','middle');g.txt(sbLen*.5,sbSag+4.4,'pastki chok '+R(sbLen)+' sm','lbl','middle');g.txt(sbLen*.5,sbSag+7.4,'balandligi '+R(hs)+' sm · haq 1 sm','lbl','middle');
     var lg=new Sheet(),lb=arcPts(lfLen,sbSag*1.25,40),lt=arcPts(lfLen*.97,sbSag*1.4,40),rb=lb[lb.length-1],pts=lb.slice(0);pts.push([rb[0]+cw*.38,rb[1]-cw*.55]);for(var i=lt.length-1;i>=0;i--)pts.push([lt[i][0],lt[i][1]-cw]);lg.path(poly(pts,true),'edge');lg.line(lb[0][0],lb[0][1]-cw*.56,rb[0],rb[1]-cw*.56,'fold');tick(lg,lb[0][0],lb[0][1],1);tick(lg,rb[0],rb[1],1);tick(lg,lb[Math.round(lb.length/2)][0],lb[Math.round(lb.length/2)][1],1);lg.txt(lfLen*.42,-cw*.34,'YOQA','panel','middle');lg.txt(lfLen*.5,lb[Math.round(lb.length/2)][1]+5,'chok '+R(lfLen)+' sm · kenglik '+R(cw)+' sm','lbl','middle');
     var cg=new Sheet(),cLen=2*m.Bilak+2+over,cH=2*Math.max(2.5,m.ManjB||6);
     cg.path(poly([[0,0],[cLen,0],[cLen,cH],[0,cH]],true),'edge');cg.path(poly([[-1,-1],[cLen+1,-1],[cLen+1,cH+1],[-1,cH+1]],true),'seam');cg.line(0,cH/2,cLen,cH/2,'fold');cg.line(cLen-over/2-.9,cH/2,cLen-over/2+.9,cH/2,'dart');cg.path('M'+R(cLen-over)+','+R(cH/2-.55)+' L'+R(cLen-over+.55)+','+R(cH/2)+' L'+R(cLen-over)+','+R(cH/2+.55)+' L'+R(cLen-over-.55)+','+R(cH/2)+' Z','grainfill');tick(cg,cLen/2,0,1);tick(cg,cLen/2,cH,-1);cg.txt(cLen*.42,cH/2-1.2,'MANJET','panel','middle');cg.txt(cLen*.5,cH+4.6,'uzunlik '+R(cLen)+' sm · balandlik '+R(cH/2)+' sm','lbl','middle');cg.txt(cLen*.5,cH+7.6,'buklama · tugma teshigi · haq 1 sm','lbl','middle');
-    s.merge(g,0,0);var y2=g.y2+16;s.merge(lg,0,y2);var xr=Math.max(g.x2,lg.x2)+22;s.merge(cg,xr,0);var bottom=Math.max(lg.y2+y2,cg.y2);calib(s,2,bottom+10);s.txt(2,bottom+26,'yoqa + manjet · boʻyin choki '+R(ni.total)+' sm · stoyka '+R(sbLen)+' · barg '+R(lfLen)+' · manjet '+R(cLen)+' sm','ttl');return{sheet:s,w:Math.max(xr+cLen,g.x2)+6,h:bottom};
+    s.merge(g,0,0);var y2=g.y2+16;s.merge(lg,0,y2);var xr=Math.max(g.x2,lg.x2)+22;s.merge(cg,xr,0);var bottom=Math.max(lg.y2+y2,cg.y2);calib(s,2,bottom+10);s.txt(2,bottom+26,'yoqa + manjet · boʻyin choki '+R(ni.total)+' sm · stoyka '+R(sbLen)+' · barg '+R(lfLen)+' · manjet '+R(cLen)+' sm','ttl');return{sheet:s,w:Math.max(xr+cLen,g.x2)+6,h:bottom,diagnostics:{necklineHalfCm:ni.half,standSeamCm:sbLen,necklineEaseCm:sbLen-ni.half,standUpperCm:stLen,collarLeafCm:lfLen,cuffLengthCm:cLen}};
   }
 
   function tunika(m){
@@ -139,7 +139,7 @@
     }
     var b=body(false),f=body(true);
     s.merge(b.sheet,0,0);s.merge(f.sheet,sideHip+12,0);
-    var capTarget=(b.armLen+f.armLen)/2+1.2, sleeveLen=m.Yeng;
+    var armholeTotal=b.armLen+f.armLen,capEase=1.2,capTarget=armholeTotal+capEase,sleeveLen=m.Yeng;
     var capH=Math.max(7,Math.min(m.Bal*.82,capTarget*.32)),halfW=Math.max(7,(m.Bilak+5)/2);
     var sleeve=new Sheet(),w=Math.max(2*halfW,m.Sg*.42),cx=w/2;
     var capL=bezPts([0,capH],[w*.12,capH*.18],[w*.28,0],[cx,0],64);
@@ -154,7 +154,7 @@
     sleeve.txt(cx,sleeveLen-3,'YENG ×2','panel','middle');
     sleeve.txt(cx,capH+4,'o‘mizi bilan moslash: '+R(rawCap*scale)+' sm','lbl','middle');
     var sx=sideHip*2+25, sy=0;s.merge(sleeve,sx,sy);s.merge(sleeve,sx+w+8,sy);
-    var collar=yoqa(m),cy=hem+22;s.merge(collar.sheet,0,cy);
+    var collar=yoqa(m,b.neckLen+f.neckLen),cy=hem+22;s.merge(collar.sheet,0,cy);
     var pl=new Sheet(),pw=Math.max(3.2,(m.Tugma||2.5)+1),ph=Math.max(30,Math.min(hem*.42,45));
     pl.path(poly([[0,0],[pw,0],[pw,ph],[0,ph]],true),'edge');pl.line(pw/2,0,pw/2,ph,'fold');
     for(var k=5;k<ph-3;k+=8)pl.path('M'+R(pw/2)+','+R(k)+' a0.65,0.65 0 1,0 0,1.3 a0.65,0.65 0 1,0 0,-1.3 Z','dart');
@@ -162,7 +162,7 @@
     s.merge(pl,sx+w*2+16,0);
     var bottom=Math.max(cy+collar.h,ph+8,hem);
     calib(s,2,bottom+10);s.txt(2,bottom+26,'ERKIN TUNIKA · old/orqa · 2 yeng · yoqa/stoyka · 2 manjet · planka','ttl');
-    return{sheet:s,w:s.x2-s.x1,h:bottom};
+    return{sheet:s,w:s.x2-s.x1,h:bottom,diagnostics:{frontArmholeCm:f.armLen,backArmholeCm:b.armLen,armholeTotalCm:armholeTotal,sleeveCapCm:plen(capCurve),sleeveEaseCm:plen(capCurve)-armholeTotal,necklineHalfCm:b.neckLen+f.neckLen,standSeamCm:collar.diagnostics.standSeamCm,necklineEaseCm:collar.diagnostics.necklineEaseCm}};
   }
   function koylak(m){
     var s=new Sheet(),body=libos(m),sleeve=yeng(m),collar=yoqa(m);
@@ -206,7 +206,7 @@
     var res=(DRAW[key]||libos)(m),s=res.sheet,pad=8,x1=s.x1-pad,y1=s.y1-pad,w=Math.max(s.x2-s.x1+pad*2,20),h=Math.max(s.y2-s.y1+pad*2,20);
     var css='.edge{fill:#fdfefd;stroke:#12211f;stroke-width:.42;stroke-linejoin:round}.dart{fill:none;stroke:#b45309;stroke-width:.34}.fold{stroke:#b45309;stroke-width:.2;stroke-dasharray:1.2 .8}.seam{fill:none;stroke:#0f766e;stroke-width:.3;stroke-dasharray:1.4 1}.grain{stroke:#0e7490;stroke-width:.28}.grainfill{fill:#0e7490}.lbl{font-family:sans-serif;font-size:1.5px;fill:#5d716d}.panel{font-family:sans-serif;font-size:2px;font-weight:700;fill:#12211f;letter-spacing:.3px}.ttl{font-family:sans-serif;font-size:1.9px;font-weight:700;fill:#0f766e}';
     var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+R(w)+'cm" height="'+R(h)+'cm" viewBox="'+R(x1)+' '+R(y1)+' '+R(w)+' '+R(h)+'"><style>'+css+'</style><rect x="'+R(x1)+'" y="'+R(y1)+'" width="'+R(w)+'" height="'+R(h)+'" fill="#fff"/>'+s.p.join('')+s.t.join('')+'</svg>';
-    return{svg:svg,note:NOTES[key]||'',name:NAMES[key]||key,w:w,h:h};
+    return{svg:svg,note:NOTES[key]||'',name:NAMES[key]||key,w:w,h:h,diagnostics:res.diagnostics||null};
   }
   window.TC={FIELDS:FIELDS,DEFAULTS:DEFAULTS,buildSVG:buildSVG,NAMES:NAMES,NOTES:NOTES,debug:{neckInfo:neckInfo,arcPts:arcPts,plen:plen}};
 })();
