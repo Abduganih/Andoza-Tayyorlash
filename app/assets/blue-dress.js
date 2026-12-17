@@ -1,0 +1,114 @@
+/* BLUE DRESS parametric block preview.
+ * Standardized draft assumptions for size 48; verify with a toile before production.
+ * Coordinates and output SVG units are centimetres. This is a graded draft preview,
+ * not a factory-approved pattern block.
+ */
+(function(root){
+'use strict';
+var SIZES=[42,44,46,48,50,52,54];
+var COLORS={42:'#e4572e',44:'#f3a712',46:'#65a30d',48:'#111827',50:'#0e9f9a',52:'#2563eb',54:'#9333ea'};
+var BASE={
+ 42:{bust:84,waist:68,hip:92},44:{bust:88,waist:72,hip:96},
+ 46:{bust:92,waist:76,hip:100},48:{bust:96,waist:80,hip:104},
+ 50:{bust:100,waist:84,hip:108},52:{bust:104,waist:88,hip:112},
+ 54:{bust:108,waist:92,hip:116}
+};
+function n(v,label){if(!Number.isFinite(v)||v<=0)throw new TypeError((label||'O‘lchov')+' musbat son bo‘lishi kerak');return v;}
+function r(v){return Math.round(v*100)/100;}
+function path(d,cls){return '<path class="'+cls+'" d="'+d+'"/>';}
+function line(x1,y1,x2,y2,cls){return '<path class="'+cls+'" d="M'+r(x1)+' '+r(y1)+' L'+r(x2)+' '+r(y2)+'"/>';}
+function text(x,y,value,cls,anchor){return '<text class="'+(cls||'label')+'" x="'+r(x)+'" y="'+r(y)+'"'+(anchor?' text-anchor="'+anchor+'"':'')+'>'+value+'</text>';}
+function sizeMeasurements(size,custom){
+ var b=BASE[size],scale=(size-48)/2;
+ var bust=custom&&size===48&&Number.isFinite(custom.bust)?n(custom.bust,'Ko‘krak aylanasi'):b.bust;
+ var waist=custom&&size===48&&Number.isFinite(custom.waist)?n(custom.waist,'Bel aylanasi'):b.waist;
+ var hip=custom&&size===48&&Number.isFinite(custom.hip)?n(custom.hip,'Bo‘ksa aylanasi'):b.hip;
+ return{size:size,bust:bust,waist:waist,hip:hip,backLength:39+scale*.25,frontLength:42+scale*.25,shoulder:13.5+scale*.12,neckHalf:7.2+scale*.08,armDepth:20+scale*.18,sleeveLength:43,finishedCuff:6,peplumLength:19,beltFinishedWidth:5};
+}
+function bodice(m,front){
+ var bustW=m.bust/4+1.2,waistW=m.waist/4+.5,neck=m.neckHalf,shoulder=m.shoulder,arm=m.armDepth,len=front?m.frontLength:m.backLength,neckDepth=front?8.2:2.2;
+ var dart=Math.max(1.2,Math.min(3.4,(bustW-waistW)*.58)),waistSide=waistW+dart*.25,armX=bustW;
+ var d='M0 '+r(neckDepth)+
+ ' C'+r(neck*.18)+' '+r(neckDepth*.38)+' '+r(neck*.68)+' 0 '+r(neck)+' 0'+
+ ' L'+r(shoulder)+' 2.8'+
+ ' C'+r(shoulder+2.8)+' '+r(arm*.22)+' '+r(armX-2.6)+' '+r(arm*.58)+' '+r(armX)+' '+r(arm)+
+ ' C'+r(armX-1)+' '+r(arm+(len-arm)*.38)+' '+r(waistSide+1)+' '+r(len-3)+' '+r(waistSide)+' '+r(len)+
+ ' L0 '+r(len)+' Z';
+ var dx=Math.max(waistW*.34,Math.min(waistW*.62,waistW*.48));
+ var dartTop=front?len-2:len-2, dartEnd=len-14;
+ var details=path(d,'edge')+
+ line(1.8,7,1.8,len-5,'grain')+
+ path('M1.8 '+r(len-5)+' l-0.7 1.8 h1.4 z','grainFill')+
+ path('M'+r(dx-dart/2)+' '+r(dartTop)+' L'+r(dx)+' '+r(dartEnd)+' L'+r(dx+dart/2)+' '+r(dartTop),'dart')+
+ line(dx,dartEnd,dx,len+1,'fold');
+ return{svg:details,width:bustW,height:len,waistWidth:waistW,armX:armX,armY:arm};
+}
+function peplum(m,front){
+ var waistW=m.waist/4+.5,hemW=waistW*1.48,depth=m.peplumLength;
+ var d='M0 0 C'+r(waistW*.34)+' -0.2 '+r(waistW*.72)+' 0 '+r(waistW)+' 0'+
+ ' C'+r(waistW+2)+' '+r(depth*.34)+' '+r(hemW+1)+' '+r(depth*.68)+' '+r(hemW)+' '+r(depth)+
+ ' L0 '+r(depth)+' C-1 '+r(depth*.68)+' -1 '+r(depth*.34)+' 0 0 Z';
+ return{svg:path(d,'edge')+line(1.8,2,1.8,depth-2,'grain')+path('M1.8 '+r(depth-2)+' l-.7 1.8 h1.4 z','grainFill'),width:hemW,height:depth};
+}
+function sleeve(m){
+ var capW= m.bust*.205+3, capH=10.5, half=capW/2, length=m.sleeveLength;
+ var d='M0 '+r(capH)+' C'+r(capW*.08)+' '+r(capH*.18)+' '+r(half*.56)+' 0 '+r(half)+' 0 C'+r(capW-half*.56)+' 0 '+r(capW*.92)+' '+r(capH*.18)+' '+r(capW)+' '+r(capH)+
+ ' C'+r(capW*.94)+' '+r(length*.58)+' '+r(capW*.88)+' '+r(length*.84)+' '+r(capW*.84)+' '+r(length)+
+ ' L'+r(capW*.16)+' '+r(length)+' C'+r(capW*.12)+' '+r(length*.84)+' '+r(capW*.06)+' '+r(length*.58)+' 0 '+r(capH)+' Z';
+ return{svg:path(d,'edge')+line(half,capH+2,half,length-8,'grain')+path('M'+r(half)+' '+r(length-8)+' l-.7 1.8 h1.4 z','grainFill')+line(half-1,capH+1,half-1,capH+2,'notch')+line(half+1,capH+1,half+1,capH+2,'notch'),width:capW,height:length};
+}
+function cuff(m){
+ var width=2*m.finishedCuff+2, length=m.bust*.205+5;
+ return{svg:path('M0 0 H'+r(length)+' V'+r(width)+' H0 Z','edge')+line(0,width/2,length,width/2,'fold')+line(length/2,0,length/2,2,'notch'),width:length,height:width};
+}
+function belt(m){
+ var waist=m.waist/2+5, length=waist+75, width=m.beltFinishedWidth*2+2;
+ return{svg:path('M0 0 H'+r(length)+' V'+r(width)+' H0 Z','edge')+line(0,width/2,length,width/2,'fold')+line(length*.5,0,length*.5,width,'grain'),width:length,height:width};
+}
+function makeSize(m){
+ var front=bodice(m,true),back=bodice(m,false),pf=peplum(m,true),pb=peplum(m,false),sl=sleeve(m),cu=cuff(m),be=belt(m);
+ var pieces=[],x=0,y=0;
+ function add(name,p,dx,dy,repeat){pieces.push({name:name,shape:p,x:dx,y:dy,repeat:repeat||1});}
+ add('OLD LIF',front,0,0,1);
+ add('ORQA LIF',back,front.width+8,0,1);
+ add('OLD BASKA',pf,0,Math.max(front.height,back.height)+12,1);
+ add('ORQA BASKA',pb,pf.width+8,Math.max(front.height,back.height)+12,1);
+ var sleeveY=Math.max(front.height,back.height)+12+Math.max(pf.height,pb.height)+12;
+ add('YENG ×2',sl,0,sleeveY,2);
+ add('MANJET ×2',cu,sl.width+8,sleeveY,2);
+ add('BELBOG‘',be,0,sleeveY+sl.height+10,1);
+ return{pieces:pieces,width:Math.max(front.width+back.width+8,pf.width+pb.width+8,sl.width+cu.width+8,be.width),height:sleeveY+Math.max(sl.height,cu.height)+be.height+14};
+}
+function build(options){
+ options=options||{};
+ var baseSize=options.baseSize===undefined?48:options.baseSize;
+ if(baseSize!==48)throw new RangeError('BLUE DRESS bazaviy razmeri hozircha 48');
+ var custom=options.measurements||null,all=SIZES.map(function(size){return{size:size,m:sizeMeasurements(size,custom)};});
+ var layouts=all.map(function(item){return{size:item.size,layout:makeSize(item.m)};});
+ var maxW=Math.max.apply(null,layouts.map(function(x){return x.layout.width;})),maxH=Math.max.apply(null,layouts.map(function(x){return x.layout.height;}));
+ var markup='',legend='',pieceNames=['OLD LIF','ORQA LIF','OLD BASKA','ORQA BASKA','YENG ×2','MANJET ×2','BELBOG‘'];
+ layouts.forEach(function(item){
+  var color=COLORS[item.size],stroke=item.size===48?0.42:0.32,opacity=item.size===48?1:.86;
+  markup+='<g class="size-layer size-'+item.size+'" data-size="'+item.size+'" style="color:'+color+';opacity:'+opacity+'">';
+  item.layout.pieces.forEach(function(p){
+   for(var k=0;k<p.repeat;k++){
+    var dx=p.x+(k? p.shape.width+3:0),dy=p.y;
+    markup+='<g transform="translate('+r(dx)+' '+r(dy)+')">'+p.shape.svg.replace(/class="edge"/g,'class="edge size-edge"').replace(/class="grain"/g,'class="grain size-detail"').replace(/class="grainFill"/g,'class="grainFill size-detail"').replace(/class="dart"/g,'class="dart size-detail"').replace(/class="fold"/g,'class="fold size-detail"').replace(/class="notch"/g,'class="notch size-detail"')+'</g>';
+   }
+  });
+  markup+='</g>';
+  legend+='<g transform="translate(0 '+r(0)+' )"><path d="M0 0 h5" stroke="'+color+'" stroke-width="1.1"/><text x="7" y=".7" class="legendText">'+item.size+'</text></g>';
+ });
+ // Labels are positioned once so the seven nested outlines remain legible.
+ var labels='',base=makeSize(sizeMeasurements(48,custom));
+ base.pieces.forEach(function(p){labels+=text(p.x+p.shape.width/2,p.y+p.shape.height+3,p.name,'pieceLabel','middle');});
+ var width=maxW+8,height=maxH+34;
+ var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+r(width)+'cm" height="'+r(height)+'cm" viewBox="-3 -8 '+r(width)+' '+r(height)+'">'+
+ '<style>.edge{fill:none;stroke:currentColor;stroke-width:.34;stroke-linejoin:round;stroke-linecap:round}.size-edge{stroke-width:.38}.grain{fill:none;stroke:currentColor;stroke-width:.22}.grainFill{fill:currentColor}.dart,.fold{fill:none;stroke:currentColor;stroke-width:.22;stroke-dasharray:1.1 .7}.notch{fill:none;stroke:currentColor;stroke-width:.6}.pieceLabel{font:1.7px sans-serif;fill:#334155;font-weight:700}.legendText{font:2px sans-serif;fill:#334155}.title{font:2.4px sans-serif;font-weight:700;fill:#0f172a}.note{font:1.5px sans-serif;fill:#475569}</style>'+
+ '<text x="0" y="-3" class="title">BLUE DRESS · 48 BAZA · GRADATSIYA 42–54</text>'+markup+labels+
+ '<g transform="translate(0 '+r(maxH+13)+' )">'+legend+'</g>'+
+ '<text x="0" y="'+r(maxH+29)+'" class="note">Standart taxminiy o‘lchovlar · chok haqi 1 sm alohida qo‘shiladi · maketda tekshiring</text></svg>';
+ return{svg:svg,name:'BLUE DRESS · 42–54',w:width,h:height,note:'48-razmer bazasi: ko‘krak 96 sm, bel 80 sm, bo‘ksa 104 sm deb olindi. 42–54 gradatsiyasi har 2 razmerda ko‘krak/bel/bo‘ksa +4 sm. Erkinlik: ko‘krak +4.8 sm, bel +2 sm. Lif, old/orqa baskalar, yeng ×2, manjet ×2 va belbog‘ chizildi. Bu standart taxminiy konstruksiya; bo‘yin/yelka, yeng boshi va yon chok mosligi maketda tekshirilishi shart. Chok haqi 1 sm alohida qo‘shiladi.',diagnostics:{baseSize:48,sizes:SIZES.slice(),pieceCount:7,assumedMeasurements:BASE,productionReady:false}};
+}
+root.TCBlueDress={sizes:SIZES.slice(),colors:Object.assign({},COLORS),standardMeasurements:BASE,build:build};
+})(typeof window!=='undefined'?window:globalThis);
