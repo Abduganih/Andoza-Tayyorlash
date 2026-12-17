@@ -16,6 +16,7 @@ function fromSvg(svgText,options){
  if(!groups.length){
   var legacy=svgText.match(/<path[^>]*class="[^"]*edge[^"]*"[^>]*>/g)||[];
   groups=legacy.map(function(tag,index){return'<g data-piece="Detal '+(index+1)+'">'+tag+'</g>';});
+  if(!groups.length)throw new Error('SVG ichida yopiq edge konturlari topilmadi');
  }
  var doc=root.TCPatternDocument.create({name:options.name||'Joriy chizma marker importi',category:'Ishlab chiqarish SVG',baseSize:options.baseSize||48});
  var count=0,foldCount=0;
