@@ -30,3 +30,11 @@ Lokal yigʻish uchun Android SDK, JDK va zip utilitasi kerak. `ANDROID_HOME` yok
 
 ## Litsenziya
 Loyiha egasi litsenziyani alohida belgilamaguncha barcha huquqlar saqlanadi.
+
+
+## Gemini yordamchilari
+
+- **Gemini Live** tugmasi rasmiy Gemini Android ilovasini ochadi. Ekranni ulashish Gemini Live ichida foydalanuvchi tomonidan boshlanadi va Android ruxsati talab qilinadi.
+- **Joriy andozani Gemini tahlil qilsin** tugmasi o‘lchovlar xulosasi va joriy SVG chizmasini Android ulashish oynasiga beradi. Gemini’ni tanlab, tahlil so‘rovini yuborish mumkin.
+- Bu imkoniyatlar uchun Gemini ilovasi/hisobi, internet va foydalanuvchi roziligi kerak. AI javobi konstruktiv nazorat o‘rnini bosmaydi.
+- Ushbu branchdagi o‘zgarishlar hali APK’da yig‘ilib, haqiqiy Android qurilmada sinovdan o‘tishi kerak.
