@@ -27,6 +27,9 @@ function saveSvg(){var str=svgString();if(!str){toast('Chizma topilmadi');return
 function printPdf(){if(isAndroid()&&window.Android.printPage){window.Android.printPage();return;}window.print();}
 function sharePat(){var txt=renderSummary();if(isAndroid()&&window.Android.shareText){window.Android.shareText(txt);return;}if(navigator.share){navigator.share({title:'TikuvCAD andoza',text:txt}).catch(function(){});return;}copy(txt);}
 function copy(t){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Nusxalandi');}catch(e){toast('Nusxalab boʻlmadi');}ta.remove();}
+function buildGeminiPrompt(){var p="Tikuvchilik konstruktori sifatida quyidagi andozani tekshir. O‘lchovlar va SVG geometriyasini ko‘rib chiq. Yetishmayotgan ma’lumotlarni alohida ayt; taxminni fakt deb ko‘rsatma. Xatolarni, nomuvofiq o‘lchamlarni va yaxshilash takliflarini punktlar bilan yoz. Chizmaga mos kelmaydigan joyni aniq ko‘rsat.\n\n"+renderSummary();var svg=svgString();if(svg)p+="\n\nSVG CHIZMA KODI:\n"+svg;return p;}
+function analyzeWithGemini(){var prompt=buildGeminiPrompt();if(isAndroid()&&window.Android.shareText){window.Android.shareText(prompt);return;}if(navigator.share){navigator.share({title:"TikuvCAD — andoza tahlili",text:prompt}).catch(function(){});return;}copy(prompt);}
+function openGeminiLive(){if(isAndroid()&&window.Android.openGeminiLive){window.Android.openGeminiLive();return;}openUrl("https://gemini.google.com");}
 function renderAI(){var box=$('aiList');box.innerHTML=AI.map(function(a,i){return '<div class="ai"><div class="av" style="background:'+a.c+'">'+a.i+'</div><div class="txt"><b>'+a.n+'</b><span>'+a.d+'</span></div><button data-i="'+i+'">Ochish</button></div>';}).join('');box.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){openUrl(AI[+b.dataset.i].u);});});}
 function digits(){return($('phone').value||'').replace(/[^0-9]/g,'');}
 function wa(phone){return phone?'https://wa.me/'+phone:'https://web.whatsapp.com';}
@@ -46,7 +49,7 @@ $('btnTg').addEventListener('click',function(){openUrl(tg(digits()));});$('btnWa
 $('btnWaPhone').addEventListener('click',function(){if(!digits()){toast('Avval telefon raqamini kiriting');return;}openUrl(wa(digits()));});
 $('btnTgPhone').addEventListener('click',function(){if(!digits()){toast('Avval telefon raqamini kiriting');return;}openUrl(tg(digits()));});
 $('btnCopy').addEventListener('click',function(){copy(renderSummary());});$('btnHelp').addEventListener('click',function(){$('modal').classList.add('on');});$('btnCloseModal').addEventListener('click',function(){$('modal').classList.remove('on');});$('modal').addEventListener('click',function(e){if(e.target===$('modal'))$('modal').classList.remove('on');});
-renderAI();renderFields();draw();$('typeHint').textContent='Ayollar uchun 44–48 oʻlcham andozasi. Qiymatlarni oʻz oʻlchovingizga almashtiring.';
+$('btnGeminiLive').addEventListener('click',openGeminiLive);$('btnGeminiAnalyze').addEventListener('click',analyzeWithGemini);renderAI();renderFields();draw();$('typeHint').textContent='Ayollar uchun 44–48 oʻlcham andozasi. Qiymatlarni oʻz oʻlchovingizga almashtiring.';
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
