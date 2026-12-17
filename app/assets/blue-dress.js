@@ -67,7 +67,7 @@ function sleeve(m,targetCapLength){
   return a+b;
  }
  // Fit sleeve-cap curve to front + back armhole length with 1 cm ease.
- var desired=targetCapLength+1,lo=4,hi=24,capH=10.5;
+ var desired=targetCapLength+1,lo=4,hi=32,capH=10.5;
  if(desired>=capLength(lo)&&desired<=capLength(hi)){
   for(var it=0;it<48;it++){capH=(lo+hi)/2;if(capLength(capH)<desired)lo=capH;else hi=capH;}
  }else capH=Math.abs(capLength(lo)-desired)<Math.abs(capLength(hi)-desired)?lo:hi;
