@@ -93,6 +93,19 @@
   }
   function bezPts(p0,p1,p2,p3,n){var out=[],i,t,u;for(i=0;i<=n;i++){t=i/n;u=1-t;out.push([u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]]);}return out;}
   function plen(pts){var L=0,dx,dy;for(var i=1;i<pts.length;i++){dx=pts[i][0]-pts[i-1][0];dy=pts[i][1]-pts[i-1][1];L+=Math.sqrt(dx*dx+dy*dy);}return L;}
+  function addNotch(sheet,pts,fractionFromStart,count){
+    if(!pts||pts.length<2)return null;
+    var total=plen(pts),target=Math.max(0,Math.min(1,fractionFromStart))*total,walk=0,idx=1,seg=0;
+    for(;idx<pts.length;idx++){seg=Math.hypot(pts[idx][0]-pts[idx-1][0],pts[idx][1]-pts[idx-1][1]);if(walk+seg>=target)break;walk+=seg;}
+    if(idx>=pts.length)idx=pts.length-1;
+    var a=pts[idx-1],b=pts[idx],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;
+    var x=a[0]+dx*((target-walk)/len),y=a[1]+dy*((target-walk)/len),nx=-dy/len,ny=dx/len;
+    count=count||1;
+    for(var n=0;n<count;n++){var shift=(n-(count-1)/2)*.42,px=x+dx/len*shift,py=y+dy/len*shift;
+      sheet.path('M'+R(px-nx*.38)+','+R(py-ny*.38)+' L'+R(px+nx*.38)+','+R(py+ny*.38),'notch');
+    }
+    return{point:[x,y],distanceCm:target,totalCm:total};
+  }
   function neckInfo(m){var nw=m.Boyin/3+.6,nDep=Math.min(nw+2.4,10),back=plen(bezPts([0,1.9],[nw*.35,1.7],[nw*.82,.95],[nw,.35],48)),front=plen(bezPts([0,nDep],[nw*.16,nDep*.42],[nw*.55,.5],[nw,.35],48));return{nw:nw,back:back,front:front,half:back+front,total:2*(back+front)};}
   function arcPts(len,sag,n){if(!(sag>.05)||len/sag<=3.2)sag=len/3.2;var target=len/sag,lo=1e-3,hi=Math.PI-1e-3,k,mid,g;for(k=0;k<90;k++){mid=(lo+hi)/2;g=2*mid/(1-Math.cos(mid));if(g>target)lo=mid;else hi=mid;}var th=(lo+hi)/2,Rr=len/(2*th),out=[],i,ph;for(i=0;i<=n;i++){ph=-th+2*th*i/n;out.push([Rr*Math.sin(ph),Rr*(1-Math.cos(ph))]);}return out;}
   function poly(pts,close){var d='';for(var i=0;i<pts.length;i++)d+=(i?' L':'M')+R(pts[i][0])+','+R(pts[i][1]);return d+(close?' Z':'');}
@@ -126,6 +139,7 @@
       var outline=neck.slice(0);
       outline.push([shoulder,slope+(front?.4:0)]);
       for(var ai=1;ai<arm.length;ai++) outline.push(arm[ai]);
+      var armNotch=addNotch(g,arm,.65,front?1:2);
       var side=bezPts([chest,armDepth],[chest+1.2,armDepth+(waistY-armDepth)*.38],[sideX+1,waistY-4],[sideX,hipY],48);
       for(var si=1;si<side.length;si++) outline.push(side[si]);
       outline.push([sideX,hem],[0,hem]);
@@ -135,7 +149,7 @@
       g.txt(neckW+1,dep-1,front?'old bo‘yin o‘mizi':'orqa bo‘yin o‘mizi','lbl');
       g.txt(chest-8,armDepth-1,front?'old qo‘l o‘mizi':'orqa qo‘l o‘mizi','lbl');
       g.txt(sideX+1,hipY+2,'yon chok','lbl');
-      return {sheet:g,arm:arm,neck:neck,armLen:plen(arm),neckLen:plen(neck),sideLen:plen(side)+Math.max(0,hem-hipY),sideCurveLen:plen(side),hem:hem};
+      return {sheet:g,arm:arm,neck:neck,armNotch:armNotch,armLen:plen(arm),neckLen:plen(neck),sideLen:plen(side)+Math.max(0,hem-hipY),sideCurveLen:plen(side),hem:hem};
     }
     var b=body(false),f=body(true);
     s.merge(b.sheet,0,0);s.merge(f.sheet,sideHip+12,0);
@@ -144,13 +158,15 @@
     var sleeve=new Sheet(),w=Math.max(2*halfW,m.Sg*.42),cx=w/2;
     var capL=bezPts([0,capH],[w*.12,capH*.18],[w*.28,0],[cx,0],64);
     var capR=bezPts([cx,0],[w*.72,0],[w*.88,capH*.18],[w,capH],64);
-    var capCurve=capL.concat(capR.slice(1)),rawCap=plen(capCurve),loScale=0,hiScale=1,scale=1,scaledLength=function(k){return plen(capCurve.map(function(p){return[p[0],p[1]*k];}));};
+    var capCurve=capL.concat(capR.slice(1)),capFront=capL,capBack=capR,rawCap=plen(capCurve),loScale=0,hiScale=1,scale=1,scaledLength=function(k){return plen(capCurve.map(function(p){return[p[0],p[1]*k];}));};
     while(scaledLength(hiScale)<capTarget&&hiScale<1024)hiScale*=2;
     if(scaledLength(hiScale)<capTarget)throw new Error('Yeng boshi uzunligini o‘mizga moslab bo‘lmadi');
     for(var si=0;si<52;si++){scale=(loScale+hiScale)/2;if(scaledLength(scale)<capTarget)loScale=scale;else hiScale=scale;}
     scale=(loScale+hiScale)/2;
     capCurve=capCurve.map(function(p){return[p[0],p[1]*scale];});
     capH*=scale;
+    capFront=capFront.map(function(p){return[p[0],p[1]*scale];});capBack=capBack.map(function(p){return[p[0],p[1]*scale];});
+    var sleeveFrontNotch=addNotch(sleeve,capFront,.35,1),sleeveBackNotch=addNotch(sleeve,capBack,.65,2);
     var sleevePts=capCurve.concat([[w,sleeveLen],[cx+halfW,sleeveLen],[cx-halfW,sleeveLen],[0,sleeveLen]]);
     sleeve.path(poly(sleevePts,true),'edge');
     sleeve.line(cx,capH+2,cx,sleeveLen-9,'grain');
@@ -166,7 +182,7 @@
     s.merge(pl,sx+w*2+16,0);
     var bottom=Math.max(cy+collar.h,ph+8,hem);
     calib(s,2,bottom+10);s.txt(2,bottom+26,'ERKIN TUNIKA · old/orqa · 2 yeng · yoqa/stoyka · 2 manjet · planka','ttl');
-    return{sheet:s,w:s.x2-s.x1,h:bottom,diagnostics:{frontArmholeCm:f.armLen,backArmholeCm:b.armLen,armholeTotalCm:armholeTotal,sleeveCapCm:plen(capCurve),sleeveEaseCm:plen(capCurve)-armholeTotal,necklineHalfCm:b.neckLen+f.neckLen,standSeamCm:collar.diagnostics.standSeamCm,necklineEaseCm:collar.diagnostics.necklineEaseCm,frontSideSeamCm:f.sideLen,backSideSeamCm:b.sideLen,sideSeamDifferenceCm:Math.abs(f.sideLen-b.sideLen),sideSeamToleranceCm:0.5,sideSeamStatus:Math.abs(f.sideLen-b.sideLen)<=0.5?'mos':'tekshirish'}};
+    return{sheet:s,w:s.x2-s.x1,h:bottom,diagnostics:{frontArmholeCm:f.armLen,backArmholeCm:b.armLen,armholeTotalCm:armholeTotal,sleeveCapCm:plen(capCurve),sleeveEaseCm:plen(capCurve)-armholeTotal,necklineHalfCm:b.neckLen+f.neckLen,standSeamCm:collar.diagnostics.standSeamCm,necklineEaseCm:collar.diagnostics.necklineEaseCm,frontSideSeamCm:f.sideLen,backSideSeamCm:b.sideLen,sideSeamDifferenceCm:Math.abs(f.sideLen-b.sideLen),sideSeamToleranceCm:0.5,sideSeamStatus:Math.abs(f.sideLen-b.sideLen)<=0.5?'mos':'tekshirish',frontArmNotchCm:f.armNotch.distanceCm,backArmNotchCm:b.armNotch.distanceCm,sleeveFrontNotchCm:sleeveFrontNotch.distanceCm,sleeveBackNotchCm:sleeveBackNotch.distanceCm}};
   }
   function koylak(m){
     var s=new Sheet(),body=libos(m),sleeve=yeng(m),collar=yoqa(m);
@@ -208,7 +224,7 @@
   };
   function buildSVG(key,m){
     var res=(DRAW[key]||libos)(m),s=res.sheet,pad=8,x1=s.x1-pad,y1=s.y1-pad,w=Math.max(s.x2-s.x1+pad*2,20),h=Math.max(s.y2-s.y1+pad*2,20);
-    var css='.edge{fill:#fdfefd;stroke:#12211f;stroke-width:.42;stroke-linejoin:round}.dart{fill:none;stroke:#b45309;stroke-width:.34}.fold{stroke:#b45309;stroke-width:.2;stroke-dasharray:1.2 .8}.seam{fill:none;stroke:#0f766e;stroke-width:.3;stroke-dasharray:1.4 1}.grain{stroke:#0e7490;stroke-width:.28}.grainfill{fill:#0e7490}.lbl{font-family:sans-serif;font-size:1.5px;fill:#5d716d}.panel{font-family:sans-serif;font-size:2px;font-weight:700;fill:#12211f;letter-spacing:.3px}.ttl{font-family:sans-serif;font-size:1.9px;font-weight:700;fill:#0f766e}';
+    var css='.notch{fill:none;stroke:#b91c1c;stroke-width:.55;stroke-linecap:round}.edge{fill:#fdfefd;stroke:#12211f;stroke-width:.42;stroke-linejoin:round}.dart{fill:none;stroke:#b45309;stroke-width:.34}.fold{stroke:#b45309;stroke-width:.2;stroke-dasharray:1.2 .8}.seam{fill:none;stroke:#0f766e;stroke-width:.3;stroke-dasharray:1.4 1}.grain{stroke:#0e7490;stroke-width:.28}.grainfill{fill:#0e7490}.lbl{font-family:sans-serif;font-size:1.5px;fill:#5d716d}.panel{font-family:sans-serif;font-size:2px;font-weight:700;fill:#12211f;letter-spacing:.3px}.ttl{font-family:sans-serif;font-size:1.9px;font-weight:700;fill:#0f766e}';
     var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+R(w)+'cm" height="'+R(h)+'cm" viewBox="'+R(x1)+' '+R(y1)+' '+R(w)+' '+R(h)+'"><style>'+css+'</style><rect x="'+R(x1)+'" y="'+R(y1)+'" width="'+R(w)+'" height="'+R(h)+'" fill="#fff"/>'+s.p.join('')+s.t.join('')+'</svg>';
     return{svg:svg,note:NOTES[key]||'',name:NAMES[key]||key,w:w,h:h,diagnostics:res.diagnostics||null};
   }
