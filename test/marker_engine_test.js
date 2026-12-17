@@ -166,3 +166,8 @@ const boundaryCrossings=M.polygonBoundaryIntersections([
  [{x:5,y:-5},{x:15,y:-5},{x:15,y:5},{x:5,y:5}]
 ]);
 assert(boundaryCrossings.some(p=>Math.abs(p.x-5)<1e-8&&Math.abs(p.y)<1e-8),'decomposed NFP union candidate generation must include intersecting region boundaries');
+
+
+// Cut-on-fold parts must never be silently nested as full standalone pieces.
+const foldedPart=Object.assign({},parts[0],{id:'folded-front',name:'Buklama old bo‘lak',cutOnFold:true});
+assert.throws(()=>M.pack([foldedPart],{fabricWidth:80,gap:1,margin:1}),/buklab kesiladigan detal.*foldLine geometriyasi/,'cut-on-fold part must be rejected until fold-line geometry is supported');
