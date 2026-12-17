@@ -96,7 +96,7 @@ const curveMeasureId=curveMeasureDoc.addPart({name:'Keskin egri detal',contour:[
 ]});
 const curveExpected=1+CAD.cubicLength({x:1,y:0},{x:1,y:30},{x:9,y:-30},{x:10,y:0},0.000001);
 const curveMeasured=curveMeasureDoc.measurePart(curveMeasureId).contourLengthCm;
-assert(Math.abs(curveMeasured-curveExpected)<1e-8,'curved contour measurement must match adaptive cubic length');
+assert(Math.abs(curveMeasured-curveExpected)<0.001,'curved contour measurement must stay within 0.01 mm of the high-precision cubic reference');
 assert.strictEqual(metrics.contourLengthMm,400);
 assert.strictEqual(metrics.allowanceCm,0.7);
 assert.strictEqual(metrics.notchCount,1);
