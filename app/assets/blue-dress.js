@@ -109,32 +109,32 @@ function productionSvg(layout,allowanceCm){
   if(!parsed.closed||parsed.points.length<3)throw new Error(piece.name+': kontur yopiq emas');
   var seam=parsed.points.map(function(p){return{x:p[0],y:p[1]};});
   var cut=root.TCMarker.offsetPolygon(seam,allowanceCm);
-  function d(points){return'M'+points.map(function(p){return r(p.x)+','+r(p.y);}).join(' L')+' Z';}
+  function d(points,ox,oy,close){return'M'+points.map(function(p){return r(p.x+ox)+','+r(p.y+oy);}).join(' L')+(close===false?'':' Z');}
   var copies=piece.repeat||1;
   for(var copy=0;copy<copies;copy++){
    var dx=piece.x+(copy?piece.shape.width+3:0),dy=piece.y;
    var foldPiece=piece.name==='OLD LIF'||piece.name==='OLD BASKA';
-   body+='<g transform="translate('+r(dx)+' '+r(dy)+')" data-piece="'+piece.name+'" data-cut-on-fold="'+(foldPiece?'true':'false')+'">';
-   body+='<path class="edge seam" data-role="seam-line" d="'+d(seam)+'" fill="none" stroke="#2563eb" stroke-width=".035"/>';
-   body+='<path class="cut" data-role="cut-line" d="'+d(cut)+'" fill="none" stroke="#111827" stroke-width=".05"/>';
+   body+='<g data-piece="'+piece.name+'" data-cut-on-fold="'+(foldPiece?'true':'false')+'">';
+   body+='<path class="edge seam" data-role="seam-line" d="'+d(seam,dx,dy)+'" fill="none" stroke="#2563eb" stroke-width=".035"/>';
+   body+='<path class="cut" data-role="cut-line" d="'+d(cut,dx,dy)+'" fill="none" stroke="#111827" stroke-width=".05"/>';
    // One or two clearly marked reference notches on the sleeve cap; bodice side/armhole notch reference.
    var notchIndexes=piece.name.indexOf('YENG')===0?[Math.floor(seam.length*.22),Math.floor(seam.length*.42)]:piece.name.indexOf('LIF')>=0?[Math.floor(seam.length*.23)]:[];
    notchIndexes.forEach(function(idx,k){
     idx=Math.max(0,Math.min(seam.length-1,idx));
     var prev=seam[(idx+seam.length-1)%seam.length],next=seam[(idx+1)%seam.length],at=seam[idx],dxv=next.x-prev.x,dyv=next.y-prev.y,len=Math.hypot(dxv,dyv)||1;
     var nx=-dyv/len,ny=dxv/len;
-    body+='<path class="notch" data-role="notch" d="M'+r(at.x-nx*.35)+','+r(at.y-ny*.35)+' L'+r(at.x+nx*.35)+','+r(at.y+ny*.35)+'" fill="none" stroke="#dc2626" stroke-width=".07"/>';
+    body+='<path class="notch" data-role="notch" d="M'+r(at.x+dx-nx*.35)+','+r(at.y+dy-ny*.35)+' L'+r(at.x+dx+nx*.35)+','+r(at.y+dy+ny*.35)+'" fill="none" stroke="#dc2626" stroke-width=".07"/>';
     notchCount++;
    });
-   body+='<line class="grain" data-role="grainline" x1="1.8" y1="2" x2="1.8" y2="'+r(Math.max(3,piece.shape.height-2))+'" stroke="#0f766e" stroke-width=".05" stroke-dasharray=".5 .25"/>';
+   body+='<line class="grain" data-role="grainline" x1="'+r(dx+1.8)+'" y1="'+r(dy+2)+'" x2="'+r(dx+1.8)+'" y2="'+r(dy+Math.max(3,piece.shape.height-2))+'" stroke="#0f766e" stroke-width=".05" stroke-dasharray=".5 .25"/>';
    grainCount++;
-   body+='<text x="'+r(piece.shape.width/2)+'" y="'+r(piece.shape.height+1.8)+'" font-size="1.4" text-anchor="middle">'+piece.name+'</text></g>';
+   body+='<text x="'+r(dx+piece.shape.width/2)+'" y="'+r(dy+piece.shape.height+1.8)+'" font-size="1.4" text-anchor="middle">'+piece.name+'</text></g>';
    cutCount++;
   }
   cutList.push({name:piece.name,quantity:copies,cutOnFold:piece.name==='OLD LIF'||piece.name==='OLD BASKA',allowanceCm:allowanceCm});
  });
  var width=layout.width+2*allowanceCm+8,height=layout.height+2*allowanceCm+8;
- return{svg:'<svg xmlns="http://www.w3.org/2000/svg" width="'+r(width)+'cm" height="'+r(height)+'cm" viewBox="-4 -4 '+r(width)+' '+r(height)+'"><style>text{font-family:sans-serif;fill:#334155}</style><text x="0" y="-1.5" font-size="1.5">BLUE DRESS · 48 · CHOK HAQI '+r(allowanceCm)+' sm · ISHLAB CHIQARISH NAZORATI</text>'+body+'</svg>',cutCount:cutCount,notchCount:notchCount,grainCount:grainCount,cutList:cutList,allowanceCm:allowanceCm};
+ return{svg:'<svg xmlns="http://www.w3.org/2000/svg" data-allowance-cm="'+r(allowanceCm)+'" width="'+r(width)+'cm" height="'+r(height)+'cm" viewBox="-4 -4 '+r(width)+' '+r(height)+'"><style>text{font-family:sans-serif;fill:#334155}</style><text x="0" y="-1.5" font-size="1.5">BLUE DRESS · 48 · CHOK HAQI '+r(allowanceCm)+' sm · ISHLAB CHIQARISH NAZORATI</text>'+body+'</svg>',cutCount:cutCount,notchCount:notchCount,grainCount:grainCount,cutList:cutList,allowanceCm:allowanceCm};
 }
 function build(options){
  options=options||{};
