@@ -26,7 +26,7 @@ function fromSvg(svgText,options){
   var edge=tags.filter(function(tag){var classes=attr(tag,'class')||'';return classes.split(/\s+/).indexOf('edge')>=0;})[0];
   if(!edge)throw new Error(name+': tikuv konturi topilmadi');
   var parsed=root.TikuvCADDxf.parsePath(attr(edge,'d'),64);
-  if(!parsed.closed||parsed.points.length<3)throw new Error(name+': yopiq kontur noto‘g‘ri');
+  if(!parsed.closed||parsed.points.length<3)throw new Error(name+': kontur yopiq bo‘lishi va kamida 3 nuqtaga ega bo‘lishi kerak');
   var pts=parsed.points.map(function(p){return{x:p[0],y:p[1]};});
   if(Math.hypot(pts[0].x-pts[pts.length-1].x,pts[0].y-pts[pts.length-1].y)<1e-8)pts.pop();
   if(root.TCCAD.polygonSelfIntersections(pts).length)throw new Error(name+': kontur o‘zini kesib o‘tadi');
