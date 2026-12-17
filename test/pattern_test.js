@@ -65,6 +65,10 @@ for(const type of types){
  if(neckErr>0.03)bad(type+' neckline/stand seam mismatch: '+d.necklineEaseCm.toFixed(3)+' cm');
  else console.log('OK  | '+type+' stand seam derived from actual tunic neckline');
  if(Math.abs(d.sleeveCapCm-(d.armholeTotalCm+1.2))>0.03)bad(type+' sleeve cap path length not matched');
+ const sideDiff=Math.abs(d.frontSideSeamCm-d.backSideSeamCm);
+ if(!Number.isFinite(d.frontSideSeamCm)||!Number.isFinite(d.backSideSeamCm)||Math.abs(d.sideSeamDifferenceCm-sideDiff)>0.001)bad(type+' side seam audit metrics invalid');
+ else console.log('OK  | '+type+' front/back side seams measured; difference '+(sideDiff*10).toFixed(1)+' mm');
+
 }
 
 const tunLong=TC.buildSVG('tunika',Object.assign({},TC.DEFAULTS.ayol,{Uzunlik:120}));
