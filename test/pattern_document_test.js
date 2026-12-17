@@ -1,5 +1,5 @@
 const assert=require('assert'),fs=require('fs'),path=require('path');
-function load(file,key){const src=fs.readFileSync(path.join(__dirname,'..','app','assets',file),'utf8');const box={};new Function('window',src)(box);return box[key];}
+function load(file,key){const base=path.join(__dirname,'..','app','assets');const src=fs.readFileSync(path.join(base,file),'utf8');const box={};if(file==='cad-document.js'){const engine=fs.readFileSync(path.join(base,'cad-engine.js'),'utf8');new Function('window',engine+'\n'+src)(box);}else new Function('window',src)(box);return box[key];}
 const Doc=load('cad-document.js','TCPatternDocument'),G=load('grading-engine.js','TCGrading');
 const d=Doc.create({name:'Sinov libos',baseSize:48});
 const id=d.addPart({name:'Old bo‘lak',contour:[{type:'line',a:{x:0,y:0},b:{x:10,y:0}},{type:'cubic',a:{x:10,y:0},c1:{x:12,y:2},c2:{x:12,y:8},b:{x:10,y:10}}],grainline:{a:{x:2,y:1},b:{x:2,y:9}},notches:[{at:{x:10,y:5}}]});
@@ -33,6 +33,17 @@ const squareId=productionDoc.addPart({name:'Sinov kvadrati',allowance:0.7,grainl
  {type:'line',a:{x:0,y:10},b:{x:0,y:0}}
 ]});
 assert.strictEqual(productionDoc.validateProduction().valid,true,'yopiq va tanda ipi bor detal tekshiruvdan o‘tishi kerak');
+const seam=productionDoc.buildAllowanceContour(squareId);
+assert.strictEqual(seam.closed,true);
+assert.strictEqual(seam.allowanceCm,0.7);
+const seamBounds=load('cad-engine.js','TCCAD').bounds(seam.points);
+assert(Math.abs(seamBounds.minX+0.7)<1e-8);
+assert(Math.abs(seamBounds.maxX-10.7)<1e-8);
+assert(Math.abs(seamBounds.minY+0.7)<1e-8);
+assert(Math.abs(seamBounds.maxY-10.7)<1e-8);
+assert(Math.abs(seam.lengthCm-42.8)<1e-8);
+assert.throws(()=>productionDoc.buildAllowanceContour(squareId,-0.5),/manfiy/);
+assert.throws(()=>d.buildAllowanceContour(id),/kontur segmentlari tutashmagan|kontur yopiq/);
 const metrics=productionDoc.measurePart(squareId);
 assert.strictEqual(metrics.contourLengthCm,40);
 assert.strictEqual(metrics.contourLengthMm,400);
