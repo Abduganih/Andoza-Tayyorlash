@@ -38,7 +38,9 @@ const foldId=foldDoc.addPart({name:'Yarim old bo‘lak',cutOnFold:true,grainline
  {id:'bottom-edge',type:'line',a:{x:8,y:0},b:{x:0,y:0}}
 ]});
 assert.strictEqual(foldDoc.validate().valid,false,'cut-on-fold without a declared fold edge must fail document validation');
-assert.throws(()=>foldDoc.validateProduction(),/buklama chizig‘i konturdagi to‘g‘ri segmentga ulanmagan/);
+const invalidFoldProduction=foldDoc.validateProduction();
+assert.strictEqual(invalidFoldProduction.valid,false,'cut-on-fold without a declared fold edge must fail production validation');
+assert(invalidFoldProduction.errors.some(e=>/buklama chizig‘i konturdagi to‘g‘ri segmentga ulanmagan/.test(e)),'production validation must explain the missing fold edge');
 foldDoc.setFoldLine(foldId,'fold-edge');
 assert.strictEqual(foldDoc.validate().valid,true,'fold edge must reference a real straight contour segment');
 assert.strictEqual(foldDoc.part(foldId).foldLine.segmentId,'fold-edge');
