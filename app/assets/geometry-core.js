@@ -29,7 +29,12 @@ function extendSegmentToLine(a,b,c,d){var h=lineIntersection(a,b,c,d);if(!h)retu
 function snap(p,targets,tolerance){var best=null,bd=tolerance;for(var i=0;i<targets.length;i++){var d=distance(p,targets[i]);if(d<=bd){best=targets[i];bd=d;}}return best?{point:clone(best),distance:bd}:null;}
 function applyGrading(points,rules,sizeDelta){var out={};Object.keys(points).forEach(function(id){var p=points[id],r=rules[id]||{};out[id]=point(p.x+(r.dx||0)*sizeDelta,p.y+(r.dy||0)*sizeDelta);});return out;}
 function gradeSeries(basePoints,gradeRules,sizes){if(!basePoints||!gradeRules||!Array.isArray(sizes)||!sizes.length)throw new TypeError('Gradatsiya uchun nuqtalar, qoidalar va razmerlar kerak');var out={};sizes.forEach(function(size){var factor=Number(size);if(!finite(factor))throw new TypeError('Razmer indeksi son bo‘lishi kerak');out[String(size)]=applyGrading(basePoints,gradeRules,factor);});return out;}
-function compareSeams(a,b,tolerance){var la=typeof a==='number'?a:polylineLength(a),lb=typeof b==='number'?b:polylineLength(b);return{lengthA:la,lengthB:lb,difference:Math.abs(la-lb),tolerance:tolerance||0,ok:Math.abs(la-lb)<=(tolerance||0)};}
+function compareSeams(a,b,tolerance){
+ if(!finite(tolerance)||tolerance<0)throw new TypeError('Choklar ruxsat farqi manfiy bo‘lmagan son bo‘lishi kerak');
+ function getLength(v){if(finite(v)){if(v<0)throw new RangeError('Chok uzunligi manfiy bo‘lishi mumkin emas');return v;}if(!Array.isArray(v)||v.length<2)throw new TypeError('Chok kamida 2 nuqtali chiziq bo‘lishi kerak');v.forEach(function(p){if(!p||!finite(p.x)||!finite(p.y))throw new TypeError('Chok nuqtasi koordinatasi noto‘g‘ri');});return polylineLength(v);}
+ var la=getLength(a),lb=getLength(b),delta=Math.abs(la-lb);
+ return{lengthA:la,lengthB:lb,difference:delta,tolerance:tolerance,ok:delta<=tolerance};
+}
 function validatePolygon(points){
  if(!Array.isArray(points)||points.length<3)throw new TypeError('Yopiq kontur uchun kamida 3 nuqta kerak');
  if(Math.abs(polygonArea(points))<EPS)throw new RangeError('Kontur yuzi nol — nuqtalarni tekshiring');
