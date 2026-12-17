@@ -2,6 +2,8 @@ const assert=require('assert'),fs=require('fs'),path=require('path');
 const box={};
 function load(file){new Function('window',fs.readFileSync(path.join(__dirname,'..','app','assets',file),'utf8'))(box);}
 load('cad-engine.js');
+load('marker-engine.js');
+load('dxf-export.js');
 load('patterns.js');
 load('blue-dress.js');
 const model=box.TCBlueDress.build();
@@ -42,6 +44,23 @@ assert(Number.isFinite(fit.sleeveCapCm)&&fit.sleeveCapCm>0);
 assert(Math.abs(fit.sleeveEaseCm-1)<=0.15,'sleeve cap must match front+back armhole with 1 cm ease');
 assert.strictEqual(fit.withinTolerance,true);
 assert.strictEqual(model.diagnostics.fitCheckPassed,true);
+const side=model.diagnostics.sideSeamCheck;
+assert.strictEqual(side.withinTolerance,true,'front and back side seams must match');
+assert(side.differenceMm<=0.5,'side seam difference must be at most 0.5 mm');
+assert.strictEqual(model.diagnostics.sideSeamCheckPassed,true);
+assert.strictEqual(model.diagnostics.geometryBySize.length,7);
+assert.notDeepStrictEqual(model.diagnostics.geometryBySize[0].landmarks,model.diagnostics.geometryBySize[6].landmarks,'graded construction landmarks must change by size');
+assert(model.productionSvg&&model.productionSvg.startsWith('<svg'),'production SVG must be generated');
+assert(model.productionSvg.includes('data-role="cut-line"'),'cut allowance outline must be present');
+assert(model.productionSvg.includes('data-role="seam-line"'),'stitch/seam line must be present');
+assert(model.productionSvg.includes('data-role="notch"'),'notches must be present');
+assert(model.productionSvg.includes('data-role="grainline"'),'grainline must be present');
+assert.strictEqual(model.diagnostics.production.allowanceCm,1);
+assert(model.diagnostics.production.notchCount>0&&model.diagnostics.production.grainCount>0);
+const prodDxf=box.TikuvCADDxf.svgToDxf(model.productionSvg,48);
+['CUT','SEAM','NOTCH','GRAIN'].forEach(layer=>assert(prodDxf.includes('8\\n'+layer+'\\n'),'DXF must contain '+layer+' layer'));
+assert(!/NaN|Infinity/.test(prodDxf),'production DXF must contain finite coordinates');
+
 
 assert(model.note.includes('old/orqa yoqa'),'construction note must describe the front/back neckline');
 
