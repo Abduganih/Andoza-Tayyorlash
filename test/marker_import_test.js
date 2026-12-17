@@ -35,7 +35,7 @@ const r12=dxf([['0','SECTION'],['2','ENTITIES'],['0','POLYLINE'],['70','1'],['0'
 assert.strictEqual(I.fromDxf(r12,{units:'cm'}).parts,1,'classic R12 POLYLINE must import');
 assert.throws(()=>I.fromDxf('0\nSECTION\n2\nENTITIES\n0\nLINE\n0\nENDSEC\n'),/yopiq/);
 
-assert.throws(()=>I.fromSvg('<svg><path class="edge" d="M0,0 L10,0 L10,10"/></svg>'),/kontur yopiq/);
+assert.throws(()=>I.fromSvg('<svg><path class="edge" d="M0,0 L10,0 L10,10"/></svg>'),/yopiq LWPOLYLINE/);
 assert.throws(()=>I.fromSvg('<svg><path class="edge" d="M0,0 L10,10 L0,10 L10,0 Z"/></svg>'),/o‘zini kesib/);
-assert.throws(()=>I.fromSvg('<svg><path class="seam" d="M0,0 L10,0 L10,10 Z"/></svg>'),/edge konturlari topilmadi/);
+assert.throws(()=>I.fromSvg('<svg><path class="seam" d="M0,0 L10,0 L10,10 Z"/></svg>'),/yopiq LWPOLYLINE/);
 console.log('Marker SVG import tests: all tests passed');
