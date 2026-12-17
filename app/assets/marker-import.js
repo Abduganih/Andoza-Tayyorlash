@@ -77,7 +77,8 @@ function fromDxf(dxfText,options){
   }else if(rec.type!=='VERTEX'&&rec.type!=='SEQEND')normalized.push(rec);
  }
  records=normalized;
- var units=options.units||'auto';if(units==='auto'){var ins=dxfText.match(/9\\s*\\$INSUNITS\\s*70\\s*(\\d+)/);units=ins&&ins[1]==='4'?'mm':ins&&ins[1]==='1'?'inch': 'cm';}\n var scale=units==='mm'?0.1:units==='inch'?2.54:1;
+ var units=options.units||'auto';if(units==='auto'){var ins=dxfText.match(/9\s*\$INSUNITS\s*70\s*(\d+)/);units=ins&&ins[1]==='4'?'mm':ins&&ins[1]==='1'?'inch': 'cm';}
+ var scale=units==='mm'?0.1:units==='inch'?2.54:1;
  var doc=root.TCPatternDocument.create({name:options.name||'DXF andoza importi',category:'DXF import',baseSize:options.baseSize||null});
  var count=0,open=0,warnings=[];
  records.forEach(function(rec){
