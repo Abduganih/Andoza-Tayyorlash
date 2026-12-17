@@ -26,7 +26,7 @@ function parsePath(d,steps){
  }
  return{points:out,closed:closed};
 }
-function layer(cls,role){if(role==='stitch-line'||cls==='seam')return'SEAM';if(cls==='dart')return'DART';if(cls==='fold')return'FOLD';if(cls==='grain'||cls==='grainfill')return'GRAIN';return'CUT';}
+function layer(cls,role){if(role==='stitch-line'||cls==='seam')return'SEAM';if(cls==='notch')return'NOTCH';if(cls==='dart')return'DART';if(cls==='fold')return'FOLD';if(cls==='grain'||cls==='grainfill')return'GRAIN';return'CUT';}
 function poly(points,closed,lay,tx,ty){
  if(points.length<2)return'';var s='0\nPOLYLINE\n8\n'+lay+'\n66\n1\n70\n'+(closed?1:0)+'\n';
  points.forEach(function(p){s+='0\nVERTEX\n8\n'+lay+'\n10\n'+n((p[0]+tx)*10)+'\n20\n'+n(-(p[1]+ty)*10)+'\n30\n0.0\n';});
@@ -43,7 +43,7 @@ function svgToDxf(svgText,steps){
   if(/^<path\b/.test(tag)){var d=(tag.match(/\bd="([^"]*)"/)||[])[1];if(!d)return;var p=parsePath(d,steps);out.push(poly(p.points,p.closed,layer(cl,role),pos.x,pos.y));}
   else{var a={};['x1','y1','x2','y2'].forEach(function(k){var m=tag.match(new RegExp('\\b'+k+'="([^"]*)"'));a[k]=m?Number(m[1]):0;});out.push(line(a.x1,a.y1,a.x2,a.y2,layer(cl),pos.x,pos.y));}
  });
- var layers=['CUT','SEAM','DART','FOLD','GRAIN'];
+ var layers=['CUT','SEAM','NOTCH','DART','FOLD','GRAIN'];
  var head='0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n'+layers.length+'\n';
  layers.forEach(function(l){head+='0\nLAYER\n2\n'+l+'\n70\n0\n62\n7\n6\nCONTINUOUS\n';});
  head+='0\nENDTAB\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n';
