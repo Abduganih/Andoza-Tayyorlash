@@ -181,6 +181,10 @@ badGrainPart.grainline={a:{x:0,y:0},b:{x:0,y:0}};
 assert.throws(()=>M.pack([badGrainPart],{fabricWidth:80,gap:1,margin:1}),/tanda ipi chizig‘i noto‘g‘ri/,'marker must reject zero-length grainline before nesting');
 
 // Cut-on-fold parts must never be silently nested as full standalone pieces.
+assert.throws(()=>M.flatten(parts[0],0),/1 dan 4096 gacha/,'zero curve subdivision steps must be rejected');
+assert.throws(()=>M.flatten(parts[0],-1),/1 dan 4096 gacha/,'negative curve subdivision steps must be rejected');
+assert.throws(()=>M.flatten(parts[0],1.5),/1 dan 4096 gacha/,'fractional curve subdivision steps must be rejected');
+assert.throws(()=>M.flatten(parts[0],4097),/1 dan 4096 gacha/,'excessive curve subdivision steps must be rejected');
 const foldedPart=Object.assign({},parts[0],{id:'folded-front',name:'Buklama old bo‘lak',cutOnFold:true});
 assert.throws(()=>M.pack([foldedPart],{fabricWidth:80,gap:1,margin:1}),/buklab kesiladigan detal.*foldLine geometriyasi/,'cut-on-fold part must be rejected until fold-line geometry is supported');
 
