@@ -17,7 +17,7 @@ function fromSvg(svgText,options){
   if(!root.TikuvCADDxf.svgToDxf||!fromDxf)throw new Error('Oddiy SVG geometriya konvertori yuklanmagan');
   var importSvg=svgText.replace(/<path\b[^>]*>/g,function(tag){if(!/\bclass=/.test(tag))return tag.replace('<path','<path class="outline"');return tag.replace(/\bclass="edge"/,'class="outline"');});
   var converted=root.TikuvCADDxf.svgToDxf(importSvg,48);
-  var generic=fromDxf(converted,{name:options.name||'SVG importi',units:'auto',baseSize:options.baseSize});
+  var generic=fromDxf(converted,{name:options.name||'SVG importi',units:'auto',baseSize:options.baseSize,ignoreConstructionLayers:true});
   generic.source='svg';
   generic.warnings.unshift('SVG transformlari geometriyaga qo‘llandi. Standart SVG dan chok haqi, kertik va tanda ipi taxmin qilinmadi.');
   return generic;
@@ -87,7 +87,7 @@ function fromDxf(dxfText,options){
  var count=0,open=0,warnings=[];
  records.forEach(function(rec){
   if(rec.type!=='LWPOLYLINE'&&rec.type!=='POLYLINE')return;
-  var layer=(rec.items.find(function(p){return p.code==='8';})||{}).value||'';if(/^(SEAM|NOTCH|GRAIN|DART|FOLD)$/i.test(layer))return;
+  var layer=(rec.items.find(function(p){return p.code==='8';})||{}).value||'';if(options.ignoreConstructionLayers&&/^(SEAM|NOTCH|GRAIN|DART|FOLD)$/i.test(layer))return;
   var pts=[],closed=false,bulge=false;
   if(rec.type==='LWPOLYLINE'){
    var x=null;
