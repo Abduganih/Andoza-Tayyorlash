@@ -10,6 +10,14 @@
 - Konstruksiya formulalari real etalon andozalar va tikuv namunalarida tekshirilishi kerak; DXF import, PDF/plotterdagi 1:1 kalibrlash va to‘liq marker sifat nazorati alohida tekshiruv talab qiladi.
 
 
+## Tashqi andoza fayllari importi — 2026-12-18
+- TikuvCAD interfeysiga telefon xotirasidan SVG, DXF, PDF, AI va JSON tanlash maydoni qo‘shildi; Android WebView uchun ACTION_OPEN_DOCUMENT fayl tanlagichi qo‘shildi.
+- SVG: guruhlangan TikuvCAD ishlab chiqarish SVG metadata bilan import qilinadi; oddiy SVG yopiq path konturlari transformlar bilan DXF geometriyaga aylantirilib, marker hujjatiga import qilinadi.
+- DXF: yopiq LWPOLYLINE va klassik R12 POLYLINE/VERTEX konturlari import qilinadi; INSUNITS avtomatik aniqlanadi, mm/cm/inch o‘giriladi, Y o‘qi CAD dan ekran koordinatasiga moslanadi. Ochiq konturlar va bulge yoylar hozircha rad etiladi yoki ogohlantiriladi.
+- PDF: Android tashqi PDF ko‘ruvchisida ochiladi; PDF vektorini ichki tahrirlanadigan andozaga aylantirish hozircha yo‘q.
+- AI: PDF-compatible Illustrator fayllari tashqi PDF ko‘ruvchida ochiladi; PostScript-only AI fayllari Illustrator’dan SVG/PDF qilib qayta saqlanishi kerak.
+- Import qilingan noma’lum SVG/DXF dan chok haqi, kertik, tanda ipi yoki buklama taxmin qilinmaydi; productionReady false qoladi.
+
 ## BLUE DRESS ishlab chiqarish nazorati — 2026-12-18
 - Har bir 42–54 razmer uchun konstruksiya geometriyasi alohida qayta hisoblanadi; asosiy nazorat nuqtalari va yeng/qo‘ltiq/yon chok uzunliklari diagnostikada beriladi.
 - Yeng boshi egri chizig‘i old+orqa qo‘ltiq o‘mizi yig‘indisiga 1 sm erkinlik bilan moslashtiriladi; hisobiy tolerans ±1.5 mm.
