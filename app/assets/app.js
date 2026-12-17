@@ -53,6 +53,9 @@ function printPdf(){
  if(cols*rows>400){toast('Andoza juda katta: chop etish 400 sahifadan oshadi');return;}
  var rootPrint=document.getElementById('printRoot');if(rootPrint)rootPrint.remove();
  rootPrint=document.createElement('div');rootPrint.id='printRoot';
+ var calibration=document.createElement('section');calibration.className='print-page print-calibration';
+ calibration.innerHTML='<h2>TikuvCAD — chop etish kalibrlashi</h2><p>Kesishdan oldin printer masshtabini tekshiring. Quyidagi chiziq 100 mm, kvadrat 100 × 100 mm bo‘lishi kerak.</p><div class="cal-line"></div><div class="cal-square"></div><p>Agar o‘lcham farq qilsa, chop etish sozlamasida “Haqiqiy o‘lcham / 100%” ni tanlang. “Sahifaga moslash”ni o‘chiring.</p>';
+ rootPrint.appendChild(calibration);
  for(var y=0;y<rows;y++)for(var x=0;x<cols;x++){
   var page=document.createElement('section');page.className='print-page';
   var clone=source.cloneNode(true),vx=vb[0]+x*stepX,vy=vb[1]+y*stepY;
@@ -65,7 +68,7 @@ function printPdf(){
  var cleanup=function(){document.body.classList.remove('print-mode');var p=document.getElementById('printRoot');if(p)p.remove();window.removeEventListener('afterprint',cleanup);};
  window.addEventListener('afterprint',cleanup);
  if(isAndroid()&&window.Android.printPage){window.Android.printPage();}else{window.print();}
- toast('1:1 chop etish: '+(rows*cols)+' ta A4 varaq · 5 mm ustma-ust');
+ toast('Kalibrlash sahifasi + '+(rows*cols)+' ta A4 andoza varag‘i. Avval 100 mm ni o‘lchang.');
 }
 function sharePat(){var txt=renderSummary();if(isAndroid()&&window.Android.shareText){window.Android.shareText(txt);return;}if(navigator.share){navigator.share({title:'TikuvCAD andoza',text:txt}).catch(function(){});return;}copy(txt);}
 function copy(t){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Nusxalandi');}catch(e){toast('Nusxalab boʻlmadi');}ta.remove();}
