@@ -38,6 +38,29 @@ PatternDocument.prototype.buildAllowanceContour=function(partId,amountCm){
  for(var i=0;i<offset.length;i++)length+=root.TCCAD.distance(offset[i],offset[(i+1)%offset.length]);
  return{partId:p.id,name:p.name,allowanceCm:amount,points:offset,closed:true,lengthCm:length,lengthMm:length*10,join:'miter-with-bevel-limit'};
 };
+PatternDocument.prototype.buildNotchGeometry=function(partId,notchId,depthCm){
+ var p=this.part(partId),notch=p.notches.find(function(n){return n.id===notchId;});
+ if(!notch)throw new RangeError('Kertik topilmadi: '+notchId);
+ var depth=depthCm===undefined?0.5:finite(depthCm,'Kertik chuqurligi');
+ if(depth<=0)throw new RangeError('Kertik chuqurligi noldan katta bo‘lishi kerak');
+ var candidates=[],cursor=null;
+ p.contour.forEach(function(s){
+  var samples=s.type==='line'?[s.a,s.b]:root.TCCAD.sampleCubic(s.a,s.c1,s.c2,s.b,64);
+  samples.forEach(function(q,i){if(i>0)candidates.push({a:samples[i-1],b:q});});
+ });
+ function project(point,a,b){var dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/l)):0;return{point:{x:a.x+t*dx,y:a.y+t*dy},tangent:{x:dx,y:dy},distance:Math.hypot(point.x-a.x-t*dx,point.y-a.y-t*dy)};}
+ var best=null;
+ candidates.forEach(function(seg){var q=project(notch.at,seg.a,seg.b);if(!best||q.distance<best.distance)best=q;});
+ if(!best||best.distance>Math.max(0.5,depth*2))throw new RangeError('Kertik joyi chok chizig‘iga yaqin emas');
+ var seam=best.point,tlen=Math.hypot(best.tangent.x,best.tangent.y);if(tlen<1e-9)throw new RangeError('Kertik yonidagi chok chizig‘i yaroqsiz');
+ var allowance=this.buildAllowanceContour(partId),outerBest=null;
+ for(var i=0;i<allowance.points.length;i++){var q=project(seam,allowance.points[i],allowance.points[(i+1)%allowance.points.length]);if(!outerBest||q.distance<outerBest.distance)outerBest=q;}
+ if(!outerBest)throw new Error('Kertik uchun kesim konturi topilmadi');
+ var cut=outerBest.point,dx=cut.x-seam.x,dy=cut.y-seam.y,len=Math.hypot(dx,dy);
+ if(len<1e-8)throw new RangeError('Kertik uchun chok haqi nol');
+ var ratio=Math.min(1,depth/len),end={x:cut.x-dx*ratio,y:cut.y-dy*ratio};
+ return{partId:p.id,notchId:notch.id,name:p.name,seamPoint:seam,cutPoint:cut,endPoint:end,depthCm:Math.min(depth,len),depthMm:Math.min(depth,len)*10,angleDeg:Math.atan2(dy,dx)*180/Math.PI,projectionErrorCm:best.distance};
+};
 PatternDocument.prototype.measurePart=function(partId){
  var p=this.part(partId),length=0;
  p.contour.forEach(function(s){
