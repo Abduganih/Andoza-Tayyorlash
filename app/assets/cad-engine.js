@@ -32,6 +32,30 @@
     for(var i=0;i<=steps;i++) out.push(cubic(p0,p1,p2,p3,i/steps));
     return out;
   }
+  function flattenCubic(p0,p1,p2,p3,tolerance,maxDepth) {
+    tolerance=tolerance===undefined?0.01:tolerance;
+    maxDepth=maxDepth===undefined?16:maxDepth;
+    if(!Number.isFinite(tolerance)||tolerance<=0)throw new RangeError('Bezier aniqligi noldan katta bo‘lishi kerak');
+    if(!Number.isInteger(maxDepth)||maxDepth<1||maxDepth>24)throw new RangeError('Bezier bo‘lish chuqurligi 1–24 oralig‘ida bo‘lishi kerak');
+    [p0,p1,p2,p3].forEach(function(p){point(p.x,p.y);});
+    function pointLineDistance(p,a,b){
+      var dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy;
+      if(len<1e-20)return distance(p,a);
+      var t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/len));
+      return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);
+    }
+    var out=[point(p0.x,p0.y)];
+    function split(a,b,c,d,depth){
+      var flatness=Math.max(pointLineDistance(b,a,d),pointLineDistance(c,a,d));
+      if(flatness<=tolerance||depth>=maxDepth){out.push(point(d.x,d.y));return;}
+      var ab=lerp(a,b,.5),bc=lerp(b,c,.5),cd=lerp(c,d,.5);
+      var abc=lerp(ab,bc,.5),bcd=lerp(bc,cd,.5),mid=lerp(abc,bcd,.5);
+      split(a,ab,abc,mid,depth+1);
+      split(mid,bcd,cd,d,depth+1);
+    }
+    split(p0,p1,p2,p3,0);
+    return out;
+  }
   function polylineLength(points) {
     var sum=0;
     for(var i=1;i<points.length;i++) sum+=distance(points[i-1],points[i]);
@@ -155,6 +179,6 @@
   }
   function formatMm(cm){return String(roundMm(cmToMm(cm)).toFixed(1))+' mm';}
   root.TCCAD={version:'0.2.0',units:'cm',point:point,distance:distance,lerp:lerp,normalize:normalize,
-    lineIntersection:lineIntersection,cubic:cubic,sampleCubic:sampleCubic,polylineLength:polylineLength,
+    lineIntersection:lineIntersection,cubic:cubic,sampleCubic:sampleCubic,flattenCubic:flattenCubic,polylineLength:polylineLength,
     bounds:bounds,offsetPolyline:offsetPolyline,offsetPolygon:offsetPolygon,polygonArea:polygonArea,polygonSelfIntersections:polygonSelfIntersections,transform:transform,path:path,cmToMm:cmToMm,mmToCm:mmToCm,roundMm:roundMm,pointMm:pointMm,angleDeg:angleDeg,cubicLength:cubicLength,segmentLength:segmentLength,formatMm:formatMm};
 })(typeof window!=='undefined'?window:globalThis);
