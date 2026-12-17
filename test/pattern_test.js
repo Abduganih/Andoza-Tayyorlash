@@ -4,6 +4,16 @@ const src=fs.readFileSync(path.join(__dirname,'..','app','assets','patterns.js')
 const TC=new Function('window',src+'\nreturn window.TC;')({});
 const rd=v=>Math.round(v*100)/100;let fail=0;const bad=m=>{console.log('FAIL | '+m);fail++;};
 const types=Object.keys(TC.DEFAULTS),pats=Object.keys(TC.NAMES);
+console.log('\\n--- o‘lchovlarni tekshirish ---');
+for(const type of types){const r=TC.validateMeasurements(Object.assign({},TC.DEFAULTS[type]));if(!r.ok)bad(type+' default o‘lchovlari rad etildi: '+r.errors.join(','));else console.log('OK  | '+type+' standart o‘lchovlari qabul qilindi');}
+const invalidZero=TC.validateMeasurements(Object.assign({},TC.DEFAULTS.ayol,{Sg:0}));
+if(invalidZero.ok)bad('zero ko‘krak o‘lchovi qabul qilindi');else console.log('OK  | nol qiymat rad etildi');
+const invalidHuge=TC.validateMeasurements(Object.assign({},TC.DEFAULTS.ayol,{Uzunlik:999}));
+if(invalidHuge.ok)bad('haddan tashqari uzunlik qabul qilindi');else console.log('OK  | 300 sm dan katta qiymat rad etildi');
+const invalidRelation=TC.validateMeasurements(Object.assign({},TC.DEFAULTS.ayol,{Shp:80}));
+if(invalidRelation.ok)bad('nomuvofiq yelka o‘lchovi qabul qilindi');else console.log('OK  | nomuvofiq o‘lchovlar nisbati rad etildi');
+let invalidBuild=false;try{TC.buildSVG('libos',Object.assign({},TC.DEFAULTS.ayol,{Sg:-2}));}catch(e){invalidBuild=true;}
+if(!invalidBuild)bad('noto‘g‘ri o‘lchov bilan andoza chizildi');else console.log('OK  | noto‘g‘ri o‘lchov bilan chizma bloklandi');
 for(const t of types)for(const p of pats){
  const r=TC.buildSVG(p,TC.DEFAULTS[t]),svg=r.svg,hasNaN=/NaN|undefined|Infinity/.test(svg);
  const paths=(svg.match(/<path /g)||[]).length,lines=(svg.match(/<line /g)||[]).length,geo=[];
