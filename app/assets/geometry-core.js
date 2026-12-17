@@ -22,6 +22,14 @@ function projectPoint(p,a,b,clamp){var v=sub(b,a),den=dot(v,v);if(den<EPS)return
 function cubic(p0,p1,p2,p3,t){var u=1-t;return add(add(mul(p0,u*u*u),mul(p1,3*u*u*t)),add(mul(p2,3*u*t*t),mul(p3,t*t*t)));}
 function cubicLength(p0,p1,p2,p3,steps){steps=steps||100;var last=p0,total=0;for(var i=1;i<=steps;i++){var cur=cubic(p0,p1,p2,p3,i/steps);total+=distance(last,cur);last=cur;}return total;}
 function polylineLength(points){var n=0;for(var i=1;i<points.length;i++)n+=distance(points[i-1],points[i]);return n;}
+function cubicSpeed(p0,p1,p2,p3,t){var u=1-t,dx=3*u*u*(p1.x-p0.x)+6*u*t*(p2.x-p1.x)+3*t*t*(p3.x-p2.x),dy=3*u*u*(p1.y-p0.y)+6*u*t*(p2.y-p1.y)+3*t*t*(p3.y-p2.y);return Math.hypot(dx,dy);}
+function cubicLengthAdaptive(p0,p1,p2,p3,tolerance,maxDepth){
+ tolerance=finite(tolerance)&&tolerance>0?tolerance:0.001;maxDepth=Number.isInteger(maxDepth)&&maxDepth>0?maxDepth:18;
+ function simpson(a,b,fa,fm,fb){return(b-a)*(fa+4*fm+fb)/6;}
+ function integrate(a,b,fa,fm,fb,whole,eps,depth){var m=(a+b)/2,l=(a+m)/2,r=(m+b)/2,fl=cubicSpeed(p0,p1,p2,p3,l),fr=cubicSpeed(p0,p1,p2,p3,r),left=simpson(a,m,fa,fl,fm),right=simpson(m,b,fm,fr,fb),delta=left+right-whole;if(depth<=0||Math.abs(delta)<=15*eps)return left+right+delta/15;return integrate(a,m,fa,fl,fm,left,eps/2,depth-1)+integrate(m,b,fm,fr,fb,right,eps/2,depth-1);}
+ var fa=cubicSpeed(p0,p1,p2,p3,0),fm=cubicSpeed(p0,p1,p2,p3,.5),fb=cubicSpeed(p0,p1,p2,p3,1);return integrate(0,1,fa,fm,fb,simpson(0,1,fa,fm,fb),tolerance,maxDepth);
+}
+
 function polygonArea(points){var a=0;for(var i=0;i<points.length;i++){var p=points[i],q=points[(i+1)%points.length];a+=p.x*q.y-q.x*p.y;}return a/2;}
 function offsetPolyline(points,offset,miterLimit){if(!Array.isArray(points)||points.length<2||!finite(offset))throw new TypeError('Offset uchun kamida 2 nuqta va masofa kerak');miterLimit=miterLimit||4;var dirs=[],norms=[],out=[];for(var i=0;i<points.length-1;i++){var d=normalize(sub(points[i+1],points[i]));dirs.push(d);norms.push(point(-d.y,d.x));}out.push(add(points[0],mul(norms[0],offset)));for(var j=1;j<points.length-1;j++){var n1=norms[j-1],n2=norms[j],bis=add(n1,n2),den=dot(bis,n2);if(Math.abs(den)<EPS){out.push(add(points[j],mul(n2,offset)));continue;}var m=mul(bis,offset/den);if(length(m)>Math.abs(offset)*miterLimit)out.push(add(points[j],mul(n1,offset)),add(points[j],mul(n2,offset)));else out.push(add(points[j],m));}out.push(add(points[points.length-1],mul(norms[norms.length-1],offset)));return out;}
 function trimSegment(a,b,c,d){var h=segmentIntersection(a,b,c,d);if(!h)return null;return{a:clone(a),b:h.point,intersection:h.point,t:h.t};}
@@ -29,10 +37,21 @@ function extendSegmentToLine(a,b,c,d){var h=lineIntersection(a,b,c,d);if(!h)retu
 function snap(p,targets,tolerance){var best=null,bd=tolerance;for(var i=0;i<targets.length;i++){var d=distance(p,targets[i]);if(d<=bd){best=targets[i];bd=d;}}return best?{point:clone(best),distance:bd}:null;}
 function applyGrading(points,rules,sizeDelta){var out={};Object.keys(points).forEach(function(id){var p=points[id],r=rules[id]||{};out[id]=point(p.x+(r.dx||0)*sizeDelta,p.y+(r.dy||0)*sizeDelta);});return out;}
 function gradeSeries(basePoints,gradeRules,sizes){if(!basePoints||!gradeRules||!Array.isArray(sizes)||!sizes.length)throw new TypeError('Gradatsiya uchun nuqtalar, qoidalar va razmerlar kerak');var out={};sizes.forEach(function(size){var factor=Number(size);if(!finite(factor))throw new TypeError('Razmer indeksi son bo‘lishi kerak');out[String(size)]=applyGrading(basePoints,gradeRules,factor);});return out;}
+function gradeSizes(basePoints,gradeRules,baseSize,sizes){
+ if(!basePoints||!gradeRules||!finite(baseSize)||!Array.isArray(sizes)||!sizes.length)throw new TypeError('Gradatsiya uchun asosiy razmer, nuqtalar, qoidalar va razmerlar kerak');
+ var seen={},out={};sizes.forEach(function(size){if(!finite(size))throw new TypeError('Razmer son bo‘lishi kerak');var key=String(size);if(seen[key])throw new RangeError('Razmerlar ro‘yxatida takroriy qiymat bor');seen[key]=true;out[key]=applyGrading(basePoints,gradeRules,size-baseSize);});return out;
+}
 function compareSeams(a,b,tolerance){
  if(!finite(tolerance)||tolerance<0)throw new TypeError('Choklar ruxsat farqi manfiy bo‘lmagan son bo‘lishi kerak');
  function getLength(v){if(finite(v)){if(v<0)throw new RangeError('Chok uzunligi manfiy bo‘lishi mumkin emas');return v;}if(!Array.isArray(v)||v.length<2)throw new TypeError('Chok kamida 2 nuqtali chiziq bo‘lishi kerak');v.forEach(function(p){if(!p||!finite(p.x)||!finite(p.y))throw new TypeError('Chok nuqtasi koordinatasi noto‘g‘ri');});return polylineLength(v);}
  var la=getLength(a),lb=getLength(b),delta=Math.abs(la-lb);
+ return{lengthA:la,lengthB:lb,difference:delta,tolerance:tolerance,ok:delta<=tolerance};
+}
+function compareCubicSeams(curveA,curveB,tolerance){
+ if(!Array.isArray(curveA)||!Array.isArray(curveB)||curveA.length!==4||curveB.length!==4)throw new TypeError('Har bir egri chok 4 ta Bezier nuqtasidan iborat bo‘lishi kerak');
+ curveA.concat(curveB).forEach(function(p){if(!p||!finite(p.x)||!finite(p.y))throw new TypeError('Egri chok koordinatasi noto‘g‘ri');});
+ var la=cubicLengthAdaptive(curveA[0],curveA[1],curveA[2],curveA[3]),lb=cubicLengthAdaptive(curveB[0],curveB[1],curveB[2],curveB[3]),delta=Math.abs(la-lb);
+ if(!finite(tolerance)||tolerance<0)throw new TypeError('Choklar ruxsat farqi manfiy bo‘lmagan son bo‘lishi kerak');
  return{lengthA:la,lengthB:lb,difference:delta,tolerance:tolerance,ok:delta<=tolerance};
 }
 function validatePolygon(points){
@@ -67,6 +86,6 @@ function offsetPolygon(points,offset,miterLimit){
 function rotatePoint(p,origin,degrees){if(!finite(degrees))throw new TypeError('Burish burchagi son bo‘lishi kerak');var a=degrees*Math.PI/180,c=Math.cos(a),s=Math.sin(a),x=p.x-origin.x,y=p.y-origin.y;return point(origin.x+x*c-y*s,origin.y+x*s+y*c);}
 function mirrorPoint(p,origin,axis){if(axis==='x')return point(p.x,2*origin.y-p.y);if(axis==='y')return point(2*origin.x-p.x,p.y);throw new TypeError('Akslantirish o‘qi x yoki y bo‘lishi kerak');}
 function bounds(points){if(!points.length)return null;var x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;points.forEach(function(p){x1=Math.min(x1,p.x);y1=Math.min(y1,p.y);x2=Math.max(x2,p.x);y2=Math.max(y2,p.y);});return{x:x1,y:y1,width:x2-x1,height:y2-y1};}
-var api={VERSION:'1.3.0',EPS:EPS,point:point,clone:clone,add:add,sub:sub,mul:mul,dot:dot,cross:cross,length:length,distance:distance,normalize:normalize,lerp:lerp,lineIntersection:lineIntersection,segmentIntersection:segmentIntersection,projectPoint:projectPoint,cubic:cubic,cubicLength:cubicLength,polylineLength:polylineLength,polygonArea:polygonArea,validatePolygon:validatePolygon,offsetPolyline:offsetPolyline,offsetPolygon:offsetPolygon,trimSegment:trimSegment,extendSegmentToLine:extendSegmentToLine,snap:snap,applyGrading:applyGrading,gradeSeries:gradeSeries,compareSeams:compareSeams,rotatePoint:rotatePoint,mirrorPoint:mirrorPoint,bounds:bounds};
+var api={VERSION:'1.4.0',EPS:EPS,point:point,clone:clone,add:add,sub:sub,mul:mul,dot:dot,cross:cross,length:length,distance:distance,normalize:normalize,lerp:lerp,lineIntersection:lineIntersection,segmentIntersection:segmentIntersection,projectPoint:projectPoint,cubic:cubic,cubicLength:cubicLength,cubicLengthAdaptive:cubicLengthAdaptive,polylineLength:polylineLength,polygonArea:polygonArea,validatePolygon:validatePolygon,offsetPolyline:offsetPolyline,offsetPolygon:offsetPolygon,trimSegment:trimSegment,extendSegmentToLine:extendSegmentToLine,snap:snap,applyGrading:applyGrading,gradeSeries:gradeSeries,gradeSizes:gradeSizes,compareSeams:compareSeams,compareCubicSeams:compareCubicSeams,rotatePoint:rotatePoint,mirrorPoint:mirrorPoint,bounds:bounds};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TikuvCADGeometry=api;
 })(typeof window!=='undefined'?window:this);
