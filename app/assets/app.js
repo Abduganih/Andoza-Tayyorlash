@@ -15,7 +15,27 @@ var $=function(id){return document.getElementById(id);};
 function toast(t){var el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(function(){el.classList.remove('on');},2200);}
 function isAndroid(){return typeof window.Android!=='undefined';}
 function openUrl(u){if(isAndroid()&&window.Android.openUrl){window.Android.openUrl(u);return;}var w=window.open(u,'_blank','noopener');if(!w)location.href=u;}
-function renderFields(){var box=$('fields');box.innerHTML='';TC.FIELDS.forEach(function(f){var l=document.createElement('label');l.className='fl';l.innerHTML='<span>'+f[1]+' <i class="unit">('+f[2]+')</i></span><input type="number" step="0.5" min="0" inputmode="decimal" data-k="'+f[0]+'" value="'+state.m[f[0]]+'">';box.appendChild(l);});box.querySelectorAll('input').forEach(function(inp){inp.addEventListener('input',function(){var v=parseFloat(inp.value);if(!isNaN(v)&&v>0)state.m[inp.dataset.k]=v;draw();save();});});}
+function renderFields(){
+ var box=$('fields');if(!box)return;
+ if(!window.TC||!Array.isArray(TC.FIELDS)||!TC.FIELDS.length){box.innerHTML='<p class="field-error">O‘lchovlar ro‘yxati yuklanmadi. Ilovani qayta oching.</p>';return;}
+ if(!state.m||typeof state.m!=='object')state.m=Object.assign({},TC.DEFAULTS[state.type]||TC.DEFAULTS.ayol);
+ box.innerHTML='';
+ TC.FIELDS.forEach(function(f){
+  var value=state.m[f[0]];
+  if(!Number.isFinite(Number(value))||Number(value)<=0)value=(TC.DEFAULTS[state.type]||TC.DEFAULTS.ayol)[f[0]];
+  var l=document.createElement('label');l.className='fl';
+  var title=document.createElement('span');title.textContent=f[1]+' ('+f[2]+')';
+  var input=document.createElement('input');input.type='number';input.step='0.1';input.min='0.1';input.inputMode='decimal';input.dataset.k=f[0];input.value=String(value);
+  l.appendChild(title);l.appendChild(input);box.appendChild(l);
+  input.addEventListener('input',function(){
+   var v=Number(input.value);
+   if(input.value.trim()===''||!Number.isFinite(v)||v<=0){input.setCustomValidity('0 dan katta o‘lchov kiriting');return;}
+   input.setCustomValidity('');state.m[f[0]]=v;draw();save();
+  });
+  input.addEventListener('change',function(){if(input.value.trim()===''||!Number.isFinite(Number(input.value))||Number(input.value)<=0){input.value=String(state.m[f[0]]);input.setCustomValidity('');}});
+ });
+ box.dataset.ready='true';
+}
 function setType(t){state.type=t;state.m=Object.assign({},TC.DEFAULTS[t]);document.querySelectorAll('#typeChips .chip').forEach(function(c){c.classList.toggle('active',c.dataset.type===t);});var hint={ayol:'Ayollar uchun 44–48 oʻlcham andozasi. Qiymatlarni oʻz oʻlchovingizga almashtiring.',erkak:'Erkaklar uchun 48–50 oʻlcham andozasi.',qiz:'7–12 yosh qizlar uchun andoza.',bola:'3–6 yosh bolalar uchun andoza.'};$('typeHint').textContent=hint[t]||'';renderFields();draw();save();}
 function applyZoom(){var svg=svgMarkup(),label=$('zoomLabel');if(svg)svg.style.width=(zoom*100)+'%';if(label)label.textContent=Math.round(zoom*100)+'%';}
 function draw(){if(window.TikuvCADEditor&&window.TikuvCADEditor.setDocumentKey)window.TikuvCADEditor.setDocumentKey(state.type+'-'+state.pat);var r=TC.buildSVG(state.pat,state.m);$('canvas').innerHTML=r.svg;applyZoom();$('patInfo').textContent=r.note;renderSummary();if(window.TikuvCADEditor)window.TikuvCADEditor.attach(svgMarkup());}
@@ -49,7 +69,7 @@ function printPdf(){
 }
 function sharePat(){var txt=renderSummary();if(isAndroid()&&window.Android.shareText){window.Android.shareText(txt);return;}if(navigator.share){navigator.share({title:'TikuvCAD andoza',text:txt}).catch(function(){});return;}copy(txt);}
 function copy(t){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Nusxalandi');}catch(e){toast('Nusxalab boʻlmadi');}ta.remove();}
-function renderAI(){var box=$('aiList');box.innerHTML=AI.map(function(a,i){return '<div class="ai"><div class="av" style="background:'+a.c+'">'+a.i+'</div><div class="txt"><b>'+a.n+'</b><span>'+a.d+'</span></div><button data-i="'+i+'">Ochish</button></div>';}).join('');box.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){openUrl(AI[+b.dataset.i].u);});});}
+function renderAI(){var box=$('aiList');if(!box)return;box.innerHTML=AI.map(function(a,i){return '<div class="ai"><div class="av" style="background:'+a.c+'">'+a.i+'</div><div class="txt"><b>'+a.n+'</b><span>'+a.d+'</span></div><button data-i="'+i+'">Ochish</button></div>';}).join('');box.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){openUrl(AI[+b.dataset.i].u);});});}
 function digits(){return($('phone').value||'').replace(/[^0-9]/g,'');}
 function wa(phone){return phone?'https://wa.me/'+phone:'https://web.whatsapp.com';}
 function tg(phone){return phone?'https://t.me/+'+phone:'https://web.telegram.org';}
@@ -89,6 +109,7 @@ function previewGrading(){
 function saveGradeSvg(){if(!gradeSvg)return;var blob=new Blob([gradeSvg],{type:'image/svg+xml'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='tikuvcad-gradatsiya-42-54.svg';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(url);a.remove();},1200);}
 \nfunction init(){
 if(!load())state.m=Object.assign({},TC.DEFAULTS.ayol);
+renderFields();
 document.querySelectorAll('#typeChips .chip').forEach(function(c){c.addEventListener('click',function(){setType(c.dataset.type);});c.classList.toggle('active',c.dataset.type===state.type);});
 document.querySelectorAll('#patternChips .chip').forEach(function(c){c.classList.toggle('active',c.dataset.pat===state.pat);c.addEventListener('click',function(){state.pat=c.dataset.pat;document.querySelectorAll('#patternChips .chip').forEach(function(x){x.classList.toggle('active',x===c);});draw();save();});});
 document.querySelectorAll('.tab').forEach(function(t){t.addEventListener('click',function(){document.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('active',x===t);});document.querySelectorAll('.view').forEach(function(v){v.classList.remove('active');});var v=$('v-'+t.dataset.view);if(v)v.classList.add('active');window.scrollTo(0,0);});});
@@ -100,7 +121,7 @@ $('btnTg').addEventListener('click',function(){openUrl(tg(digits()));});$('btnWa
 $('btnWaPhone').addEventListener('click',function(){if(!digits()){toast('Avval telefon raqamini kiriting');return;}openUrl(wa(digits()));});
 $('btnTgPhone').addEventListener('click',function(){if(!digits()){toast('Avval telefon raqamini kiriting');return;}openUrl(tg(digits()));});
 $('btnCopy').addEventListener('click',function(){copy(renderSummary());});$('btnHelp').addEventListener('click',function(){$('modal').classList.add('on');});$('btnCloseModal').addEventListener('click',function(){$('modal').classList.remove('on');});$('modal').addEventListener('click',function(e){if(e.target===$('modal'))$('modal').classList.remove('on');});
-renderAI();renderFields();draw();$('typeHint').textContent='Ayollar uchun 44–48 oʻlcham andozasi. Qiymatlarni oʻz oʻlchovingizga almashtiring.';
+renderAI();draw();$('typeHint').textContent='Ayollar uchun 44–48 oʻlcham andozasi. Qiymatlarni oʻz oʻlchovingizga almashtiring.';
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
