@@ -84,3 +84,5 @@ jobs:
 # Validate true-scale SVG export and strict seam measurements.
 
 # Regression coverage: measurement validation, geometry transforms, CAD project import.
+
+# Re-run after correcting the edge-case measurement fixture.
