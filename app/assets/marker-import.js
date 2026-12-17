@@ -10,24 +10,39 @@ function fromSvg(svgText,options){
  if(typeof svgText!=='string'||!svgText.trim())throw new TypeError('SVG chizma matni bo‘sh');
  if(!root.TikuvCADDxf||!root.TikuvCADDxf.parsePath)throw new Error('SVG geometriya parseri yuklanmagan');
  if(!root.TCPatternDocument||!root.TCCAD)throw new Error('Andoza hujjati yoki CAD geometriyasi yuklanmagan');
- var tags=svgText.match(/<path\b[^>]*>/g)||[],edges=tags.filter(function(tag){return (attr(tag,'class')||'').split(/\s+/).indexOf('edge')>=0;});
- if(!edges.length)throw new Error('SVG ichida yopiq edge konturlari topilmadi');
- var doc=root.TCPatternDocument.create({name:options.name||'Joriy chizma marker importi',category:'SVG import',baseSize:options.baseSize||null});
- edges.forEach(function(tag,index){
-  var d=attr(tag,'d');if(!d)throw new Error((index+1)+'-detal: SVG path geometriyasi yo‘q');
-  var parsed=root.TikuvCADDxf.parsePath(d,48);
-  if(!parsed.closed||!Array.isArray(parsed.points)||parsed.points.length<3)throw new Error((index+1)+'-detal: kontur yopiq bo‘lishi va kamida 3 nuqtaga ega bo‘lishi kerak');
+ var allowanceMatch=svgText.match(/\\bdata-allowance-cm="([^"]+)"/),allowance=allowanceMatch?Number(allowanceMatch[1]):0;
+ if(!Number.isFinite(allowance)||allowance<0)throw new Error('SVG chok haqi qiymati noto‘g‘ri');
+ var groups=svgText.match(/<g\\b[^>]*data-piece="[^"]+"[\\s\\S]*?<\\/g>/g)||[];
+ var doc=root.TCPatternDocument.create({name:options.name||'Joriy chizma marker importi',category:'Ishlab chiqarish SVG',baseSize:options.baseSize||48});
+ var count=0,foldCount=0;
+ groups.forEach(function(group,index){
+  var head=group.match(/^<g\\b[^>]*>/)[0],name=attr(head,'data-piece')||('Detal '+(index+1)),fold=attr(head,'data-cut-on-fold')==='true';
+  var tags=group.match(/<path\\b[^>]*>|<line\\b[^>]*>/g)||[];
+  var edge=tags.filter(function(tag){return(tag.match(/\\bclass="([^"]*)"/)||[])[1].split(/\\s+/).indexOf('edge')>=0;})[0];
+  if(!edge)throw new Error(name+': tikuv konturi topilmadi');
+  var parsed=root.TikuvCADDxf.parsePath(attr(edge,'d'),64);
+  if(!parsed.closed||parsed.points.length<3)throw new Error(name+': yopiq kontur noto‘g‘ri');
   var pts=parsed.points.map(function(p){return{x:p[0],y:p[1]};});
   if(Math.hypot(pts[0].x-pts[pts.length-1].x,pts[0].y-pts[pts.length-1].y)<1e-8)pts.pop();
-  if(pts.length<3)throw new Error((index+1)+'-detal: kontur nuqtalari yetarli emas');
-  if(root.TCCAD.polygonSelfIntersections(pts).length)throw new Error((index+1)+'-detal: kontur o‘zini kesib o‘tadi');
-  var area=0;for(var i=0;i<pts.length;i++){var a=pts[i],b=pts[(i+1)%pts.length];area+=a.x*b.y-b.x*a.y;}
-  if(Math.abs(area)<1e-8)throw new Error((index+1)+'-detal: kontur yuzasi nol');
+  if(root.TCCAD.polygonSelfIntersections(pts).length)throw new Error(name+': kontur o‘zini kesib o‘tadi');
   var contour=[];for(var j=0;j<pts.length;j++)contour.push({type:'line',a:pts[j],b:pts[(j+1)%pts.length]});
-  doc.addPart({id:'svg-part-'+(index+1),name:'Detal '+(index+1),quantity:1,allowance:0,contour:contour,notches:[],grainline:null});
+  var notches=[];
+  tags.filter(function(tag){return /data-role="notch"/.test(tag);}).forEach(function(tag,k){
+   var parsedNotch=root.TikuvCADDxf.parsePath(attr(tag,'d'),4).points;
+   if(parsedNotch.length>=2)notches.push({id:name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-notch-'+k,at:{x:(parsedNotch[0][0]+parsedNotch[1][0])/2,y:(parsedNotch[0][1]+parsedNotch[1][1])/2},label:'kertik'});
+  });
+  var grainTag=tags.filter(function(tag){return /data-role="grainline"/.test(tag);})[0],grainline=null;
+  if(grainTag){var gx1=Number(attr(grainTag,'x1')),gy1=Number(attr(grainTag,'y1')),gx2=Number(attr(grainTag,'x2')),gy2=Number(attr(grainTag,'y2'));if([gx1,gy1,gx2,gy2].every(Number.isFinite))grainline={a:{x:gx1,y:gy1},b:{x:gx2,y:gy2}};}
+  doc.addPart({id:'svg-part-'+(index+1),name:name,quantity:1,allowance:allowance,contour:contour,notches:notches,grainline:grainline,cutOnFold:fold});
+  count++;if(fold)foldCount++;
  });
+ if(!count)throw new Error('Ishlab chiqarish SVG ichida detal guruhlari topilmadi');
  var check=doc.validate();if(!check.valid)throw new Error(check.errors.join('; '));
- return{document:doc,parts:doc.parts.length,source:'generated-svg',productionReady:false,warnings:['Chok haqi 0 sm qilib import qilindi: asl chizmada chok haqi alohida tasdiqlanmagan.','Tanda ipi, buklama chizig‘i va kertiklar avtomatik taxmin qilinmadi.','Ishlab chiqarishdan oldin har bir detalning yo‘nalishi va chok haqi belgilanib tekshirilsin.']};
+ var warnings=[];
+ if(foldCount)warnings.push(foldCount+' ta buklama detali bor. Marker dvigatelida buklama chizig‘iga mato chetini bog‘lash hali yo‘q; xavfsiz joylashtirish bekor qilinadi.');
+ if(!foldCount)warnings.push('Buklama detali topilmadi; kesish sonini buyurtma bilan solishtiring.');
+ warnings.push('SVG chok haqi '+allowance+' sm va mavjud kertik/tanda ipi import qilindi. Marker natijasi alohida tekshirilsin.');
+ return{document:doc,parts:count,source:'production-svg',productionReady:false,warnings:warnings};
 }
 root.TCMarkerImport={fromSvg:fromSvg};
 })(typeof window!=='undefined'?window:globalThis);
