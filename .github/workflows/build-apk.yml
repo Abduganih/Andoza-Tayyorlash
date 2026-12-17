@@ -32,6 +32,8 @@ jobs:
         run: node --check app/assets/app.js
       - name: Check CAD editor JavaScript syntax
         run: node --check app/assets/cad-editor.js
+      - name: Run CAD editor interaction geometry tests
+        run: node test/cad_editor_test.js
       - name: Run CAD editor SVG parser tests
         run: node test/cad_editor_test.js
 
