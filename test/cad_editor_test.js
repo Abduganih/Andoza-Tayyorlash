@@ -77,3 +77,11 @@ assert.deepEqual(JSON.parse(JSON.stringify(viewBoxForZoom({x:0,y:0,width:100,hei
 assert.equal(viewBoxForZoom({x:0,y:0,width:100,height:80},Infinity),null,'infinite zoom must be rejected');
 assert.equal(viewBoxForZoom({x:0,y:0,width:100,height:80},2,{x:0,y:0,width:-1,height:10})[0],25,'invalid pan center must fall back to the home center');
 console.log('CAD editor SVG parser tests: OK');
+
+const gridForViewBox=window.TikuvCADEditor.gridForViewBox;
+const grid=gridForViewBox({x:-1,y:0,width:2,height:1});
+assert.ok(grid.some(q=>q.axis==='x'&&q.value===-1&&q.major),'negative whole-centimeter ruler marks must be major');
+assert.ok(grid.some(q=>q.axis==='x'&&q.value===-0.1&&!q.major),'millimeter grid subdivisions must be present');
+assert.ok(grid.some(q=>q.axis==='y'&&q.value===1&&q.major),'horizontal centimeter marks must be present');
+assert.deepEqual(JSON.parse(JSON.stringify(gridForViewBox({x:0,y:0,width:0,height:1}))),[],'invalid viewBox must not generate grid lines');
+assert.deepEqual(JSON.parse(JSON.stringify(gridForViewBox({x:0,y:0,width:10000,height:10000}))),[],'excessive grid density must be capped');
