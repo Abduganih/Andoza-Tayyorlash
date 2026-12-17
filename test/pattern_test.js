@@ -67,6 +67,9 @@ for(const type of types){
  if(Math.abs(d.sleeveCapCm-(d.armholeTotalCm+1.2))>0.03)bad(type+' sleeve cap path length not matched');
  const sideDiff=Math.abs(d.frontSideSeamCm-d.backSideSeamCm);
  if(!Number.isFinite(d.frontSideSeamCm)||!Number.isFinite(d.backSideSeamCm)||Math.abs(d.sideSeamDifferenceCm-sideDiff)>0.001)bad(type+' side seam audit metrics invalid');
+ if(d.sideSeamToleranceCm!==0.5||d.sideSeamStatus!==(sideDiff<=0.5?'mos':'tekshirish'))bad(type+' side seam tolerance status incorrect');
+ else console.log('OK  | '+type+' side seam tolerance warning is consistent');
+
  else console.log('OK  | '+type+' front/back side seams measured; difference '+(sideDiff*10).toFixed(1)+' mm');
 
 }
