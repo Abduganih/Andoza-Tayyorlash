@@ -144,7 +144,11 @@
     var sleeve=new Sheet(),w=Math.max(2*halfW,m.Sg*.42),cx=w/2;
     var capL=bezPts([0,capH],[w*.12,capH*.18],[w*.28,0],[cx,0],64);
     var capR=bezPts([cx,0],[w*.72,0],[w*.88,capH*.18],[w,capH],64);
-    var capCurve=capL.concat(capR.slice(1)),rawCap=plen(capCurve),scale=rawCap>0?capTarget/rawCap:1;
+    var capCurve=capL.concat(capR.slice(1)),rawCap=plen(capCurve),loScale=0,hiScale=1,scale=1,scaledLength=function(k){return plen(capCurve.map(function(p){return[p[0],p[1]*k];}));};
+    while(scaledLength(hiScale)<capTarget&&hiScale<1024)hiScale*=2;
+    if(scaledLength(hiScale)<capTarget)throw new Error('Yeng boshi uzunligini o‘mizga moslab bo‘lmadi');
+    for(var si=0;si<52;si++){scale=(loScale+hiScale)/2;if(scaledLength(scale)<capTarget)loScale=scale;else hiScale=scale;}
+    scale=(loScale+hiScale)/2;
     capCurve=capCurve.map(function(p){return[p[0],p[1]*scale];});
     capH*=scale;
     var sleevePts=capCurve.concat([[w,sleeveLen],[cx+halfW,sleeveLen],[cx-halfW,sleeveLen],[0,sleeveLen]]);
