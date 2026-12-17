@@ -67,4 +67,8 @@ assert.deepEqual(JSON.parse(JSON.stringify(viewBoxForZoom({x:10,y:20,width:100,h
 assert.equal(viewBoxForZoom({x:0,y:0,width:0,height:10},2),null,'zero-size viewBox must be rejected');
 assert.equal(viewBoxForZoom({x:0,y:0,width:10,height:10},0),null,'invalid zoom must be rejected');
 assert.equal(viewBoxForZoom(null,2),null,'missing viewBox must be rejected');
+assert.deepEqual(JSON.parse(JSON.stringify(viewBoxForZoom({x:0,y:0,width:100,height:80},99))),[43.75,35,12.5,10],'zoom must clamp to the supported maximum');
+assert.deepEqual(JSON.parse(JSON.stringify(viewBoxForZoom({x:0,y:0,width:100,height:80},0.01))),[-150,-120,400,320],'zoom must clamp to the supported minimum');
+assert.equal(viewBoxForZoom({x:0,y:0,width:100,height:80},Infinity),null,'infinite zoom must be rejected');
+assert.equal(viewBoxForZoom({x:0,y:0,width:100,height:80},2,{x:0,y:0,width:-1,height:10})[0],25,'invalid pan center must fall back to the home center');
 console.log('CAD editor SVG parser tests: OK');
