@@ -43,7 +43,7 @@ assert(Math.abs(fit.sleeveEaseCm-1)<=0.15,'sleeve cap must match front+back armh
 assert.strictEqual(fit.withinTolerance,true);
 assert.strictEqual(model.diagnostics.fitCheckPassed,true);
 
-assert(model.note.includes('yoqa o‘mizi'));
+assert(model.note.includes('old/orqa yoqa'),'construction note must describe the front/back neckline');
 
 
 assert(model.svg.startsWith('<svg'));
