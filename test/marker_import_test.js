@@ -26,7 +26,7 @@ const lw=dxf([['0','SECTION'],['2','ENTITIES'],['0','LWPOLYLINE'],['90','4'],['7
 const dxfImported=I.fromDxf(lw,{units:'mm'});
 assert.strictEqual(dxfImported.parts,1);
 assert.strictEqual(dxfImported.document.parts[0].contour[1].b.x,20,'DXF mm coordinates must convert to cm');
-const autoMm=lw.replace('0\\nSECTION\\n','0\\nSECTION\\n9\\n$INSUNITS\\n70\\n4\\n');
+const autoMm=lw.replace('0\nSECTION\n','0\nSECTION\n9\n$INSUNITS\n70\n4\n');
 assert.strictEqual(I.fromDxf(autoMm).document.parts[0].contour[1].b.x,20,'DXF INSUNITS mm must be auto-detected');
 
 const r12=dxf([['0','SECTION'],['2','ENTITIES'],['0','POLYLINE'],['70','1'],['0','VERTEX'],['10','0'],['20','0'],['0','VERTEX'],['10','20'],['20','0'],['0','VERTEX'],['10','20'],['20','30'],['0','VERTEX'],['10','0'],['20','30'],['0','SEQEND'],['0','ENDSEC'],['0','EOF']]);
