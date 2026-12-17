@@ -87,7 +87,7 @@ function build(options){
  var layouts=all.map(function(item){return{size:item.size,layout:makeSize(item.m)};});
  var maxW=Math.max.apply(null,layouts.map(function(x){return x.layout.width;})),maxH=Math.max.apply(null,layouts.map(function(x){return x.layout.height;}));
  var markup='',legend='',pieceNames=['OLD LIF','ORQA LIF','OLD BASKA','ORQA BASKA','YENG ×2','MANJET ×2','BELBOG‘'];
- layouts.forEach(function(item){
+ layouts.forEach(function(item,index){
   var color=COLORS[item.size],stroke=item.size===48?0.42:0.32,opacity=item.size===48?1:.86;
   markup+='<g class="size-layer size-'+item.size+'" data-size="'+item.size+'" style="color:'+color+';opacity:'+opacity+'">';
   item.layout.pieces.forEach(function(p){
@@ -97,12 +97,12 @@ function build(options){
    }
   });
   markup+='</g>';
-  legend+='<g transform="translate(0 '+r(0)+' )"><path d="M0 0 h5" stroke="'+color+'" stroke-width="1.1"/><text x="7" y=".7" class="legendText">'+item.size+'</text></g>';
+  legend+='<g transform="translate('+r(maxW+10)+' '+r(index*4)+' )"><path d="M0 0 h5" stroke="'+color+'" stroke-width="1.1"/><text x="7" y=".7" class="legendText">'+item.size+'</text></g>';
  });
  // Labels are positioned once so the seven nested outlines remain legible.
  var labels='',base=makeSize(sizeMeasurements(48,custom));
  base.pieces.forEach(function(p){labels+=text(p.x+p.shape.width/2,p.y+p.shape.height+3,p.name,'pieceLabel','middle');});
- var width=maxW+8,height=maxH+34;
+ var width=maxW+30,height=maxH+34;
  var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+r(width)+'cm" height="'+r(height)+'cm" viewBox="-3 -8 '+r(width)+' '+r(height)+'">'+
  '<style>.edge{fill:none;stroke:currentColor;stroke-width:.34;stroke-linejoin:round;stroke-linecap:round}.size-edge{stroke-width:.38}.grain{fill:none;stroke:currentColor;stroke-width:.22}.grainFill{fill:currentColor}.dart,.fold{fill:none;stroke:currentColor;stroke-width:.22;stroke-dasharray:1.1 .7}.notch{fill:none;stroke:currentColor;stroke-width:.6}.pieceLabel{font:1.7px sans-serif;fill:#334155;font-weight:700}.legendText{font:2px sans-serif;fill:#334155}.title{font:2.4px sans-serif;font-weight:700;fill:#0f172a}.note{font:1.5px sans-serif;fill:#475569}</style>'+
  '<text x="0" y="-3" class="title">BLUE DRESS · 48 BAZA · GRADATSIYA 42–54</text>'+markup+labels+
