@@ -1,6 +1,7 @@
 const assert=require('assert'),fs=require('fs'),path=require('path');
 const box={};
 function load(file){new Function('window',fs.readFileSync(path.join(__dirname,'..','app','assets',file),'utf8'))(box);}
+load('cad-engine.js');
 load('patterns.js');
 load('blue-dress.js');
 const model=box.TCBlueDress.build();
