@@ -23,9 +23,9 @@ assert(matrix.includes('10\n30\n20\n-70\n'),'matrix transform must be supported'
 assert.throws(()=>D.svgToDxf('<svg><g transform="perspective(2)"><line x1="0" y1="0" x2="1" y2="1"/></g></svg>'),/Qo‘llanmaydigan SVG transform/,'unsupported transforms must fail explicitly');
 
 const ownTransform=D.svgToDxf('<svg><line transform="translate(3 4) scale(2)" x1="1" y1="1" x2="2" y2="1"/></svg>');
-assert(ownTransform.includes('10\\n50\\n20\\n-60\\n'),'element-level transforms must be applied to line geometry');
+assert(ownTransform.includes('10\n50\n20\n-60\n'),'element-level transforms must be applied to line geometry');
 const pathTransform=D.svgToDxf('<svg><path transform="translate(2 3)" d="M1,1 L2,1"/></svg>');
-assert(pathTransform.includes('10\\n30\\n20\\n-40\\n'),'element-level transforms must be applied to path geometry');
+assert(pathTransform.includes('10\n30\n20\n-40\n'),'element-level transforms must be applied to path geometry');
 assert.throws(()=>D.svgToDxf('<svg><g><line x1="0" y1="0" x2="1" y2="1"/></svg>'),/SVG group yopilmagan/,'unclosed SVG groups must be rejected');
 assert.throws(()=>D.svgToDxf('<svg></g></svg>'),/SVG group yopilishi mos emas/,'unexpected group closings must be rejected');
 console.log('DXF export tests: all tests passed');
