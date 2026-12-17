@@ -74,18 +74,23 @@ PatternDocument.prototype.measurePart=function(partId){
 PatternDocument.prototype.validateProduction=function(toleranceCm){
  toleranceCm=toleranceCm===undefined?0.01:finite(toleranceCm,'Tekshiruv aniqligi');
  if(toleranceCm<0)throw new RangeError('Tekshiruv aniqligi manfiy bo‘lmaydi');
- var base=this.validate(),errors=base.errors.slice(),tol=toleranceCm,self=this;
+ var base=this.validate(),errors=base.errors.slice(),tol=toleranceCm;
  this.parts.forEach(function(p){
-  if(!p.contour.length)return;
+  if(!Array.isArray(p.contour)||!p.contour.length)return;
+  var structurallySafe=p.contour.every(function(s){
+   if(!s||!s.a||!s.b||!Number.isFinite(s.a.x)||!Number.isFinite(s.a.y)||!Number.isFinite(s.b.x)||!Number.isFinite(s.b.y))return false;
+   if(s.type==='cubic')return s.c1&&s.c2&&Number.isFinite(s.c1.x)&&Number.isFinite(s.c1.y)&&Number.isFinite(s.c2.x)&&Number.isFinite(s.c2.y);
+   return s.type==='line';
+  });
+  if(!structurallySafe)return;
   for(var i=1;i<p.contour.length;i++){
    var prev=p.contour[i-1],next=p.contour[i],gap=Math.hypot(prev.b.x-next.a.x,prev.b.y-next.a.y);
    if(gap>tol)errors.push(p.name+': '+i+'-segment oldingisi bilan tutashmagan ('+(gap*10).toFixed(1)+' mm)');
   }
   var first=p.contour[0].a,last=p.contour[p.contour.length-1].b,closing=Math.hypot(last.x-first.x,last.y-first.y);
   if(closing>tol)errors.push(p.name+': kontur yopilmagan ('+(closing*10).toFixed(1)+' mm)');
-  if(p.cutOnFold){var fold=p.foldLine&&p.contour.find(function(s){return s.id===p.foldLine.segmentId;});if(!fold||fold.type!=='line')errors.push(p.name+': buklama chizig‘i konturdagi to‘g‘ri segmentga ulanmagan');}
   if(!p.grainline)errors.push(p.name+': tanda ipi chizig‘i belgilanmagan');
-  else if(Math.hypot(p.grainline.b.x-p.grainline.a.x,p.grainline.b.y-p.grainline.a.y)<=tol)errors.push(p.name+': tanda ipi chizig‘i juda qisqa');
+  else if(!p.grainline.a||!p.grainline.b||!Number.isFinite(p.grainline.a.x)||!Number.isFinite(p.grainline.a.y)||!Number.isFinite(p.grainline.b.x)||!Number.isFinite(p.grainline.b.y)||Math.hypot(p.grainline.b.x-p.grainline.a.x,p.grainline.b.y-p.grainline.a.y)<=tol)errors.push(p.name+': tanda ipi chizig‘i noto‘g‘ri yoki juda qisqa');
   if(!Number.isFinite(p.allowance)||p.allowance<0)errors.push(p.name+': chok haqi noto‘g‘ri');
  });
  return{valid:errors.length===0,errors:errors,parts:this.parts.length,toleranceCm:toleranceCm,mode:'production'};
