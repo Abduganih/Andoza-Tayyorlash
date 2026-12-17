@@ -1,0 +1,20 @@
+/* Professional geometry core regression tests */
+'use strict';
+const G=require('../app/assets/geometry-core.js');let failures=0;
+function test(name,fn){try{fn();console.log('OK | '+name);}catch(e){failures++;console.error('FAIL | '+name+' | '+e.message);}}
+function near(a,b,e){if(Math.abs(a-b)>(e||1e-6))throw Error(a+' != '+b);}
+test('line intersection',()=>{const h=G.lineIntersection(G.point(0,0),G.point(10,10),G.point(0,10),G.point(10,0));near(h.point.x,5);near(h.point.y,5);});
+test('parallel lines return null',()=>{if(G.lineIntersection(G.point(0,0),G.point(1,0),G.point(0,1),G.point(1,1))!==null)throw Error('parallel intersection');});
+test('segment intersection excludes extensions',()=>{if(G.segmentIntersection(G.point(0,0),G.point(1,0),G.point(2,-1),G.point(2,1))!==null)throw Error('outside segment');});
+test('projection',()=>{const r=G.projectPoint(G.point(3,4),G.point(0,0),G.point(10,0));near(r.point.x,3);near(r.point.y,0);near(r.distance,4);});
+test('Bezier endpoints and length',()=>{const p=[G.point(0,0),G.point(0,10),G.point(10,10),G.point(10,0)];near(G.cubic(...p,0).x,0);near(G.cubic(...p,1).x,10);if(G.cubicLength(...p,100)<10)throw Error('curve too short');});
+test('polyline length and polygon area',()=>{const p=[G.point(0,0),G.point(3,0),G.point(3,4)];near(G.polylineLength(p),7);near(G.polygonArea([G.point(0,0),G.point(4,0),G.point(4,3),G.point(0,3)]),12);});
+test('parallel offset distance',()=>{const p=G.offsetPolyline([G.point(0,0),G.point(10,0)],5);near(p[0].y,5);near(p[1].y,5);});
+test('miter offset corner',()=>{const p=G.offsetPolyline([G.point(0,0),G.point(10,0),G.point(10,10)],2);near(p[1].x,8);near(p[1].y,2);});
+test('trim to segment intersection',()=>{const r=G.trimSegment(G.point(0,0),G.point(10,0),G.point(5,-5),G.point(5,5));near(r.b.x,5);});
+test('extend to infinite construction line',()=>{const r=G.extendSegmentToLine(G.point(0,0),G.point(2,0),G.point(5,-1),G.point(5,1));near(r.b.x,5);});
+test('snap nearest point within tolerance',()=>{const r=G.snap(G.point(1.1,1),[G.point(0,0),G.point(1,1)],.2);near(r.point.x,1);});
+test('grading moves point by rule',()=>{const r=G.applyGrading({A:G.point(10,20)},{A:{dx:1.5,dy:-.5}},2);near(r.A.x,13);near(r.A.y,19);});
+test('seam length control',()=>{const r=G.compareSeams([G.point(0,0),G.point(5,0)],[G.point(0,0),G.point(5.2,0)],.25);if(!r.ok)throw Error('within tolerance rejected');});
+test('bounds',()=>{const r=G.bounds([G.point(-2,1),G.point(4,8)]);near(r.x,-2);near(r.width,6);near(r.height,7);});
+if(failures){console.error('FAILED '+failures+' tests');process.exit(1);}console.log('ALL 14 GEOMETRY TESTS PASSED');
