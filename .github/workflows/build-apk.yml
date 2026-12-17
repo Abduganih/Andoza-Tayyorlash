@@ -28,6 +28,9 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Check browser application JavaScript syntax
+        run: node --check app/assets/app.js
+
       - name: Run professional CAD geometry tests
         run: node test/cad_engine_test.js
 
