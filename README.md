@@ -30,3 +30,11 @@ Lokal yigʻish uchun Android SDK, JDK va zip utilitasi kerak. `ANDROID_HOME` yok
 
 ## Litsenziya
 Loyiha egasi litsenziyani alohida belgilamaguncha barcha huquqlar saqlanadi.
+
+
+## Egri kontur aniqligi
+
+- CAD geometriya yadrosi Bézier egri chiziqlarini moslashuvchan tekislaydi.
+- Standart tekislash aniqligi: 0.01 cm (0.1 mm), maksimal rekursiya chuqurligi: 16.
+- Chok haqi konturi va kertik proyeksiyasi shu bir xil tekislash usulidan foydalanadi.
+- Bu geometrik yaqinlashtirish; ishlab chiqarishdan oldin real andoza va plotterda kalibrlash hamda nazorat o‘lchovlari talab qilinadi.
