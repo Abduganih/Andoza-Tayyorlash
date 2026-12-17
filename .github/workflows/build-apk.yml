@@ -46,6 +46,9 @@ jobs:
       - name: Run pattern document and grading tests
         run: node test/pattern_document_test.js
 
+      - name: Run graded overlay rendering tests
+        run: node test/grading_render_test.js
+
       - name: Run parametric pattern engine tests
         run: node test/pattern_engine_test.js
 
