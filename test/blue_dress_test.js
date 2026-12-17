@@ -33,6 +33,15 @@ assert.strictEqual(schedule[3].frontNeckDepth,8.2);
 assert.strictEqual(schedule[3].backNeckDepth,2.2);
 assert.strictEqual(schedule[3].frontShoulderDrop,3.8);
 assert.strictEqual(schedule[3].backShoulderDrop,2.8);
+const fit=model.diagnostics.fitCheck;
+assert(Number.isFinite(fit.frontArmholeCm)&&fit.frontArmholeCm>0);
+assert(Number.isFinite(fit.backArmholeCm)&&fit.backArmholeCm>0);
+assert(Math.abs(fit.totalArmholeCm-fit.frontArmholeCm-fit.backArmholeCm)<0.02);
+assert(Number.isFinite(fit.sleeveCapCm)&&fit.sleeveCapCm>0);
+assert(Math.abs(fit.sleeveEaseCm-1)<=0.15,'sleeve cap must match front+back armhole with 1 cm ease');
+assert.strictEqual(fit.withinTolerance,true);
+assert.strictEqual(model.diagnostics.fitCheckPassed,true);
+
 assert(model.note.includes('yoqa o‘mizi'));
 
 
