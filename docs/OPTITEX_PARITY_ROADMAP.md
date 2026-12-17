@@ -17,7 +17,9 @@
 - BLUE DRESS uchun alohida ishlab chiqarish SVG yaratiladi: 10 mm chok haqi kesim konturi, tikuv chizig‘i, kertik va tanda ipi qatlamlari.
 - DXF R12 eksporti ishlab chiqarish SVG dan olinadi; CUT, SEAM, NOTCH va GRAIN qatlamlari saqlanadi.
 - PDF chop etish A4 plitkalarga bo‘linadi va 100 mm kalibrlash chizig‘i/kvadrati bilan 1:1 masshtabni tekshirishga imkon beradi.
-- Marker importi chok haqi, kertik, tanda ipi va buklama metama’lumotini saqlaydi. **Buklama chizig‘ini mato chetiga bog‘lab joylashtirish marker algoritmida hali yo‘q; buklamali detallar bo‘lsa marker hisoblash xavfsizlik uchun rad etiladi.** Buni ishlab chiqarishga tayyor marker deb hisoblamang.
+- Marker importi chok haqi, kertik, tanda ipi, detal miqdori va buklama chizig‘ining aniq segmentini saqlaydi. **Buklama chizig‘ini mato chetiga bog‘lab joylashtirish marker algoritmida hali yo‘q; buklamali detallar bo‘lsa marker hisoblash xavfsizlik uchun rad etiladi.** Buni ishlab chiqarishga tayyor marker deb hisoblamang.
+- BLUE DRESS uchun front peplum markaz qirrasi egri bo‘lgani sababli buklamada kesilmaydi; old baska 2 dona, orqa baska 2 dona kesiladi. Faqat to‘g‘ri markaz old lif buklamada kesiladi.
+- 2026-12-18: BLUE DRESS regression, marker import, CAD, grading va DXF qatlam testlari muvaffaqiyatli yakunlandi; imzolangan APK GitHub Actions artifact sifatida yig‘ildi. Bu avtomatik geometriya va build tasdig‘i, mato/namuna sinovi o‘rnini bosmaydi.
 - Modelning o‘lchovlari hozircha taxminiy 48 baza qiymatlaridan keladi; haqiqiy tana o‘lchovi, maket va tikilgan namuna tekshiruvisiz productionReady false qoladi.
 
 ## Maqsad
