@@ -58,6 +58,9 @@ jobs:
       - name: Run marker layout tests
         run: node test/marker_engine_test.js
 
+      - name: Check pattern import JavaScript syntax
+        run: node --check app/assets/marker-import.js
+
       - name: Run current pattern SVG marker import tests
         run: node test/marker_import_test.js
 
