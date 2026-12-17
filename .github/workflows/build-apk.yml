@@ -82,3 +82,5 @@ jobs:
 # Re-run CI after seam checker syntax correction.
 
 # Validate true-scale SVG export and strict seam measurements.
+
+# Regression coverage: measurement validation, geometry transforms, CAD project import.
