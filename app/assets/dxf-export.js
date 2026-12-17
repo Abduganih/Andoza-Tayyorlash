@@ -63,7 +63,7 @@ function svgToDxf(svgText,steps){
  });
  if(stack.length!==1)throw new Error('SVG group yopilmagan');
  var layers=['CUT','SEAM','NOTCH','DART','FOLD','GRAIN'];
- var head='0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n'+layers.length+'\n';
+ var head='0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$INSUNITS\n70\n5\n0\nENDSEC\n0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n'+layers.length+'\n';
  layers.forEach(function(l){head+='0\nLAYER\n2\n'+l+'\n70\n0\n62\n7\n6\nCONTINUOUS\n';});
  head+='0\nENDTAB\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n';
  return head+out.join('')+'0\nENDSEC\n0\nEOF\n';
