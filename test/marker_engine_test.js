@@ -77,6 +77,13 @@ const zeroEdge={id:'zero-edge',name:'Nol qirra',quantity:1,contour:[
  {type:'line',a:{x:0,y:10},b:{x:0,y:0}}
 ]};
 assert.throws(()=>M.pack([zeroEdge],{fabricWidth:50}),/uzunligi nol/,'zero-length edges must be rejected');
+assert.throws(()=>M.pack([],{fabricWidth:50}),/kamida bitta detal/,'empty marker documents must be rejected');
+const invalidQty=Object.assign({},parts[0],{quantity:0});
+assert.throws(()=>M.pack([invalidQty],{fabricWidth:60}),/musbat butun son/,'zero quantity must not silently become one piece');
+const fractionalQty=Object.assign({},parts[0],{quantity:1.5});
+assert.throws(()=>M.pack([fractionalQty],{fabricWidth:60}),/musbat butun son/,'fractional quantity must be rejected');
+const invalidAllowance=Object.assign({},parts[0],{allowance:NaN});
+assert.throws(()=>M.pack([invalidAllowance],{fabricWidth:60,includeAllowance:true}),/chok haqi/,'non-finite seam allowance must be rejected rather than treated as zero');
 console.log('Marker engine tests: all tests passed');
 
 // Adaptive Bezier flattening uses more points for tighter tolerances.
