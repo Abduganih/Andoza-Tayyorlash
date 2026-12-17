@@ -4,13 +4,13 @@
  */
 (function(root){
 'use strict';
-function attr(tag,name){var m=tag.match(new RegExp('\\\\b'+name+'="([^"]*)"'));return m?m[1]:null;}
+function attr(tag,name){var m=tag.match(new RegExp('\\b'+name+'="([^"]*)"'));return m?m[1]:null;}
 function fromSvg(svgText,options){
  options=options||{};
  if(typeof svgText!=='string'||!svgText.trim())throw new TypeError('SVG chizma matni bo‘sh');
  if(!root.TikuvCADDxf||!root.TikuvCADDxf.parsePath)throw new Error('SVG geometriya parseri yuklanmagan');
  if(!root.TCPatternDocument||!root.TCCAD)throw new Error('Andoza hujjati yoki CAD geometriyasi yuklanmagan');
- var tags=svgText.match(/<path\\b[^>]*>/g)||[],edges=tags.filter(function(tag){return (attr(tag,'class')||'').split(/\\s+/).indexOf('edge')>=0;});
+ var tags=svgText.match(/<path\b[^>]*>/g)||[],edges=tags.filter(function(tag){return (attr(tag,'class')||'').split(/\s+/).indexOf('edge')>=0;});
  if(!edges.length)throw new Error('SVG ichida yopiq edge konturlari topilmadi');
  var doc=root.TCPatternDocument.create({name:options.name||'Joriy chizma marker importi',category:'SVG import',baseSize:options.baseSize||null});
  edges.forEach(function(tag,index){
