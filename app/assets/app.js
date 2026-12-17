@@ -96,7 +96,7 @@ function importExternalPattern(file){
    if(ext==='pdf'||ext==='ai'){
     var bytes=new Uint8Array(reader.result),head=String.fromCharCode.apply(null,Array.from(bytes.slice(0,Math.min(bytes.length,2048))));
     if(ext==='ai'&&head.indexOf('%PDF-')<0){externalStatus('Bu AI fayli PDF-mos formatda emas. Illustrator’da SVG yoki PDF qilib qayta saqlang.');return;}
-    if(isAndroid()&&window.Android.openPickedFile){window.Android.openPickedFile();externalStatus(name+' telefonning PDF/AI ko‘ruvchisida ochildi. Geometriya importi uchun SVG yoki DXF kerak.');}
+    if(isAndroid()&&window.Android.openPickedFile){window.Android.openPickedFile('application/pdf');externalStatus(name+' telefonning PDF/AI ko‘ruvchisida ochildi. Geometriya importi uchun SVG yoki DXF kerak.');}
     else{externalStatus('PDF/AI ko‘rish uchun qurilmadagi PDF ko‘ruvchidan foydalaning. Tahrirlanadigan andoza uchun SVG yoki DXF eksport qiling.');}
     return;
    }
