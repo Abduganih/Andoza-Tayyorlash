@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 var G=root.TikuvCADGeometry;if(!G)return;
-var state={tool:'select',items:[],selected:null,pending:[],undo:[],redo:[],zoom:1,pan:{x:0,y:0},seq:1};
+var state={tool:'select',items:[],selected:null,pending:[],undo:[],redo:[],zoom:1,pan:{x:0,y:0},seq:1,snap:true};
 var el=function(id){return document.getElementById(id);},NS='http://www.w3.org/2000/svg';
 function clone(v){return JSON.parse(JSON.stringify(v));}
 function snap(){state.undo.push(JSON.stringify(state.items));if(state.undo.length>80)state.undo.shift();state.redo=[];}
@@ -34,10 +34,16 @@ function draw(){
 function updateProps(){var it=state.items.find(function(x){return x.id===state.selected;});el('cadX').value=it?mm(it.type==='point'?it.p.x:it.type==='line'?it.a.x:it.p[0].x):'';el('cadY').value=it?mm(it.type==='point'?it.p.y:it.type==='line'?it.a.y:it.p[0].y):'';el('cadLength').textContent=it?(it.type==='line'?mm(G.distance(it.a,it.b))+' mm':it.type==='curve'?mm(G.cubicLength(it.p[0],it.p[1],it.p[2],it.p[3]))+' mm':it.type==='polygon'?mm(G.validatePolygon(it.p).perimeter)+' mm · '+mm(Math.abs(G.polygonArea(it.p)))+' mm²':it.type==='poly'?mm(G.polylineLength(it.p))+' mm':'—'):'—';}
 function add(it){snap();it.id='D'+state.seq++;state.items.push(it);state.selected=it.id;draw();updateProps();}
 function setTool(t){state.tool=t;state.pending=[];document.querySelectorAll('[data-cad-tool]').forEach(function(b){b.classList.toggle('active',b.dataset.cadTool===t);});el('cadStatus').textContent=({select:'Detalni tanlang yoki ko‘chiring',point:'Chizmaga nuqta qo‘ying',line:'Boshlanish va tugash nuqtasini bosing',curve:'4 ta nazorat nuqtasini ketma-ket belgilang',measure:'O‘lchash uchun 2 nuqtani belgilang',polygon:'Kontur nuqtalarini belgilang, so‘ng Kontur tugatish tugmasini bosing',offset:'Avval chiziq yoki egri detalni tanlang'})[t]||t;draw();}
+function snapped(p){
+ if(!state.snap)return p;
+ var q=G.point(Math.round(p.x),Math.round(p.y)),targets=[];
+ state.items.forEach(function(it){if(it.type==='point')targets.push(it.p);else if(it.type==='line')targets.push(it.a,it.b);else it.p.forEach(function(v){targets.push(v);});});
+ var near=G.snap(p,targets,2);return near?near.point:q;
+}
 function hit(e){var t=e.target.closest('[data-id]');return t?t.getAttribute('data-id'):null;}
 function onDown(e){if(e.button!==0)return;var p=screenPoint(e);p=G.point((p.x-state.pan.x)/state.zoom,(p.y-state.pan.y)/state.zoom);
  if(state.tool==='select'){var id=hit(e);if(id){state.selected=id;state.dragStart=p;state.dragOriginal=clone(state.items.find(function(x){return x.id===id;}));state.dragChanged=false;}else{state.selected=null;state.dragPan={x:e.clientX,y:e.clientY,pan:clone(state.pan)};}draw();updateProps();return;}
- if(state.tool==='point'){add({type:'point',p:p});return;}
+ p=snapped(p);\n if(state.tool==='point'){add({type:'point',p:p});return;}
  if(state.tool==='line'){state.pending.push(p);if(state.pending.length===2){add({type:'line',a:state.pending[0],b:state.pending[1]});state.pending=[];}draw();return;}
  if(state.tool==='curve'){state.pending.push(p);if(state.pending.length===4){add({type:'curve',p:state.pending.slice()});state.pending=[];}draw();return;}
  if(state.tool==='polygon'){if(state.pending.length>=3&&G.distance(p,state.pending[0])<5){finishPolygon();return;}state.pending.push(p);draw();return;}
@@ -56,12 +62,12 @@ function openFile(file){var r=new FileReader();r.onload=function(){try{var d=JSO
 function init(){if(!el('cadSvg'))return;var saved;try{saved=JSON.parse(localStorage.getItem('tikuvcad.cad.v1')||'null');if(saved&&Array.isArray(saved.items)){state.items=saved.items;state.seq=saved.seq||1;}}catch(e){}
  document.querySelectorAll('[data-cad-tool]').forEach(function(b){b.addEventListener('click',function(){setTool(b.dataset.cadTool);});});
  el('cadSvg').addEventListener('pointerdown',onDown);el('cadSvg').addEventListener('pointermove',onMove);window.addEventListener('pointerup',onUp);
- el('cadFinishPoly').onclick=finishPolygon;el('cadUndo').onclick=undo;el('cadRedo').onclick=redo;el('cadOffsetBtn').onclick=offset;el('cadSave').onclick=save;el('cadExport').onclick=exportSvg;el('cadProject').onclick=exportProject;el('cadOpen').onclick=function(){el('cadFile').click();};el('cadFile').onchange=function(e){if(e.target.files[0])openFile(e.target.files[0]);e.target.value='';};
+ el('cadFinishPoly').onclick=finishPolygon;el('cadSnap').onclick=function(){state.snap=!state.snap;el('cadSnap').classList.toggle('active',state.snap);el('cadStatus').textContent=state.snap?'Snap yoqilgan · 1 mm panjara':'Snap o‘chirilgan';};el('cadUndo').onclick=undo;el('cadRedo').onclick=redo;el('cadOffsetBtn').onclick=offset;el('cadSave').onclick=save;el('cadExport').onclick=exportSvg;el('cadProject').onclick=exportProject;el('cadOpen').onclick=function(){el('cadFile').click();};el('cadFile').onchange=function(e){if(e.target.files[0])openFile(e.target.files[0]);e.target.value='';};
  el('cadZoomIn').onclick=function(){state.zoom=Math.min(8,state.zoom*1.2);draw();};el('cadZoomOut').onclick=function(){state.zoom=Math.max(.2,state.zoom/1.2);draw();};el('cadFit').onclick=function(){state.zoom=1;state.pan={x:0,y:0};draw();};
  el('cadDelete').onclick=function(){if(!state.selected)return;snap();state.items=state.items.filter(function(x){return x.id!==state.selected;});state.selected=null;draw();updateProps();};
  el('cadClear').onclick=function(){if(!state.items.length)return;snap();state.items=[];state.selected=null;draw();updateProps();};
  el('cadApplyXY').onclick=function(){var it=state.items.find(function(x){return x.id===state.selected;});if(!it)return;var x=Number(el('cadX').value),y=Number(el('cadY').value);if(!Number.isFinite(x)||!Number.isFinite(y))return;snap();var old=it.type==='point'?it.p:it.type==='line'?it.a:it.p[0],dx=x-old.x,dy=y-old.y;if(it.type==='point')it.p=G.point(x,y);else if(it.type==='line'){it.a=G.point(x,y);it.b=G.add(it.b,G.point(dx,dy));}else it.p=it.p.map(function(p){return G.add(p,G.point(dx,dy));});draw();updateProps();};
- setTool('select');draw();updateProps();
+ el('cadSnap').classList.toggle('active',state.snap);setTool('select');draw();updateProps();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })(window);
