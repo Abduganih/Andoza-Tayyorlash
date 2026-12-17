@@ -62,6 +62,28 @@ function onMove(e){if(state.tool!=='select')return;if(state.dragStart&&state.sel
 function onUp(){if(state.dragStart){state.dragStart=null;state.dragOriginal=null;state.dragChanged=false;}state.dragPan=null;}
 function finishPolygon(){if(state.pending.length<3){el('cadStatus').textContent='Yopiq kontur uchun kamida 3 nuqta kerak';return;}try{G.validatePolygon(state.pending);add({type:'polygon',p:state.pending.slice()});state.pending=[];setTool('select');el('cadStatus').textContent='Yopiq kontur yaratildi';}catch(e){el('cadStatus').textContent=e.message;}}
 function offset(){var it=state.items.find(function(x){return x.id===state.selected;});if(!it||!(it.type==='line'||it.type==='poly'||it.type==='polygon')){el('cadStatus').textContent='Offset uchun chiziq yoki polyline tanlang';return;}var v=Number(el('cadOffset').value);if(!Number.isFinite(v)||!v){el('cadStatus').textContent='Offset masofasini mm da kiriting';return;}var pts=it.type==='line'?[it.a,it.b]:it.p;try{var out=it.type==='polygon'?G.offsetPolygon(pts,v):G.offsetPolyline(pts,v);add(it.type==='polygon'?{type:'polygon',p:out}:{type:'poly',p:out});el('cadStatus').textContent='Offset yaratildi: '+mm(v)+' mm';}catch(err){el('cadStatus').textContent='Offset xatosi: '+err.message;}}
+function selectedAnchor(it){return it.type==='point'||it.type==='notch'?it.p:it.type==='line'||it.type==='grainline'?it.a:it.p[0];}
+function transformSelected(kind,value){
+ var it=state.items.find(function(x){return x.id===state.selected;});
+ if(!it){el('cadStatus').textContent='Avval o‘zgartiriladigan detalni tanlang';return;}
+ var angle=kind==='rotate'?Number(value)*Math.PI/180:0;
+ if(kind==='rotate'&&!Number.isFinite(angle)){el('cadStatus').textContent='Burish burchagini to‘g‘ri kiriting';return;}
+ if(kind==='rotate'&&Math.abs(angle)<1e-10){el('cadStatus').textContent='Burish burchagi nol bo‘lmasligi kerak';return;}
+ snap();
+ var c=selectedAnchor(it),co=Math.cos(angle),si=Math.sin(angle);
+ function pointTransform(p){
+  var x=p.x-c.x,y=p.y-c.y;
+  if(kind==='rotate')return G.point(c.x+x*co-y*si,c.y+x*si+y*co);
+  if(kind==='mirrorX')return G.point(p.x,2*c.y-p.y);
+  return G.point(2*c.x-p.x,p.y);
+ }
+ if(it.type==='point'||it.type==='notch')it.p=pointTransform(it.p);
+ else if(it.type==='line'||it.type==='grainline'){it.a=pointTransform(it.a);it.b=pointTransform(it.b);}
+ else it.p=it.p.map(pointTransform);
+ if(it.type==='notch'){if(kind==='rotate')it.angle+=angle;else if(kind==='mirrorX')it.angle=-it.angle;else it.angle=Math.PI-it.angle;}
+ draw();updateProps();
+ el('cadStatus').textContent=kind==='rotate'?'Detal '+mm(Number(value))+'° ga burildi':kind==='mirrorX'?'Detal X o‘qi bo‘yicha akslantirildi':'Detal Y o‘qi bo‘yicha akslantirildi';
+}
 function undo(){if(!state.undo.length)return;state.redo.push(JSON.stringify(state.items));state.items=JSON.parse(state.undo.pop());state.selected=null;draw();updateProps();}
 function redo(){if(!state.redo.length)return;state.undo.push(JSON.stringify(state.items));state.items=JSON.parse(state.redo.pop());draw();updateProps();}
 function exportSvg(){
@@ -87,7 +109,7 @@ function openFile(file){var r=new FileReader();r.onload=function(){try{var d=JSO
 function init(){if(!el('cadSvg'))return;var saved;try{saved=JSON.parse(localStorage.getItem('tikuvcad.cad.v1')||'null');if(saved&&saved.version===1&&saved.units==='mm'&&Array.isArray(saved.items)&&!saved.items.some(function(it){return !validItem(it);})){state.items=saved.items;state.seq=saved.seq||1;}}catch(e){}
  document.querySelectorAll('[data-cad-tool]').forEach(function(b){b.addEventListener('click',function(){setTool(b.dataset.cadTool);});});
  el('cadSvg').addEventListener('pointerdown',onDown);el('cadSvg').addEventListener('pointermove',onMove);window.addEventListener('pointerup',onUp);
- el('cadSeamCheck').onclick=checkSeams;el('cadFinishPoly').onclick=finishPolygon;el('cadSnap').onclick=function(){state.snap=!state.snap;el('cadSnap').classList.toggle('active',state.snap);el('cadStatus').textContent=state.snap?'Snap yoqilgan · 1 mm panjara':'Snap o‘chirilgan';};el('cadUndo').onclick=undo;el('cadRedo').onclick=redo;el('cadOffsetBtn').onclick=offset;el('cadSave').onclick=save;el('cadExport').onclick=exportSvg;el('cadProject').onclick=exportProject;el('cadOpen').onclick=function(){el('cadFile').click();};el('cadFile').onchange=function(e){if(e.target.files[0])openFile(e.target.files[0]);e.target.value='';};
+ el('cadSeamCheck').onclick=checkSeams;el('cadFinishPoly').onclick=finishPolygon;el('cadSnap').onclick=function(){state.snap=!state.snap;el('cadSnap').classList.toggle('active',state.snap);el('cadStatus').textContent=state.snap?'Snap yoqilgan · 1 mm panjara':'Snap o‘chirilgan';};el('cadUndo').onclick=undo;el('cadRedo').onclick=redo;el('cadOffsetBtn').onclick=offset;el('cadRotate').onclick=function(){transformSelected('rotate',el('cadRotateAngle').value);};el('cadMirrorX').onclick=function(){transformSelected('mirrorX');};el('cadMirrorY').onclick=function(){transformSelected('mirrorY');};el('cadSave').onclick=save;el('cadExport').onclick=exportSvg;el('cadProject').onclick=exportProject;el('cadOpen').onclick=function(){el('cadFile').click();};el('cadFile').onchange=function(e){if(e.target.files[0])openFile(e.target.files[0]);e.target.value='';};
  el('cadZoomIn').onclick=function(){state.zoom=Math.min(8,state.zoom*1.2);draw();};el('cadZoomOut').onclick=function(){state.zoom=Math.max(.2,state.zoom/1.2);draw();};el('cadFit').onclick=function(){state.zoom=1;state.pan={x:0,y:0};draw();};
  el('cadDelete').onclick=function(){if(!state.selected)return;snap();state.items=state.items.filter(function(x){return x.id!==state.selected;});state.selected=null;draw();updateProps();};
  el('cadClear').onclick=function(){if(!state.items.length)return;snap();state.items=[];state.selected=null;draw();updateProps();};
