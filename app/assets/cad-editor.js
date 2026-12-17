@@ -66,8 +66,7 @@
           offer(bp,si,'p',b);cursor=seg.p;return;
         }
         if(seg.type==='C'&&cursor){
-          var a=transformPoint(bp.matrix,cursor),c1=transformPoint(bp.matrix,seg.c1),c2=transformPoint(bp.matrix,seg.c2),b=transformPoint(bp.matrix,seg.p),prev=a,z=Infinity;
-          for(var i=1;i<=40;i++){var t=i/40,u=1-t,q={x:u*u*u*a.x+3*u*u*t*c1.x+3*u*t*t*c2.x+t*t*t*b.x,y:u*u*u*a.y+3*u*u*t*c1.y+3*u*t*t*c2.y+t*t*t*b.y};z=Math.min(z,lineDistance(p,prev,q));prev=q;}
+          var a=transformPoint(bp.matrix,cursor),c1=transformPoint(bp.matrix,seg.c1),c2=transformPoint(bp.matrix,seg.c2),b=transformPoint(bp.matrix,seg.p),z=curveDistance(p,cursor,seg.c1,seg.c2,seg.p,bp.matrix);
           if(z<dist){dist=z;best={index:bp.index,si:si,handle:'p',point:b};}
           offer(bp,si,'c1',c1);offer(bp,si,'c2',c2);offer(bp,si,'p',b);cursor=seg.p;return;
         }
@@ -102,7 +101,22 @@
   function textAt(x,y,value,color,size){var t=node('text',{x:x,y:y,fill:color||'#334155','font-size':size||'1.35','text-anchor':'middle','paint-order':'stroke','stroke':'#fff','stroke-width':'.45','stroke-linejoin':'round'});t.textContent=value;overlay.appendChild(t);}
   function d(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
   function lineDistance(p,a,b){var dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy;if(!l)return d(p,a);var t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/l));return d(p,{x:a.x+t*dx,y:a.y+t*dy});}
-  function nearest(p){var best=null,dist=Infinity;items.forEach(function(it){var z=Infinity;if(it.type==='point')z=d(p,it.p);else if(it.type==='line'||it.type==='offset'||it.type==='measure')z=lineDistance(p,it.a,it.b);else if(it.type==='curve'){for(var i=0;i<30;i++){var q=bezier(it,i/30),r=bezier(it,(i+1)/30);z=Math.min(z,lineDistance(p,q,r));}}if(z<dist){dist=z;best=it;}});return dist<1.2?best:null;}
+  function curveDistance(p,a,c1,c2,b,matrix){
+    var pts=[a,c1,c2,b].map(function(q){return transformPoint(matrix,q);}),flat;
+    if(root.TCCAD&&typeof root.TCCAD.flattenCubic==='function')flat=root.TCCAD.flattenCubic(pts[0],pts[1],pts[2],pts[3],0.005,18);
+    else {
+      flat=[pts[0]];
+      function split(q0,q1,q2,q3,depth){
+        var chord=d(q0,q3),flatness=Math.max(lineDistance(q1,q0,q3),lineDistance(q2,q0,q3));
+        if(depth>=18||flatness<=0.005){flat.push(q3);return;}
+        var p01={x:(q0.x+q1.x)/2,y:(q0.y+q1.y)/2},p12={x:(q1.x+q2.x)/2,y:(q1.y+q2.y)/2},p23={x:(q2.x+q3.x)/2,y:(q2.y+q3.y)/2},p012={x:(p01.x+p12.x)/2,y:(p01.y+p12.y)/2},p123={x:(p12.x+p23.x)/2,y:(p12.y+p23.y)/2},mid={x:(p012.x+p123.x)/2,y:(p012.y+p123.y)/2};
+        split(q0,p01,p012,mid,depth+1);split(mid,p123,p23,q3,depth+1);
+      }
+      split(pts[0],pts[1],pts[2],pts[3],0);
+    }
+    var best=Infinity;for(var i=1;i<flat.length;i++)best=Math.min(best,lineDistance(p,flat[i-1],flat[i]));return best;
+  }
+  function nearest(p){var best=null,dist=Infinity;items.forEach(function(it){var z=Infinity;if(it.type==='point')z=d(p,it.p);else if(it.type==='line'||it.type==='offset'||it.type==='measure')z=lineDistance(p,it.a,it.b);else if(it.type==='curve'){z=curveDistance(p,it.a,it.c1,it.c2,it.b,null);}if(z<dist){dist=z;best=it;}});return dist<1.2?best:null;}
   function bezier(it,t){var u=1-t;return{x:u*u*u*it.a.x+3*u*u*t*it.c1.x+3*u*t*t*it.c2.x+t*t*t*it.b.x,y:u*u*u*it.a.y+3*u*u*t*it.c1.y+3*u*t*t*it.c2.y+t*t*t*it.b.y};}
   function node(tag,attrs){return el(tag,attrs);}
   function render(){
@@ -210,6 +224,6 @@
     var canvas=document.getElementById('canvas');if(canvas){new MutationObserver(function(){var target=canvas.querySelector('svg');if(target)attach(target);}).observe(canvas,{childList:true,subtree:true});var initial=canvas.querySelector('svg');if(initial)attach(initial);}
     setTool('select');
   }
-  root.TikuvCADEditor={attach:attach,setTool:setTool,undo:undo,redo:redo,clear:clear,getItems:function(){return clone(items);},getBasePaths:function(){return basePaths.map(function(p){return{index:p.index,d:p.d};});},setDocumentKey:setDocumentKey,applyManual:applyManual,deleteSelected:deleteSelected,duplicateSelected:duplicateSelected,resetBase:resetBase,parsePath:parsePath,pathString:pathString};
+  root.TikuvCADEditor={attach:attach,setTool:setTool,undo:undo,redo:redo,clear:clear,getItems:function(){return clone(items);},getBasePaths:function(){return basePaths.map(function(p){return{index:p.index,d:p.d};});},setDocumentKey:setDocumentKey,applyManual:applyManual,deleteSelected:deleteSelected,duplicateSelected:duplicateSelected,resetBase:resetBase,parsePath:parsePath,pathString:pathString,curveDistance:curveDistance};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind();
 })(window);
