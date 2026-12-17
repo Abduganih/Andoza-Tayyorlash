@@ -66,6 +66,17 @@ function fromDxf(dxfText,options){
   else if(current)current.items.push(p);
  });
  if(current)records.push(current);
+ var normalized=[];
+ for(var ri=0;ri<records.length;ri++){
+  var rec=records[ri];
+  if(rec.type==='POLYLINE'){
+   var merged={type:'POLYLINE',items:rec.items.slice()};
+   while(ri+1<records.length&&records[ri+1].type==='VERTEX'){merged.items=merged.items.concat(records[++ri].items);}
+   if(ri+1<records.length&&records[ri+1].type==='SEQEND')ri++;
+   normalized.push(merged);
+  }else if(rec.type!=='VERTEX'&&rec.type!=='SEQEND')normalized.push(rec);
+ }
+ records=normalized;
  var scale=options.units==='mm'?0.1:options.units==='inch'?2.54:1;
  var doc=root.TCPatternDocument.create({name:options.name||'DXF andoza importi',category:'DXF import',baseSize:options.baseSize||null});
  var count=0,open=0,warnings=[];
