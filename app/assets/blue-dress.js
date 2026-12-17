@@ -36,6 +36,9 @@ function bodice(m,front){
  ' C'+r(shoulderX+1.8)+' '+r(arm*.22)+' '+r(armX-2.6)+' '+r(arm*.58)+' '+r(armX)+' '+r(arm)+
  ' C'+r(armX-1)+' '+r(arm+(len-arm)*.38)+' '+r(waistSide+1)+' '+r(len-3)+' '+r(waistSide)+' '+r(len)+
  ' L0 '+r(len)+' Z';
+ var armholeLength=root.TCCAD.cubicLength({x:shoulderX,y:shoulderDrop},{x:shoulderX+1.8,y:arm*.22},{x:armX-2.6,y:arm*.58},{x:armX,y:arm},.0005);
+ var necklineLength=root.TCCAD.cubicLength({x:0,y:neckDepth},{x:neck*.18,y:neckDepth*.38},{x:neck*.68,y:0},{x:neck,y:0},.0005);
+ var shoulderLength=Math.hypot(shoulder,shoulderDrop);
  var dx=Math.max(waistW*.34,Math.min(waistW*.62,waistW*.48));
  var dartTop=front?len-2:len-2, dartEnd=len-14;
  var details=path(d,'edge')+
@@ -47,7 +50,7 @@ function bodice(m,front){
  path('M1.8 '+r(len-5)+' l-0.7 1.8 h1.4 z','grainFill')+
  path('M'+r(dx-dart/2)+' '+r(dartTop)+' L'+r(dx)+' '+r(dartEnd)+' L'+r(dx+dart/2)+' '+r(dartTop),'dart')+
  line(dx,dartEnd,dx,len+1,'fold');
- return{svg:details,width:bustW,height:len,waistWidth:waistW,armX:armX,armY:arm};
+ return{svg:details,width:bustW,height:len,waistWidth:waistW,armX:armX,armY:arm,armholeLength:armholeLength,necklineLength:necklineLength,shoulderLength:shoulderLength};
 }
 function peplum(m,front){
  var waistW=m.waist/4+.5,hemW=waistW*1.48,depth=m.peplumLength;
@@ -56,12 +59,23 @@ function peplum(m,front){
  ' L0 '+r(depth)+' C-1 '+r(depth*.68)+' -1 '+r(depth*.34)+' 0 0 Z';
  return{svg:path(d,'edge')+line(1.8,2,1.8,depth-2,'grain')+path('M1.8 '+r(depth-2)+' l-.7 1.8 h1.4 z','grainFill'),width:hemW,height:depth};
 }
-function sleeve(m){
- var capW= m.bust*.205+3, capH=10.5, half=capW/2, length=m.sleeveLength;
+function sleeve(m,targetCapLength){
+ var capW=m.bust*.205+3,half=capW/2,length=m.sleeveLength;
+ function capLength(h){
+  var a=root.TCCAD.cubicLength({x:0,y:h},{x:capW*.08,y:h*.18},{x:half*.56,y:0},{x:half,y:0},.0005);
+  var b=root.TCCAD.cubicLength({x:half,y:0},{x:capW-half*.56,y:0},{x:capW*.92,y:h*.18},{x:capW,y:h},.0005);
+  return a+b;
+ }
+ // Fit sleeve-cap curve to front + back armhole length with 1 cm ease.
+ var desired=targetCapLength+1,lo=4,hi=24,capH=10.5;
+ if(desired>=capLength(lo)&&desired<=capLength(hi)){
+  for(var it=0;it<48;it++){capH=(lo+hi)/2;if(capLength(capH)<desired)lo=capH;else hi=capH;}
+ }else capH=Math.abs(capLength(lo)-desired)<Math.abs(capLength(hi)-desired)?lo:hi;
+ var actualCapLength=capLength(capH),capEase=actualCapLength-targetCapLength;
  var d='M0 '+r(capH)+' C'+r(capW*.08)+' '+r(capH*.18)+' '+r(half*.56)+' 0 '+r(half)+' 0 C'+r(capW-half*.56)+' 0 '+r(capW*.92)+' '+r(capH*.18)+' '+r(capW)+' '+r(capH)+
  ' C'+r(capW*.94)+' '+r(length*.58)+' '+r(capW*.88)+' '+r(length*.84)+' '+r(capW*.84)+' '+r(length)+
  ' L'+r(capW*.16)+' '+r(length)+' C'+r(capW*.12)+' '+r(length*.84)+' '+r(capW*.06)+' '+r(length*.58)+' 0 '+r(capH)+' Z';
- return{svg:path(d,'edge')+line(half,capH+2,half,length-8,'grain')+path('M'+r(half)+' '+r(length-8)+' l-.7 1.8 h1.4 z','grainFill')+line(half-1,capH+1,half-1,capH+2,'notch')+line(half+1,capH+1,half+1,capH+2,'notch'),width:capW,height:length};
+ return{svg:path(d,'edge')+line(half,capH+2,half,length-8,'grain')+path('M'+r(half)+' '+r(length-8)+' l-.7 1.8 h1.4 z','grainFill')+line(half-1,capH+1,half-1,capH+2,'notch')+line(half+1,capH+1,half+1,capH+2,'notch'),width:capW,height:length,capHeight:capH,capLength:actualCapLength,capEase:capEase,targetCapLength:targetCapLength};
 }
 function cuff(m){
  var width=2*m.finishedCuff+2, length=m.bust*.205+5;
@@ -72,7 +86,7 @@ function belt(m){
  return{svg:path('M0 0 H'+r(length)+' V'+r(width)+' H0 Z','edge')+line(0,width/2,length,width/2,'fold')+line(length*.5,0,length*.5,width,'grain'),width:length,height:width};
 }
 function makeSize(m){
- var front=bodice(m,true),back=bodice(m,false),pf=peplum(m,true),pb=peplum(m,false),sl=sleeve(m),cu=cuff(m),be=belt(m);
+ var front=bodice(m,true),back=bodice(m,false),pf=peplum(m,true),pb=peplum(m,false),targetArmhole=front.armholeLength+back.armholeLength,sl=sleeve(m,targetArmhole),cu=cuff(m),be=belt(m);
  var pieces=[],x=0,y=0;
  function add(name,p,dx,dy,repeat){pieces.push({name:name,shape:p,x:dx,y:dy,repeat:repeat||1});}
  add('OLD LIF',front,0,0,1);
@@ -83,7 +97,7 @@ function makeSize(m){
  add('YENG ×2',sl,0,sleeveY,2);
  add('MANJET ×2',cu,sl.width+8,sleeveY,2);
  add('BELBOG‘',be,0,sleeveY+sl.height+10,1);
- return{pieces:pieces,width:Math.max(front.width+back.width+8,pf.width+pb.width+8,sl.width+cu.width+8,be.width),height:sleeveY+Math.max(sl.height,cu.height)+be.height+14};
+ return{pieces:pieces,width:Math.max(front.width+back.width+8,pf.width+pb.width+8,sl.width+cu.width+8,be.width),height:sleeveY+Math.max(sl.height,cu.height)+be.height+14,fit:{frontArmhole:front.armholeLength,backArmhole:back.armholeLength,totalArmhole:targetArmhole,sleeveCap:sl.capLength,sleeveCapHeight:sl.capHeight,sleeveEase:sl.capEase,frontNeckline:front.necklineLength,backNeckline:back.necklineLength,frontShoulder:front.shoulderLength,backShoulder:back.shoulderLength}};
 }
 function build(options){
  options=options||{};
@@ -91,6 +105,8 @@ function build(options){
  if(baseSize!==48)throw new RangeError('BLUE DRESS bazaviy razmeri hozircha 48');
  var custom=options.measurements||null,all=SIZES.map(function(size){return{size:size,m:sizeMeasurements(size,custom)};});
  var layouts=all.map(function(item){return{size:item.size,layout:makeSize(item.m)};});
+ var baseFit=layouts.filter(function(x){return x.size===48;})[0].layout.fit;
+ var fitOk=Math.abs(baseFit.sleeveEase-1)<=0.15;
  var maxW=Math.max.apply(null,layouts.map(function(x){return x.layout.width;})),maxH=Math.max.apply(null,layouts.map(function(x){return x.layout.height;}));
  var markup='',legend='',pieceNames=['OLD LIF','ORQA LIF','OLD BASKA','ORQA BASKA','YENG ×2','MANJET ×2','BELBOG‘'];
  layouts.forEach(function(item,index){
@@ -121,7 +137,7 @@ function build(options){
  '<text x="0" y="-3" class="title">BLUE DRESS · 48 BAZA · GRADATSIYA 42–54</text>'+markup+labels+
  '<g transform="translate(0 '+r(maxH+13)+' )">'+legend+'</g>'+
  '<text x="0" y="'+r(maxH+29)+'" class="note">Standart taxminiy o‘lchovlar · chok haqi 1 sm alohida qo‘shiladi · maketda tekshiring</text></svg>';
- return{svg:svg,name:'BLUE DRESS · 42–54',w:width,h:height,note:'48-razmer bazasi: ko‘krak 96 sm, bel 80 sm, bo‘ksa 104 sm deb olindi. 42–54 gradatsiyasi har 2 razmerda ko‘krak/bel/bo‘ksa +4 sm. Erkinlik: ko‘krak +4.8 sm, bel +2 sm. Lif, old/orqa baskalar, yeng ×2, manjet ×2 va belbog‘ chizildi. Bu standart taxminiy konstruksiya; old/orqa yoqa o‘mizi va yelka chizig‘i belgilangan, yeng boshi hamda yon chok mosligi maketda tekshirilishi shart. Chok haqi 1 sm alohida qo‘shiladi.',diagnostics:{baseSize:48,sizes:SIZES.slice(),sizeMeasurements:all.map(function(item){return{size:item.size,bust:item.m.bust,waist:item.m.waist,hip:item.m.hip,backLength:item.m.backLength,frontLength:item.m.frontLength,shoulder:item.m.shoulder,neckWidth:item.m.neckHalf*2,frontNeckDepth:8.2,backNeckDepth:2.2,frontShoulderDrop:3.8,backShoulderDrop:2.8,armDepth:item.m.armDepth,sleeveLength:item.m.sleeveLength};}),pieceCount:7,cutList:[{name:'Old lif',cut:1,fold:true},{name:'Orqa lif',cut:2,fold:false},{name:'Old baska',cut:1,fold:true},{name:'Orqa baska',cut:2,fold:false},{name:'Yeng',cut:2},{name:'Manjet',cut:2},{name:'Belbog‘',cut:1}],assumedMeasurements:BASE,productionReady:false}};
+ return{svg:svg,name:'BLUE DRESS · 42–54',w:width,h:height,note:'48-razmer bazasi: ko‘krak 96 sm, bel 80 sm, bo‘ksa 104 sm deb olindi. 42–54 gradatsiyasi har 2 razmerda ko‘krak/bel/bo‘ksa +4 sm. Erkinlik: ko‘krak +4.8 sm, bel +2 sm. Lif, old/orqa baskalar, yeng ×2, manjet ×2 va belbog‘ chizildi. Bu standart taxminiy konstruksiya; old/orqa yoqa va yelka chizig‘i belgilangan; yeng boshi egri chizig‘i qo‘ltiq o‘mizi yig‘indi uzunligiga 1 sm erkinlik bilan hisoblab moslashtiriladi. Yon chok va maket tekshiruvi baribir shart. Chok haqi 1 sm alohida qo‘shiladi.',diagnostics:{baseSize:48,sizes:SIZES.slice(),sizeMeasurements:all.map(function(item){return{size:item.size,bust:item.m.bust,waist:item.m.waist,hip:item.m.hip,backLength:item.m.backLength,frontLength:item.m.frontLength,shoulder:item.m.shoulder,neckWidth:item.m.neckHalf*2,frontNeckDepth:8.2,backNeckDepth:2.2,frontShoulderDrop:3.8,backShoulderDrop:2.8,armDepth:item.m.armDepth,sleeveLength:item.m.sleeveLength};}),pieceCount:7,fitCheck:{frontArmholeCm:r(baseFit.frontArmhole),backArmholeCm:r(baseFit.backArmhole),totalArmholeCm:r(baseFit.totalArmhole),sleeveCapCm:r(baseFit.sleeveCap),sleeveCapHeightCm:r(baseFit.sleeveCapHeight),sleeveEaseCm:r(baseFit.sleeveEase),targetEaseCm:1,withinTolerance:fitOk},cutList:[{name:'Old lif',cut:1,fold:true},{name:'Orqa lif',cut:2,fold:false},{name:'Old baska',cut:1,fold:true},{name:'Orqa baska',cut:2,fold:false},{name:'Yeng',cut:2},{name:'Manjet',cut:2},{name:'Belbog‘',cut:1}],assumedMeasurements:BASE,productionReady:false,fitCheckPassed:fitOk}};
 }
 root.TCBlueDress={sizes:SIZES.slice(),colors:Object.assign({},COLORS),standardMeasurements:BASE,build:build};
 })(typeof window!=='undefined'?window:globalThis);
