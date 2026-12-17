@@ -107,7 +107,7 @@ function previewGrading(){
  }catch(e){gradeSvg='';$('gradePreview').innerHTML='';$('btnGradeSvg').disabled=true;gradeMessage('Gradatsiya xatosi: '+e.message);}
 }
 function saveGradeSvg(){if(!gradeSvg)return;var blob=new Blob([gradeSvg],{type:'image/svg+xml'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='tikuvcad-gradatsiya-42-54.svg';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(url);a.remove();},1200);}
-\nfunction init(){
+function init(){
 if(!load())state.m=Object.assign({},TC.DEFAULTS.ayol);
 renderFields();
 document.querySelectorAll('#typeChips .chip').forEach(function(c){c.addEventListener('click',function(){setType(c.dataset.type);});c.classList.toggle('active',c.dataset.type===state.type);});
@@ -116,7 +116,7 @@ document.querySelectorAll('.tab').forEach(function(t){t.addEventListener('click'
 $('zoomIn').addEventListener('click',function(){zoom=Math.min(3,zoom+.25);applyZoom();});$('zoomOut').addEventListener('click',function(){zoom=Math.max(1,zoom-.25);applyZoom();});$('zoomFit').addEventListener('click',function(){zoom=1;applyZoom();});
 $('btnReset').addEventListener('click',function(){state.m=Object.assign({},TC.DEFAULTS[state.type]);renderFields();draw();save();toast('Standart qiymatlar tiklandi');});
 $('btnToPattern').addEventListener('click',function(){document.querySelector('.tab[data-view="pattern"]').click();});
-$('markerFile').addEventListener('change',function(){loadMarkerFile(this.files&&this.files[0]);});$('btnMarkerRun').addEventListener('click',runMarker);$('btnMarkerSvg').addEventListener('click',saveMarkerSvg);\n$('gradeFile').addEventListener('change',function(){loadGradeFile(this.files&&this.files[0]);});$('btnGradePreview').addEventListener('click',previewGrading);$('btnGradeSvg').addEventListener('click',saveGradeSvg);\n$('btnSvg').addEventListener('click',saveSvg);$('btnDxf').addEventListener('click',saveDxf);$('btnPdf').addEventListener('click',printPdf);$('btnSharePat').addEventListener('click',sharePat);$('btnNativeShare').addEventListener('click',sharePat);
+$('markerFile').addEventListener('change',function(){loadMarkerFile(this.files&&this.files[0]);});$('btnMarkerRun').addEventListener('click',runMarker);$('btnMarkerSvg').addEventListener('click',saveMarkerSvg);$('gradeFile').addEventListener('change',function(){loadGradeFile(this.files&&this.files[0]);});$('btnGradePreview').addEventListener('click',previewGrading);$('btnGradeSvg').addEventListener('click',saveGradeSvg);$('btnSvg').addEventListener('click',saveSvg);$('btnDxf').addEventListener('click',saveDxf);$('btnPdf').addEventListener('click',printPdf);$('btnSharePat').addEventListener('click',sharePat);$('btnNativeShare').addEventListener('click',sharePat);
 $('btnTg').addEventListener('click',function(){openUrl(tg(digits()));});$('btnWa').addEventListener('click',function(){openUrl(wa(digits()));});
 $('btnWaPhone').addEventListener('click',function(){if(!digits()){toast('Avval telefon raqamini kiriting');return;}openUrl(wa(digits()));});
 $('btnTgPhone').addEventListener('click',function(){if(!digits()){toast('Avval telefon raqamini kiriting');return;}openUrl(tg(digits()));});
