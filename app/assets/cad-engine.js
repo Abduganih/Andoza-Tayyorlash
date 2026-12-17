@@ -143,6 +143,12 @@
       else out.push(hit);
     }
     if(out.length<3) throw new RangeError('Offset natijasida kontur yaroqsiz');
+    // A valid offset must preserve the source winding and remain a simple polygon.
+    // This catches collapsed inward offsets and corner joins that cross elsewhere.
+    var outArea=polygonArea(out);
+    if(Math.abs(outArea)<1e-9||outArea*area<=0) throw new RangeError('Chok haqi konturi qisqarib yoki yo‘nalishini yo‘qotib, yaroqsiz holatga keldi');
+    var outputHits=polygonSelfIntersections(out);
+    if(outputHits.length) throw new RangeError('Chok haqi konturi o‘zini kesib o‘tadi: '+outputHits.map(function(h){return h.edgeA+'/'+h.edgeB;}).join(', '));
     return out;
   }
   function transform(points, matrix) {
