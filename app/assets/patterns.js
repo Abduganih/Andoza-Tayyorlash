@@ -117,11 +117,30 @@
     yeng:'Yeng boshi qoʻl oʻmizi uzunligiga mos boʻlishi shart: yigʻma miqdori 2–4 sm oraligʻida boʻlsin. Yonma-yon choklar 1 sm haq bilan.',
     yoqa:'Stoykaning pastki choki boʻyin chokining yarmiga teng (bargacha tugma haqi qoʻshilgan) — shuning uchun yoqa boʻyinga aniq oʻtiradi. Bargning pastki choki stoyka yuqori chokiga mos. Manjet uzunligi = bilak aylanasi + 2 sm erkinlik + tugma haqi. Uchala boʻlak ham CB da buklanadi, haq 1 sm.'
   };
+  function validateMeasurements(m){
+    var errors=[],required=FIELDS.map(function(f){return f[0];});
+    if(!m||typeof m!=='object')return{ok:false,errors:['O‘lchovlar kiritilmagan']};
+    required.forEach(function(k){
+      var v=m[k];
+      if(typeof v!=='number'||!isFinite(v)||v<=0||v>300)errors.push(k+': qiymat 0 dan katta va 300 sm dan oshmasligi kerak');
+    });
+    ['Sg','St','Sb','Boyin','Shp','Shg','Bilak'].forEach(function(k){
+      if(isFinite(m[k])&&m[k]>0&&m[k]<5)errors.push(k+': qiymat juda kichik, o‘lchovni tekshiring');
+    });
+    if(errors.length===0){
+      if(m.St>m.Sg*1.8)errors.push('Bel yarim aylanasi ko‘krak o‘lchoviga nisbatan juda katta');
+      if(m.Sb>m.Sg*2)errors.push('Bo‘ksa yarim aylanasi ko‘krak o‘lchoviga nisbatan juda katta');
+      if(m.Dts>m.Uzunlik+30||m.Dtp>m.Uzunlik+30)errors.push('Bel uzunligi mahsulot uzunligiga nisbatan nomuvofiq');
+      if(m.Shp>m.Sg)errors.push('Yelka kengligi ko‘krak yarim aylanasidan katta bo‘lishi mumkin emas');
+      if(m.Bal>m.Uzunlik)errors.push('Qo‘l o‘mizi chuqurligi mahsulot uzunligidan katta');
+    }
+    return{ok:errors.length===0,errors:errors};
+  }
   function buildSVG(key,m){
-    var res=(DRAW[key]||libos)(m),s=res.sheet,pad=8,x1=s.x1-pad,y1=s.y1-pad,w=Math.max(s.x2-s.x1+pad*2,20),h=Math.max(s.y2-s.y1+pad*2,20);
+    var check=validateMeasurements(m);if(!check.ok)throw new Error(check.errors.join('; '));var res=(DRAW[key]||libos)(m),s=res.sheet,pad=8,x1=s.x1-pad,y1=s.y1-pad,w=Math.max(s.x2-s.x1+pad*2,20),h=Math.max(s.y2-s.y1+pad*2,20);
     var css='.edge{fill:#fdfefd;stroke:#12211f;stroke-width:.42;stroke-linejoin:round}.dart{fill:none;stroke:#b45309;stroke-width:.34}.fold{stroke:#b45309;stroke-width:.2;stroke-dasharray:1.2 .8}.seam{fill:none;stroke:#0f766e;stroke-width:.3;stroke-dasharray:1.4 1}.grain{stroke:#0e7490;stroke-width:.28}.grainfill{fill:#0e7490}.lbl{font-family:sans-serif;font-size:1.5px;fill:#5d716d}.panel{font-family:sans-serif;font-size:2px;font-weight:700;fill:#12211f;letter-spacing:.3px}.ttl{font-family:sans-serif;font-size:1.9px;font-weight:700;fill:#0f766e}';
     var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+R(w)+'cm" height="'+R(h)+'cm" viewBox="'+R(x1)+' '+R(y1)+' '+R(w)+' '+R(h)+'"><style>'+css+'</style><rect x="'+R(x1)+'" y="'+R(y1)+'" width="'+R(w)+'" height="'+R(h)+'" fill="#fff"/>'+s.p.join('')+s.t.join('')+'</svg>';
     return{svg:svg,note:NOTES[key]||'',name:NAMES[key]||key,w:w,h:h};
   }
-  window.TC={FIELDS:FIELDS,DEFAULTS:DEFAULTS,buildSVG:buildSVG,NAMES:NAMES,NOTES:NOTES,debug:{neckInfo:neckInfo,arcPts:arcPts,plen:plen}};
+  window.TC={FIELDS:FIELDS,DEFAULTS:DEFAULTS,validateMeasurements:validateMeasurements,buildSVG:buildSVG,NAMES:NAMES,NOTES:NOTES,debug:{neckInfo:neckInfo,arcPts:arcPts,plen:plen}};
 })();
