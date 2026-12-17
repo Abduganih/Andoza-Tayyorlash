@@ -60,6 +60,11 @@ const validSvg={createSVGPoint(){return{x:0,y:0,matrixTransform(){return{x:1.26,
 assert.deepEqual(JSON.parse(JSON.stringify(clientToSvgPoint({clientX:1,clientY:1},validSvg,true))),{x:1.3,y:2.3});
 assert.equal(clientToSvgPoint({clientX:NaN,clientY:1},validSvg,true),null);
 
+const snapToMm=window.TikuvCADEditor.snapToMm;
+assert.equal(snapToMm(1.26),1.3,'1 mm snap rounds CAD coordinates to tenths of a centimeter');
+assert.equal(snapToMm(-1.26),-1.3,'1 mm snap is symmetric for negative coordinates');
+assert.equal(snapToMm(NaN),null,'non-finite coordinates must not be snapped');
+assert.equal(snapToMm(Infinity),null,'infinite coordinates must not be snapped');
 const viewBoxForZoom=window.TikuvCADEditor.viewBoxForZoom;
 assert.deepEqual(JSON.parse(JSON.stringify(viewBoxForZoom({x:10,y:20,width:100,height:80},2))),[35,40,50,40],'2x zoom must halve the viewBox around its center');
 assert.deepEqual(JSON.parse(JSON.stringify(viewBoxForZoom({x:10,y:20,width:100,height:80},1))),[10,20,100,80],'1x zoom must preserve the original viewBox');
