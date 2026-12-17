@@ -69,6 +69,13 @@ for(const type of types){
  if(!Number.isFinite(d.frontSideSeamCm)||!Number.isFinite(d.backSideSeamCm)||Math.abs(d.sideSeamDifferenceCm-sideDiff)>0.001)bad(type+' side seam audit metrics invalid');
  else console.log('OK  | '+type+' front/back side seams measured; difference '+(sideDiff*10).toFixed(1)+' mm');
  if(d.sideSeamToleranceCm!==0.5||d.sideSeamStatus!==(sideDiff<=0.5?'mos':'tekshirish'))bad(type+' side seam tolerance status incorrect');
+ const notchPaths=(r.svg.match(/class="notch"/g)||[]).length;
+ if(notchPaths!==6)bad(type+' expected 6 red sleeve/armhole notch marks, got '+notchPaths);
+ else console.log('OK  | '+type+' front single and back double notches drawn on body and sleeve');
+ const notchFractions=[d.frontArmNotchCm/d.frontArmholeCm,d.backArmNotchCm/d.backArmholeCm,d.sleeveFrontNotchCm/(d.sleeveCapCm/2),d.sleeveBackNotchCm/(d.sleeveCapCm/2)];
+ if(notchFractions.some((v,i)=>!Number.isFinite(v)||Math.abs(v-[0.65,0.65,0.35,0.65][i])>0.015))bad(type+' notch positions are not placed at their seam fractions');
+ else console.log('OK  | '+type+' notch positions use measured seam-length fractions');
+
  else console.log('OK  | '+type+' side seam tolerance warning is consistent');
 
 }
