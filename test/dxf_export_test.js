@@ -12,4 +12,13 @@ const tunicSvg=patternBox.TC.buildSVG('tunika',patternBox.TC.DEFAULTS.ayol).svg;
 const tunicDxf=D.svgToDxf(tunicSvg);
 assert(tunicDxf.includes('8\nNOTCH\n'),'tunic notches must be exported to NOTCH layer');
 assert(!/NaN|Infinity/.test(tunicDxf),'DXF must not contain invalid numeric values');
+// SVG affine transforms must be applied to exported millimetre coordinates.
+const transformed=D.svgToDxf('<svg><g transform="translate(2 3)"><g transform="scale(2)"><line class="grain" x1="1" y1="1" x2="2" y2="1"/></g></g></svg>');
+assert(transformed.includes('10\n40\n20\n-50\n'),'nested translate + scale must transform the first point');
+assert(transformed.includes('11\n60\n21\n-50\n'),'nested translate + scale must transform the second point');
+const rotated=D.svgToDxf('<svg><g transform="translate(10 0) rotate(90)"><line x1="1" y1="0" x2="2" y2="0"/></g></svg>');
+assert(rotated.includes('10\n100\n20\n-10\n'),'rotation and translation must be composed');
+const matrix=D.svgToDxf('<svg><g transform="matrix(2 0 0 3 1 4)"><line x1="1" y1="1" x2="2" y2="2"/></g></svg>');
+assert(matrix.includes('10\n30\n20\n-70\n'),'matrix transform must be supported');
+assert.throws(()=>D.svgToDxf('<svg><g transform="perspective(2)"><line x1="0" y1="0" x2="1" y2="1"/></g></svg>'),/Qo‘llanmaydigan SVG transform/,'unsupported transforms must fail explicitly');
 console.log('DXF export tests: all tests passed');
