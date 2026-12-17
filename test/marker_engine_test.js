@@ -13,6 +13,11 @@ assert(Math.abs(ob.maxX-21)<1e-8&&Math.abs(ob.maxY-31)<1e-8,'seam allowance has 
 assert.throws(()=>M.offsetPolygon(parts[0].contour.map(s=>s.a),-1),/manfiy/);
 
 assert.strictEqual(r.placements.filter(p=>p.partId==='front').length,2);assert.strictEqual(r.placements.find(p=>p.partId==='sleeve').rotation,0);assert.deepStrictEqual(r.placements.find(p=>p.partId==='sleeve').allowedRotations,[0],'grainline detail must never rotate');assert.deepStrictEqual(r.placements.find(p=>p.partId==='front').allowedRotations,[0,90,270],'half-turn stays disabled unless explicitly enabled');const frontPlacement=r.placements.find(p=>p.partId==='front');assert.strictEqual(frontPlacement.seamAllowance,1,'marker output must retain the configured seam allowance');const markerSvg=M.toSvg(r);assert(markerSvg.includes('data-role="cut-line"'));assert(markerSvg.includes('data-role="stitch-line"'));assert(markerSvg.includes('stroke-dasharray'), 'stitch line must be visually distinct from the cut line');assert(markerSvg.includes('class="grain"'),'grainline must appear in marker output');assert(markerSvg.includes('data-role="notch"'),'notch marks must appear in marker output');
+const notchTag=(markerSvg.match(/<line[^>]*data-role="notch"[^>]*>/)||[])[0];
+assert(notchTag,'notch must be emitted as a geometric line');
+const notchX1=Number((notchTag.match(/x1="([^"]+)"/)||[])[1]);
+const notchX2=Number((notchTag.match(/x2="([^"]+)"/)||[])[1]);
+assert(Math.abs(Math.abs(notchX2-notchX1)-0.7)<0.002,'notch must connect cut edge to projected stitch line by seam allowance width');
 assert.throws(()=>M.pack(parts,{fabricWidth:2}),/noto‘g‘ri/);
 const rotated=M.rotatePolygon([{x:0,y:0},{x:4,y:0},{x:4,y:2},{x:0,y:2}],180);assert.deepStrictEqual(rotated,[{x:0,y:0},{x:-4,y:0},{x:-4,y:-2},{x:0,y:-2}],'180 degree transform must preserve exact geometry');
 const halfTurn=M.pack([parts[0]],{fabricWidth:60,gap:1,margin:1,allowHalfTurn:true});assert.deepStrictEqual(halfTurn.placements[0].allowedRotations,[0,180]);
