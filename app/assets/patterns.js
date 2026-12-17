@@ -212,8 +212,9 @@
     return{sheet:s,w:s.x2-s.x1,h:bottom};
   }
   var DRAW={tunika:tunika,koylak:koylak,libos:libos,yubka:yubka,shim:shim,yeng:yeng,yoqa:yoqa};
-  var NAMES={tunika:'Uzun erkin tunika',koylak:'Ko‘ylak — to‘liq komplekt',libos:'Libos asosi',yubka:'Yubka',shim:'Shim',yeng:'Yeng',yoqa:'Yoqa + manjet'};
+  var NAMES={blueDress:'BLUE DRESS · 42–54',tunika:'Uzun erkin tunika',koylak:'Ko‘ylak — to‘liq komplekt',libos:'Libos asosi',yubka:'Yubka',shim:'Shim',yeng:'Yeng',yoqa:'Yoqa + manjet'};
   var NOTES={
+    blueDress:'BLUE DRESS: standart 48-razmer bazasi va 42–54 rangli gradatsiya. Barcha detallar taxminiy blok sifatida chizilgan; ishlab chiqarishdan oldin maket va chok mosligini tekshirish shart.',
     tunika:'Uzun erkin tunika: old/orqa bo‘laklar va egri qo‘l o‘mizlari namunaviy o‘lchovlar asosida chiziladi. Yeng boshi egri uzunligi old va orqa qo‘l o‘mizi yig‘indisiga 1.2 sm o‘tqazma qo‘shib moslanadi. Ko‘krak va bo‘ksaga yarim aylanada 6.5 sm erkinlik. Yoqa va stoyka hozircha alohida bazaviy hisob; bo‘yin o‘mizi bilan yakuniy tekshiruv talab qiladi. Chok haqlari alohida qo‘shilmagan. Sinov maketsiz ishlab chiqarishga yubormang.',
     koylak:'To‘liq ko‘ylak komplekti: old va orqa tana bo‘laklari, ikki yeng, yoqa bargi va stoykasi, ikki manjet, old planka jufti va ko‘krak cho‘ntagi. Mato bichishdan oldin yeng boshi uzunligini qo‘l oʻmizi bilan, yoqa chokini boʻyin oʻmizi bilan solishtirib tekshiring. Chok haqlari modelga qarab qo‘shiladi; chop etishdan oldin 5 sm nazorat kvadratini tekshiring.',
     libos:'Old va orqa boʻlaklar alohida chiziladi. Koʻkrak erkinligi +4 sm, bel +1 sm, boʻksa +3 sm qoʻshilgan. Yelka va yon choklar 1 sm, boʻyin va qoʻl oʻmizi 0,7–1 sm haq qoldirib kesiladi.',
@@ -223,6 +224,7 @@
     yoqa:'Stoykaning pastki choki boʻyin chokining yarmiga teng (bargacha tugma haqi qoʻshilgan) — shuning uchun yoqa boʻyinga aniq oʻtiradi. Bargning pastki choki stoyka yuqori chokiga mos. Manjet uzunligi = bilak aylanasi + 2 sm erkinlik + tugma haqi. Uchala boʻlak ham CB da buklanadi, haq 1 sm.'
   };
   function buildSVG(key,m){
+    if(key==='blueDress'&&window.TCBlueDress)return window.TCBlueDress.build();
     var res=(DRAW[key]||libos)(m),s=res.sheet,pad=8,x1=s.x1-pad,y1=s.y1-pad,w=Math.max(s.x2-s.x1+pad*2,20),h=Math.max(s.y2-s.y1+pad*2,20);
     var css='.notch{fill:none;stroke:#b91c1c;stroke-width:.55;stroke-linecap:round}.edge{fill:#fdfefd;stroke:#12211f;stroke-width:.42;stroke-linejoin:round}.dart{fill:none;stroke:#b45309;stroke-width:.34}.fold{stroke:#b45309;stroke-width:.2;stroke-dasharray:1.2 .8}.seam{fill:none;stroke:#0f766e;stroke-width:.3;stroke-dasharray:1.4 1}.grain{stroke:#0e7490;stroke-width:.28}.grainfill{fill:#0e7490}.lbl{font-family:sans-serif;font-size:1.5px;fill:#5d716d}.panel{font-family:sans-serif;font-size:2px;font-weight:700;fill:#12211f;letter-spacing:.3px}.ttl{font-family:sans-serif;font-size:1.9px;font-weight:700;fill:#0f766e}';
     var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+R(w)+'cm" height="'+R(h)+'cm" viewBox="'+R(x1)+' '+R(y1)+' '+R(w)+' '+R(h)+'"><style>'+css+'</style><rect x="'+R(x1)+'" y="'+R(y1)+'" width="'+R(w)+'" height="'+R(h)+'" fill="#fff"/>'+s.p.join('')+s.t.join('')+'</svg>';
