@@ -59,7 +59,7 @@ function svgToDxf(svgText,steps){
   if(/^<g\b/.test(tag)){var tr=(tag.match(/\btransform="([^"]*)"/)||[])[1]||'',m=tr.match(/translate\(\s*([-+.\d]+)(?:[ ,]+([-+.\d]+))?\s*\)/),p=stack[stack.length-1];stack.push({x:p.x+(m?Number(m[1]):0),y:p.y+(m&&m[2]?Number(m[2]):0)});return;}
   var pos=stack[stack.length-1],cl=(tag.match(/\bclass="([^"]*)"/)||[])[1]||'edge',role=(tag.match(/\bdata-role="([^"]*)"/)||[])[1]||'';
   if(/^<path\b/.test(tag)){var d=(tag.match(/\bd="([^"]*)"/)||[])[1];if(!d)return;var p=parsePath(d,steps);out.push(poly(p.points,p.closed,layer(cl,role),pos.x,pos.y));}
-  else{var a={};['x1','y1','x2','y2'].forEach(function(k){var m=tag.match(new RegExp('\\b'+k+'="([^"]*)"'));a[k]=m?Number(m[1]):0;});out.push(line(a.x1,a.y1,a.x2,a.y2,layer(cl),pos.x,pos.y));}
+  else{var a={};['x1','y1','x2','y2'].forEach(function(k){var m=tag.match(new RegExp('\\b'+k+'="([^"]*)"'));a[k]=m?Number(m[1]):0;});out.push(line(a.x1,a.y1,a.x2,a.y2,layer(cl,role),pos.x,pos.y));}
  });
  var layers=['CUT','SEAM','NOTCH','DART','FOLD','GRAIN'];
  var head='0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n'+layers.length+'\n';
