@@ -56,6 +56,11 @@ const squareId=productionDoc.addPart({name:'Sinov kvadrati',allowance:0.7,grainl
  {type:'line',a:{x:0,y:10},b:{x:0,y:0}}
 ]});
 assert.strictEqual(productionDoc.validateProduction().valid,true,'yopiq va tanda ipi bor detal tekshiruvdan o‘tishi kerak');
+const savedEndpoint=productionDoc.part(squareId).contour[0].b;
+productionDoc.part(squareId).contour[0].b=null;
+assert.doesNotThrow(()=>productionDoc.validateProduction(),'production validation must report malformed geometry instead of crashing');
+assert.strictEqual(productionDoc.validateProduction().valid,false,'malformed contour endpoint must fail production validation');
+productionDoc.part(squareId).contour[0].b=savedEndpoint;
 const seam=productionDoc.buildAllowanceContour(squareId);
 assert.strictEqual(seam.closed,true);
 assert.strictEqual(seam.allowanceCm,0.7);
