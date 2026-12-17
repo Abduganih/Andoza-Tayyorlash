@@ -64,6 +64,40 @@
     out.push(point(points[points.length-1].x+last.nx*amount,points[points.length-1].y+last.ny*amount));
     return out;
   }
+  function polygonArea(points) {
+    var area=0;
+    for(var i=0;i<points.length;i++){var a=points[i],b=points[(i+1)%points.length];area+=a.x*b.y-b.x*a.y;}
+    return area/2;
+  }
+  function offsetPolygon(points, amount, miterLimit) {
+    if(!Array.isArray(points)||points.length<3) throw new RangeError('Yopiq offset uchun kamida 3 nuqta kerak');
+    if(!Number.isFinite(amount)) throw new TypeError('Offset masofasi son bo‘lishi kerak');
+    miterLimit=miterLimit===undefined?4:miterLimit;
+    if(!Number.isFinite(miterLimit)||miterLimit<1) throw new RangeError('Miter chegarasi kamida 1 bo‘lishi kerak');
+    var src=points.map(function(p){return point(p.x,p.y);}),clean=[];
+    src.forEach(function(p){if(!clean.length||distance(clean[clean.length-1],p)>1e-9)clean.push(p);});
+    if(clean.length>2&&distance(clean[0],clean[clean.length-1])<1e-9)clean.pop();
+    if(clean.length<3) throw new RangeError('Offset konturida kamida 3 ta turli nuqta bo‘lishi kerak');
+    var area=polygonArea(clean);
+    if(Math.abs(area)<1e-9) throw new RangeError('Kontur yuzasi nolga teng');
+    var sign=area>0?1:-1,d=amount*sign,normals=[];
+    for(var i=0;i<clean.length;i++){
+      var a=clean[i],b=clean[(i+1)%clean.length],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+      if(len<1e-9) throw new RangeError('Konturda nol uzunlikdagi qirra bor');
+      normals.push({x:dy/len*d,y:-dx/len*d,dx:dx,dy:dy});
+    }
+    var out=[];
+    for(var j=0;j<clean.length;j++){
+      var prev=normals[(j+clean.length-1)%clean.length],next=normals[j],v=clean[j];
+      var p1=point(v.x+prev.x,v.y+prev.y),p2=point(v.x+next.x,v.y+next.y);
+      var hit=lineIntersection(p1,point(p1.x+prev.dx,p1.y+prev.dy),p2,point(p2.x+next.dx,p2.y+next.dy));
+      if(!hit){out.push(point((p1.x+p2.x)/2,(p1.y+p2.y)/2));continue;}
+      if(Math.abs(amount)>1e-9&&distance(hit,v)>Math.abs(amount)*miterLimit){out.push(p1,p2);}
+      else out.push(hit);
+    }
+    if(out.length<3) throw new RangeError('Offset natijasida kontur yaroqsiz');
+    return out;
+  }
   function transform(points, matrix) {
     if(!Array.isArray(matrix)||matrix.length!==6) throw new TypeError('Transform 6 ta qiymatdan iborat bo‘lishi kerak');
     return points.map(function(p){return point(matrix[0]*p.x+matrix[2]*p.y+matrix[4],matrix[1]*p.x+matrix[3]*p.y+matrix[5]);});
@@ -99,5 +133,5 @@
   function formatMm(cm){return String(roundMm(cmToMm(cm)).toFixed(1))+' mm';}
   root.TCCAD={version:'0.2.0',units:'cm',point:point,distance:distance,lerp:lerp,normalize:normalize,
     lineIntersection:lineIntersection,cubic:cubic,sampleCubic:sampleCubic,polylineLength:polylineLength,
-    bounds:bounds,offsetPolyline:offsetPolyline,transform:transform,path:path,cmToMm:cmToMm,mmToCm:mmToCm,roundMm:roundMm,pointMm:pointMm,angleDeg:angleDeg,cubicLength:cubicLength,segmentLength:segmentLength,formatMm:formatMm};
+    bounds:bounds,offsetPolyline:offsetPolyline,offsetPolygon:offsetPolygon,polygonArea:polygonArea,transform:transform,path:path,cmToMm:cmToMm,mmToCm:mmToCm,roundMm:roundMm,pointMm:pointMm,angleDeg:angleDeg,cubicLength:cubicLength,segmentLength:segmentLength,formatMm:formatMm};
 })(typeof window!=='undefined'?window:globalThis);
