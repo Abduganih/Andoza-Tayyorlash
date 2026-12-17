@@ -168,6 +168,18 @@ const boundaryCrossings=M.polygonBoundaryIntersections([
 assert(boundaryCrossings.some(p=>Math.abs(p.x-5)<1e-8&&Math.abs(p.y)<1e-8),'decomposed NFP union candidate generation must include intersecting region boundaries');
 
 
+// Marker inputs with malformed production marks must fail with a clear validation error.
+const badNotchPart=JSON.parse(JSON.stringify(parts[0]));
+badNotchPart.id='bad-notch';
+badNotchPart.name='Noto‘g‘ri kertikli detal';
+badNotchPart.notches=[{id:'bad-notch-1',at:null}];
+assert.throws(()=>M.pack([badNotchPart],{fabricWidth:80,gap:1,margin:1}),/kertik koordinatasi noto‘g‘ri/,'marker must reject malformed notch coordinates before nesting');
+const badGrainPart=JSON.parse(JSON.stringify(parts[0]));
+badGrainPart.id='bad-grain';
+badGrainPart.name='Noto‘g‘ri tanda ipli detal';
+badGrainPart.grainline={a:{x:0,y:0},b:{x:0,y:0}};
+assert.throws(()=>M.pack([badGrainPart],{fabricWidth:80,gap:1,margin:1}),/tanda ipi chizig‘i noto‘g‘ri/,'marker must reject zero-length grainline before nesting');
+
 // Cut-on-fold parts must never be silently nested as full standalone pieces.
 const foldedPart=Object.assign({},parts[0],{id:'folded-front',name:'Buklama old bo‘lak',cutOnFold:true});
 assert.throws(()=>M.pack([foldedPart],{fabricWidth:80,gap:1,margin:1}),/buklab kesiladigan detal.*foldLine geometriyasi/,'cut-on-fold part must be rejected until fold-line geometry is supported');
