@@ -70,12 +70,10 @@ function transformSelected(kind,value){
  if(kind==='rotate'&&!Number.isFinite(angle)){el('cadStatus').textContent='Burish burchagini to‘g‘ri kiriting';return;}
  if(kind==='rotate'&&Math.abs(angle)<1e-10){el('cadStatus').textContent='Burish burchagi nol bo‘lmasligi kerak';return;}
  snap();
- var c=selectedAnchor(it),co=Math.cos(angle),si=Math.sin(angle);
+ var c=selectedAnchor(it);
  function pointTransform(p){
-  var x=p.x-c.x,y=p.y-c.y;
-  if(kind==='rotate')return G.point(c.x+x*co-y*si,c.y+x*si+y*co);
-  if(kind==='mirrorX')return G.point(p.x,2*c.y-p.y);
-  return G.point(2*c.x-p.x,p.y);
+  if(kind==='rotate')return G.rotatePoint(p,c,Number(value));
+  return G.mirrorPoint(p,c,kind==='mirrorX'?'x':'y');
  }
  if(it.type==='point'||it.type==='notch')it.p=pointTransform(it.p);
  else if(it.type==='line'||it.type==='grainline'){it.a=pointTransform(it.a);it.b=pointTransform(it.b);}
