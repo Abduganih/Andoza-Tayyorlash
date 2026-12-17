@@ -7,22 +7,22 @@ function parsePath(d,steps){
  function add(px,py){if(!Number.isFinite(px)||!Number.isFinite(py))throw new Error('SVG koordinatasi noto‘g‘ri');out.push([px,py]);x=px;y=py;}
  while(i<t.length){
   if(/[a-zA-Z]/.test(t[i]))cmd=t[i++];
-  if(!cmd)break;
+  if(!cmd)throw new Error('SVG path buyrug‘i topilmadi');
   var rel=cmd===cmd.toLowerCase(),c=cmd.toUpperCase();
   if(c==='Z'){closed=true;x=sx;y=sy;cmd=null;continue;}
   if(c==='M'||c==='L'){
-   var a=Number(t[i++]),b=Number(t[i++]);if(!Number.isFinite(a)||!Number.isFinite(b))break;
+   var a=Number(t[i++]),b=Number(t[i++]);if(!Number.isFinite(a)||!Number.isFinite(b))throw new Error('SVG koordinatalari jufti yetishmaydi yoki noto‘g‘ri');
    if(rel){a+=x;b+=y;}add(a,b);
    if(c==='M'){sx=x;sy=y;cmd=rel?'l':'L';}
   }else if(c==='C'){
    var v=[];for(var k=0;k<6;k++)v.push(Number(t[i++]));
-   if(v.some(function(q){return !Number.isFinite(q);}))break;
+   if(v.some(function(q){return !Number.isFinite(q);}))throw new Error('Bezier koordinatalari to‘liq emas');
    if(rel){for(k=0;k<6;k+=2){v[k]+=x;v[k+1]+=y;}}
    var p0=[x,y],p1=[v[0],v[1]],p2=[v[2],v[3]],p3=[v[4],v[5]];
    for(var j=1;j<=steps;j++){var z=j/steps,u=1-z;add(u*u*u*p0[0]+3*u*u*z*p1[0]+3*u*z*z*p2[0]+z*z*z*p3[0],u*u*u*p0[1]+3*u*u*z*p1[1]+3*u*z*z*p2[1]+z*z*z*p3[1]);}
   }else if(c==='A'){
    var rx=Math.abs(Number(t[i++])),ry=Math.abs(Number(t[i++])),rot=Number(t[i++])*Math.PI/180,large=Number(t[i++]),sweep=Number(t[i++]),ex=Number(t[i++]),ey=Number(t[i++]);
-   if(![rx,ry,rot,large,sweep,ex,ey].every(Number.isFinite))break;
+   if(![rx,ry,rot,large,sweep,ex,ey].every(Number.isFinite))throw new Error('SVG yoy parametrlari to‘liq emas');
    if(rel){ex+=x;ey+=y;}
    if(rx<1e-9||ry<1e-9){add(ex,ey);continue;}
    var cos=Math.cos(rot),sin=Math.sin(rot),dx=(x-ex)/2,dy=(y-ey)/2;
@@ -39,7 +39,7 @@ function parsePath(d,steps){
    var arcSteps=Math.max(4,Math.ceil(Math.abs(delta)/(2*Math.PI)*steps));
    for(var ai=1;ai<=arcSteps;ai++){var ang=theta+delta*ai/arcSteps,ca=Math.cos(ang),sa=Math.sin(ang);add(cx+rx*cos*ca-ry*sin*sa,cy+rx*sin*ca+ry*cos*sa);}
   }else if(c==='H'||c==='V'){
-   var q=Number(t[i++]);if(!Number.isFinite(q))break;if(rel)q+=(c==='H'?x:y);add(c==='H'?q:x,c==='V'?q:y);
+   var q=Number(t[i++]);if(!Number.isFinite(q))throw new Error('SVG H/V koordinatasi noto‘g‘ri');if(rel)q+=(c==='H'?x:y);add(c==='H'?q:x,c==='V'?q:y);
   }else{throw new Error('DXF eksportida qo‘llanmaydigan SVG buyruq: '+cmd);}
  }
  return{points:out,closed:closed};
