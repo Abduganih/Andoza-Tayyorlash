@@ -184,7 +184,29 @@
     throw new TypeError('Noma’lum segment turi');
   }
   function formatMm(cm){return String(roundMm(cmToMm(cm)).toFixed(1))+' mm';}
-  root.TCCAD={version:'0.2.0',units:'cm',point:point,distance:distance,lerp:lerp,normalize:normalize,
+  // Sewing allowance is entered in millimetres; CAD geometry remains centimetres.
+  // Positive values expand outward independent of polygon winding.
+  function seamAllowance(points,allowanceMm,miterLimit){
+    if(!Number.isFinite(allowanceMm)||allowanceMm<=0)throw new RangeError('Chok haqi 0 mm dan katta bo‘lishi kerak');
+    var contour=offsetPolygon(points,mmToCm(allowanceMm),miterLimit);
+    return{points:contour,allowanceMm:allowanceMm,unit:'cm',sourceArea:polygonArea(points),resultArea:polygonArea(contour)};
+  }
+  // A notch is a short mark from the cut edge into the garment piece.
+  function notchGeometry(points,edgeIndex,distanceMm,depthMm){
+    if(!Array.isArray(points)||points.length<3)throw new RangeError('Kertik uchun yopiq kontur kerak');
+    if(polygonSelfIntersections(points).length)throw new RangeError('Kertik konturi o‘zini kesib o‘tadi');
+    if(!Number.isInteger(edgeIndex)||edgeIndex<0||edgeIndex>=points.length)throw new RangeError('Kertik qirrasi indeksi noto‘g‘ri');
+    if(!Number.isFinite(distanceMm)||distanceMm<0)throw new RangeError('Kertik masofasi manfiy bo‘lmasligi kerak');
+    if(!Number.isFinite(depthMm)||depthMm<=0)throw new RangeError('Kertik chuqurligi 0 mm dan katta bo‘lishi kerak');
+    var a=points[edgeIndex],b=points[(edgeIndex+1)%points.length],len=distance(a,b),along=mmToCm(distanceMm);
+    if(len<1e-9)throw new RangeError('Kertik qirrasi uzunligi nol');
+    if(along>len+1e-9)throw new RangeError('Kertik masofasi qirra uzunligidan oshib ketdi');
+    var sign=polygonArea(points)>0?1:-1,dx=(b.x-a.x)/len,dy=(b.y-a.y)/len;
+    var at=point(a.x+dx*Math.min(along,len),a.y+dy*Math.min(along,len));
+    var inward=point(-dy*sign,dx*sign),end=point(at.x+inward.x*mmToCm(depthMm),at.y+inward.y*mmToCm(depthMm));
+    return{edgeIndex:edgeIndex,at:at,end:end,distanceMm:distanceMm,depthMm:depthMm,unit:'cm'};
+  }
+  root.TCCAD={version:'0.3.0',units:'cm',point:point,distance:distance,lerp:lerp,normalize:normalize,
     lineIntersection:lineIntersection,cubic:cubic,sampleCubic:sampleCubic,flattenCubic:flattenCubic,polylineLength:polylineLength,
-    bounds:bounds,offsetPolyline:offsetPolyline,offsetPolygon:offsetPolygon,polygonArea:polygonArea,polygonSelfIntersections:polygonSelfIntersections,transform:transform,path:path,cmToMm:cmToMm,mmToCm:mmToCm,roundMm:roundMm,pointMm:pointMm,angleDeg:angleDeg,cubicLength:cubicLength,segmentLength:segmentLength,formatMm:formatMm};
+    bounds:bounds,offsetPolyline:offsetPolyline,offsetPolygon:offsetPolygon,polygonArea:polygonArea,polygonSelfIntersections:polygonSelfIntersections,transform:transform,path:path,cmToMm:cmToMm,mmToCm:mmToCm,roundMm:roundMm,pointMm:pointMm,angleDeg:angleDeg,cubicLength:cubicLength,segmentLength:segmentLength,formatMm:formatMm,seamAllowance:seamAllowance,notchGeometry:notchGeometry};
 })(typeof window!=='undefined'?window:globalThis);
