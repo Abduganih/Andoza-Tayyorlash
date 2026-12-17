@@ -14,9 +14,9 @@ function fromSvg(svgText,options){
  if(!Number.isFinite(allowance)||allowance<0)throw new Error('SVG chok haqi qiymati noto‘g‘ri');
  var groups=svgText.match(/<g data-piece="[^"]+"[^>]*>[\s\S]*?<\/g>/g)||[];
  if(!groups.length){
-  var legacy=svgText.match(/<path[^>]*class="[^"]*edge[^"]*"[^>]*>/g)||[];
-  groups=legacy.map(function(tag,index){return'<g data-piece="Detal '+(index+1)+'">'+tag+'</g>';});
-  if(!groups.length)throw new Error('SVG ichida yopiq edge konturlari topilmadi');
+  var legacy=svgText.match(/<path\b[^>]*>/g)||[];
+  groups=legacy.filter(function(tag){var cl=attr(tag,'class')||'';return !/(seam|grain|notch|dimension|label)/i.test(cl);}).map(function(tag,index){return'<g data-piece="Detal '+(index+1)+'">'+tag.replace('<path','<path class="edge"')+'</g>';});
+  if(!groups.length)throw new Error('SVG ichida import qilinadigan yopiq path konturi topilmadi');
  }
  var doc=root.TCPatternDocument.create({name:options.name||'Joriy chizma marker importi',category:'Ishlab chiqarish SVG',baseSize:options.baseSize||48});
  var count=0,foldCount=0;
