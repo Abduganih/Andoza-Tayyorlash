@@ -60,7 +60,7 @@ function fromDxf(dxfText,options){
  var entities=false,records=[],current=null;
  pairs.forEach(function(p){
   if(p.code==='2'&&p.value==='ENTITIES'){entities=true;return;}
-  if(p.code==='0'&&p.value==='ENDSEC'){entities=false;current=null;return;}
+  if(p.code==='0'&&p.value==='ENDSEC'){if(current)records.push(current);entities=false;current=null;return;}
   if(!entities)return;
   if(p.code==='0'){if(current)records.push(current);current={type:p.value,items:[]};}
   else if(current)current.items.push(p);
