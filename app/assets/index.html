@@ -51,6 +51,14 @@
   </details>
 
 </div>
+<div class="card import-card">
+ <h3>📂 Tayyor andozani ochish</h3>
+ <p class="hint">SVG va DXF konturlarini andoza detallariga import qiladi. PDF ko‘rish uchun ochiladi. AI fayli PDF/SVG ichiga joylangan bo‘lsa o‘qiladi.</p>
+ <label class="fl">Telefon xotirasidan fayl tanlang<input id="externalPatternFile" type="file" accept=".svg,.dxf,.pdf,.ai,.json,image/svg+xml,application/dxf,application/pdf,application/json"></label>
+ <div class="row wrap"><label class="fl">DXF birliklari<select id="externalDxfUnits"><option value="mm" selected>mm — millimetr</option><option value="cm">cm — santimetr</option><option value="inch">inch — dyuym</option></select></label></div>
+ <p class="cad-status" id="externalImportStatus">SVG / DXF / PDF / AI / JSON fayl tanlanmagan.</p>
+ <div id="externalPatternPreview" class="grade-preview" aria-live="polite"></div>
+ </div>
 <div class="card grading-card">
  <h3>Gradatsiya 42–54 · Professional</h3>
  <p class="hint">Ishlab chiqarish andozasi JSON faylini va tekshirilgan nuqta qoidalarini yuklang. Qoidalar bo‘lmasa razmerlar o‘zboshimchalik bilan o‘zgartirilmaydi.</p>
