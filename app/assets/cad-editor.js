@@ -133,9 +133,32 @@
   function nearest(p){var best=null,dist=Infinity;items.forEach(function(it){var z=Infinity;if(it.type==='point')z=d(p,it.p);else if(it.type==='line'||it.type==='offset'||it.type==='measure')z=lineDistance(p,it.a,it.b);else if(it.type==='curve'){z=curveDistance(p,it.a,it.c1,it.c2,it.b,null);}if(z<dist){dist=z;best=it;}});return dist<1.2?best:null;}
   function bezier(it,t){var u=1-t;return{x:u*u*u*it.a.x+3*u*u*t*it.c1.x+3*u*t*t*it.c2.x+t*t*t*it.b.x,y:u*u*u*it.a.y+3*u*u*t*it.c1.y+3*u*t*t*it.c2.y+t*t*t*it.b.y};}
   function node(tag,attrs){return el(tag,attrs);}
+  function gridForViewBox(vb,limit){
+    if(!vb||![vb.x,vb.y,vb.width,vb.height].every(Number.isFinite)||vb.width<=0||vb.height<=0)return [];
+    limit=Number.isInteger(limit)&&limit>0?limit:5000;
+    var step=.1,x0=Math.ceil(vb.x/step-1e-8),x1=Math.floor((vb.x+vb.width)/step+1e-8),y0=Math.ceil(vb.y/step-1e-8),y1=Math.floor((vb.y+vb.height)/step+1e-8);
+    var count=(x1-x0+1)+(y1-y0+1);if(!Number.isFinite(count)||count>limit)return [];
+    var lines=[];for(var ix=x0;ix<=x1;ix++){var x=ix*step;lines.push({axis:'x',value:Number(x.toFixed(4)),major:ix%10===0});}
+    for(var iy=y0;iy<=y1;iy++){var y=iy*step;lines.push({axis:'y',value:Number(y.toFixed(4)),major:iy%10===0});}
+    return lines;
+  }
+  function drawGrid(){
+    if(!svg)return;var old=svg.querySelector('#cad-grid-layer');if(old)old.remove();
+    var a=(svg.getAttribute('viewBox')||'').trim().split(/[ ,]+/).map(Number);
+    if(a.length!==4||!a.every(Number.isFinite)||a[2]<=0||a[3]<=0)return;
+    var vb={x:a[0],y:a[1],width:a[2],height:a[3]},lines=gridForViewBox(vb,5000);if(!lines.length)return;
+    var g=node('g',{id:'cad-grid-layer','data-editor-only':'true','pointer-events':'none'}),minor=[],major=[];
+    lines.forEach(function(q){var target=q.major?major:minor;if(q.axis==='x')target.push('M'+q.value+','+vb.y+'V'+(vb.y+vb.height));else target.push('M'+vb.x+','+q.value+'H'+(vb.x+vb.width));});
+    if(minor.length)g.appendChild(node('path',{d:minor.join(' '),fill:'none',stroke:'#dbe4e8','stroke-width':'.012','vector-effect':'non-scaling-stroke'}));
+    if(major.length)g.appendChild(node('path',{d:major.join(' '),fill:'none',stroke:'#aebfc8','stroke-width':'.025','vector-effect':'non-scaling-stroke'}));
+    var labels=node('g',{fill:'#526875','font-size':'.65','font-family':'sans-serif','pointer-events':'none'});
+    lines.forEach(function(q){if(!q.major)return;if(q.axis==='x'){var tx=node('text',{x:q.value+.08,y:vb.y+.8,'paint-order':'stroke',stroke:'#fff','stroke-width':'.12'});tx.textContent=String(Math.round(q.value));labels.appendChild(tx);}else{var ty=node('text',{x:vb.x+.12,y:q.value-.08,'paint-order':'stroke',stroke:'#fff','stroke-width':'.12'});ty.textContent=String(Math.round(q.value));labels.appendChild(ty);}});
+    g.appendChild(labels);
+    var bg=svg.querySelector('rect');if(bg&&bg.parentNode===svg)svg.insertBefore(g,bg.nextSibling);else svg.insertBefore(g,svg.firstChild);
+  }
   function render(){
     if(!svg)return;
-    var old=svg.querySelector('#cad-user-layer');if(old)old.remove();
+    drawGrid();\n    var old=svg.querySelector('#cad-user-layer');if(old)old.remove();
     overlay=node('g',{id:'cad-user-layer','data-layer':'user'});
     items.forEach(function(it){
       var attrs={fill:'none',stroke:it.id===selected?'#d97706':'#2563eb','stroke-width':it.id===selected?'.55':'.35','vector-effect':'non-scaling-stroke'};
@@ -241,6 +264,6 @@
   function viewBoxForZoom(viewBox,scale,centerViewBox){if(!viewBox||!Number.isFinite(scale)||scale<=0||![viewBox.x,viewBox.y,viewBox.width,viewBox.height].every(Number.isFinite)||viewBox.width<=0||viewBox.height<=0)return null;scale=Math.max(.25,Math.min(8,scale));var w=viewBox.width/scale,h=viewBox.height/scale,c=centerViewBox&&[centerViewBox.x,centerViewBox.y,centerViewBox.width,centerViewBox.height].every(Number.isFinite)&&centerViewBox.width>0&&centerViewBox.height>0?centerViewBox:viewBox,cx=c.x+c.width/2,cy=c.y+c.height/2;return[cx-w/2,cy-h/2,w,h];}
   function setZoom(scale){if(!svg||!homeViewBox)return false;var a=(svg.getAttribute('viewBox')||'').trim().split(/[ ,]+/).map(Number),current=a.length===4&&a.every(Number.isFinite)?{x:a[0],y:a[1],width:a[2],height:a[3]}:homeViewBox;var vb=viewBoxForZoom(homeViewBox,scale,current);if(!vb)return false;svg.setAttribute('viewBox',vb.join(' '));return true;}
   function fitView(){if(!svg||!homeViewBox)return false;svg.setAttribute('viewBox',[homeViewBox.x,homeViewBox.y,homeViewBox.width,homeViewBox.height].join(' '));return true;}
-  root.TikuvCADEditor={createHistory:createHistory,attach:attach,setTool:setTool,setZoom:setZoom,fitView:fitView,viewBoxForZoom:viewBoxForZoom,undo:undo,redo:redo,clear:clear,getItems:function(){return clone(items);},getBasePaths:function(){return basePaths.map(function(p){return{index:p.index,d:p.d};});},setDocumentKey:setDocumentKey,applyManual:applyManual,deleteSelected:deleteSelected,duplicateSelected:duplicateSelected,resetBase:resetBase,parsePath:parsePath,pathString:pathString,curveDistance:curveDistance,clientToSvgPoint:clientToSvgPoint,snapToMm:snapToMm};
+  root.TikuvCADEditor={createHistory:createHistory,attach:attach,setTool:setTool,setZoom:setZoom,fitView:fitView,viewBoxForZoom:viewBoxForZoom,gridForViewBox:gridForViewBox,undo:undo,redo:redo,clear:clear,getItems:function(){return clone(items);},getBasePaths:function(){return basePaths.map(function(p){return{index:p.index,d:p.d};});},setDocumentKey:setDocumentKey,applyManual:applyManual,deleteSelected:deleteSelected,duplicateSelected:duplicateSelected,resetBase:resetBase,parsePath:parsePath,pathString:pathString,curveDistance:curveDistance,clientToSvgPoint:clientToSvgPoint,snapToMm:snapToMm};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind();
 })(window);
