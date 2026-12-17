@@ -2,9 +2,19 @@
 (function (root) {
   'use strict';
   var NS='http://www.w3.org/2000/svg', KEY='tikuvcad.cad.layers.v1';
-  var tool='select', items=[], selected=null, pending=[], history=[], future=[], undoStack=[], redoStack=[], svg=null, overlay=null, readout=null;
+  var tool='select', items=[], selected=null, pending=[], timeline=createHistory(120), svg=null, overlay=null, readout=null;
   var drag=null, snap=true, bound=false, documentKey='libos', basePaths=[], baseSelected=null, baseHistory=[], baseFuture=[];
   var activePointers={},multiTouch=false,gestureLock=false,lastCentroid=null;
+  function createHistory(limit){
+    var undo=[],redo=[],max=Number.isInteger(limit)&&limit>0?limit:120;
+    return{
+      record:function(type,before){if(type!=='base'&&type!=='items')throw new TypeError('Noma’lum CAD tarixi turi');undo.push({type:type,before:before});if(undo.length>max)undo.shift();redo=[];},
+      undo:function(snapshot){var action=undo.pop();if(!action)return null;redo.push({type:action.type,before:snapshot(action.type)});return action;},
+      redo:function(snapshot){var action=redo.pop();if(!action)return null;undo.push({type:action.type,before:snapshot(action.type)});return action;},
+      clear:function(){undo=[];redo=[];},
+      sizes:function(){return{undo:undo.length,redo:redo.length};}
+    };
+  }
   function centroid(){var ids=Object.keys(activePointers);if(!ids.length)return null;var x=0,y=0;ids.forEach(function(id){x+=activePointers[id].x;y+=activePointers[id].y;});return{x:x/ids.length,y:y/ids.length};}
   function storageKey(){return KEY+'.'+documentKey;}
   function baseKey(){return KEY+'.base.'+documentKey;}
@@ -52,7 +62,7 @@
   function refreshBase(){if(!svg)return;var previous={};basePaths.forEach(function(p){previous[p.index]=p.originalD;});basePaths=[];var stored=readBase(),warnings=[];Array.prototype.forEach.call(svg.querySelectorAll('path.edge'),function(path,index){var original=previous[index]||path.getAttribute('d'),d0=stored[index]||original,segs;try{segs=parsePath(d0);}catch(e){warnings.push('Detal konturi '+(index+1)+' tahrirlash uchun o‘qilmadi: '+e.message);return;}if(stored[index])path.setAttribute('d',d0);basePaths.push({index:index,path:path,d:d0,originalD:original,segs:segs,matrix:matrixFor(path),edited:!!stored[index]});});if(warnings.length)updateReadout(warnings[0]+' · Asl chizma saqlab qolindi');}
   function drawBaseHandles(){if(!overlay||!baseSelected)return;var bp=basePaths.find(function(x){return x.index===baseSelected.index;});if(!bp)return;var seg=bp.segs[baseSelected.si];if(!seg)return;var pts=seg.type==='C'?[['c1',seg.c1],['c2',seg.c2],['p',seg.p]]:(seg.type==='M'||seg.type==='L')?[['p',seg.p]]:[];pts.forEach(function(pair){var p=transformPoint(bp.matrix,pair[1]),active=baseSelected.handle===pair[0];overlay.appendChild(node('circle',{cx:p.x,cy:p.y,r:active?1.35:.8,fill:active?'#dc2626':'#0f766e',stroke:'#fff','stroke-width':'.25','data-base':'1'}));});}
   function baseSnapshot(){return JSON.stringify(basePaths.map(function(p){return{index:p.index,d:p.d};}));}
-  function recordUndo(type,before){undoStack.push({type:type,before:before});if(undoStack.length>120)undoStack.shift();redoStack=[];}
+  function recordUndo(type,before){timeline.record(type,before);}
   function restoreItems(raw){items=JSON.parse(raw||'[]');selected=null;pending=[];save();render();}
   function checkpointBase(){recordUndo('base',baseSnapshot());}
   function restoreBase(raw){var arr=JSON.parse(raw||'[]'),map={};arr.forEach(function(x){map[x.index]=x.d;});basePaths.forEach(function(p){if(map[p.index]){p.d=map[p.index];p.segs=parsePath(p.d);p.path.setAttribute('d',p.d);p.edited=true;}else{p.d=p.originalD;p.segs=parsePath(p.originalD);p.path.setAttribute('d',p.originalD);p.edited=false;}});saveBase();render();}
@@ -87,14 +97,15 @@
     basePaths.forEach(function(p){p.d=p.originalD;p.segs=parsePath(p.originalD);p.path.setAttribute('d',p.originalD);p.edited=false;});
     saveBase();baseSelected=null;render();updateReadout('Asosiy andoza dastlabki holatiga qaytarildi');
   }
-  function setDocumentKey(k){k=String(k||'libos');if(k===documentKey)return;save();saveBase();documentKey=k;items=[];selected=null;baseSelected=null;pending=[];history=[];future=[];undoStack=[];redoStack=[];baseHistory=[];baseFuture=[];load();refreshBase();render();}
+  function setDocumentKey(k){k=String(k||'libos');if(k===documentKey)return;save();saveBase();documentKey=k;items=[];selected=null;baseSelected=null;pending=[];timeline.clear();baseHistory=[];baseFuture=[];load();refreshBase();render();}
   function el(tag,attrs){var n=document.createElementNS(NS,tag);Object.keys(attrs||{}).forEach(function(k){n.setAttribute(k,attrs[k]);});return n;}
   function clone(v){return JSON.parse(JSON.stringify(v));}
   function save(){try{localStorage.setItem(storageKey(),JSON.stringify(items));}catch(e){}}
   function load(){try{var v=JSON.parse(localStorage.getItem(storageKey())||'[]');if(Array.isArray(v))items=v;}catch(e){items=[];}}
   function checkpoint(){recordUndo('items',JSON.stringify(items));save();}
-  function undo(){var action=undoStack.pop();if(!action)return;if(action.type==='base'){redoStack.push({type:'base',before:baseSnapshot()});restoreBase(action.before);}else{redoStack.push({type:'items',before:JSON.stringify(items)});restoreItems(action.before);}}
-  function redo(){var action=redoStack.pop();if(!action)return;if(action.type==='base'){undoStack.push({type:'base',before:baseSnapshot()});restoreBase(action.before);}else{undoStack.push({type:'items',before:JSON.stringify(items)});restoreItems(action.before);}}
+  function currentSnapshot(type){return type==='base'?baseSnapshot():JSON.stringify(items);}
+  function undo(){var action=timeline.undo(currentSnapshot);if(!action)return;if(action.type==='base')restoreBase(action.before);else restoreItems(action.before);}
+  function redo(){var action=timeline.redo(currentSnapshot);if(!action)return;if(action.type==='base')restoreBase(action.before);else restoreItems(action.before);}
   function snapPoint(p){return snap?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10}:p;}
   function clientToSvgPoint(evt,target,doSnap){if(!target||!evt||!Number.isFinite(evt.clientX)||!Number.isFinite(evt.clientY)||typeof target.createSVGPoint!=='function')return null;try{var p=target.createSVGPoint();p.x=evt.clientX;p.y=evt.clientY;var m=target.getScreenCTM();if(!m||typeof m.inverse!=='function')return null;var q=p.matrixTransform(m.inverse());if(!q||!Number.isFinite(q.x)||!Number.isFinite(q.y))return null;var point={x:q.x,y:q.y};return doSnap?{x:Math.round(point.x*10)/10,y:Math.round(point.y*10)/10}:point;}catch(e){return null;}}
   function coords(evt){return clientToSvgPoint(evt,svg,snap);}
@@ -226,6 +237,6 @@
     var canvas=document.getElementById('canvas');if(canvas){new MutationObserver(function(){var target=canvas.querySelector('svg');if(target)attach(target);}).observe(canvas,{childList:true,subtree:true});var initial=canvas.querySelector('svg');if(initial)attach(initial);}
     setTool('select');
   }
-  root.TikuvCADEditor={attach:attach,setTool:setTool,undo:undo,redo:redo,clear:clear,getItems:function(){return clone(items);},getBasePaths:function(){return basePaths.map(function(p){return{index:p.index,d:p.d};});},setDocumentKey:setDocumentKey,applyManual:applyManual,deleteSelected:deleteSelected,duplicateSelected:duplicateSelected,resetBase:resetBase,parsePath:parsePath,pathString:pathString,curveDistance:curveDistance,clientToSvgPoint:clientToSvgPoint};
+  root.TikuvCADEditor={createHistory:createHistory,attach:attach,setTool:setTool,undo:undo,redo:redo,clear:clear,getItems:function(){return clone(items);},getBasePaths:function(){return basePaths.map(function(p){return{index:p.index,d:p.d};});},setDocumentKey:setDocumentKey,applyManual:applyManual,deleteSelected:deleteSelected,duplicateSelected:duplicateSelected,resetBase:resetBase,parsePath:parsePath,pathString:pathString,curveDistance:curveDistance,clientToSvgPoint:clientToSvgPoint};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind();
 })(window);
