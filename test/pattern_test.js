@@ -72,7 +72,7 @@ for(const type of types){
  const notchPaths=(r.svg.match(/class="notch"/g)||[]).length;
  if(notchPaths!==6)bad(type+' expected 6 red sleeve/armhole notch marks, got '+notchPaths);
  else console.log('OK  | '+type+' front single and back double notches drawn on body and sleeve');
- const notchFractions=[d.frontArmNotchCm/d.frontArmholeCm,d.backArmNotchCm/d.backArmholeCm,d.sleeveFrontNotchCm/(d.sleeveCapCm/2),d.sleeveBackNotchCm/(d.sleeveCapCm/2)];
+ const notchFractions=[d.frontArmNotchCm/d.frontArmholeCm,d.backArmNotchCm/d.backArmholeCm,d.sleeveFrontNotchCm/d.sleeveFrontCapCm,d.sleeveBackNotchCm/d.sleeveBackCapCm];
  if(notchFractions.some((v,i)=>!Number.isFinite(v)||Math.abs(v-[0.65,0.65,0.35,0.65][i])>0.015))bad(type+' notch positions are not placed at their seam fractions');
  else console.log('OK  | '+type+' notch positions use measured seam-length fractions');
 
