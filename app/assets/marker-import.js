@@ -14,9 +14,12 @@ function fromSvg(svgText,options){
  if(!Number.isFinite(allowance)||allowance<0)throw new Error('SVG chok haqi qiymati noto‘g‘ri');
  var groups=svgText.match(/<g data-piece="[^"]+"[^>]*>[\s\S]*?<\/g>/g)||[];
  if(!groups.length){
-  var legacy=svgText.match(/<path\b[^>]*>/g)||[];
-  groups=legacy.filter(function(tag){var cl=attr(tag,'class')||'';return !/(seam|grain|notch|dimension|label)/i.test(cl);}).map(function(tag,index){return'<g data-piece="Detal '+(index+1)+'">'+tag.replace('<path','<path class="edge"')+'</g>';});
-  if(!groups.length)throw new Error('SVG ichida import qilinadigan yopiq path konturi topilmadi');
+  if(!root.TikuvCADDxf.svgToDxf||!fromDxf)throw new Error('Oddiy SVG geometriya konvertori yuklanmagan');
+  var converted=root.TikuvCADDxf.svgToDxf(svgText,48);
+  var generic=fromDxf(converted,{name:options.name||'SVG importi',units:'cm',baseSize:options.baseSize});
+  generic.source='svg';
+  generic.warnings.unshift('SVG transformlari geometriyaga qo‘llandi. Standart SVG dan chok haqi, kertik va tanda ipi taxmin qilinmadi.');
+  return generic;
  }
  var doc=root.TCPatternDocument.create({name:options.name||'Joriy chizma marker importi',category:'Ishlab chiqarish SVG',baseSize:options.baseSize||48});
  var count=0,foldCount=0;
@@ -83,6 +86,7 @@ function fromDxf(dxfText,options){
  var count=0,open=0,warnings=[];
  records.forEach(function(rec){
   if(rec.type!=='LWPOLYLINE'&&rec.type!=='POLYLINE')return;
+  var layer=(rec.items.find(function(p){return p.code==='8';})||{}).value||'';if(/^(SEAM|NOTCH|GRAIN|DART|FOLD)$/i.test(layer))return;
   var pts=[],closed=false,bulge=false;
   if(rec.type==='LWPOLYLINE'){
    var x=null;
