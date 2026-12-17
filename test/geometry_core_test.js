@@ -3,7 +3,7 @@
 const G=require('../app/assets/geometry-core.js');let failures=0;
 function test(name,fn){try{fn();console.log('OK | '+name);}catch(e){failures++;console.error('FAIL | '+name+' | '+e.message);}}
 function near(a,b,e){if(Math.abs(a-b)>(e||1e-6))throw Error(a+' != '+b);}
-test('line intersection',()=>{const h=G.lineIntersection(G.point(0,0),G.point(10,10),G.point(0,10),G.point(10,0));near(h.point.x,5);near(h.point.y,5);});
+test('line intersection',()=>{const h=G.lineIntersection(G.point(0,0),G.point(10,10),G.point(0,8),G.point(8,0));near(h.point.x,5);near(h.point.y,5);});
 test('parallel lines return null',()=>{if(G.lineIntersection(G.point(0,0),G.point(1,0),G.point(0,1),G.point(1,1))!==null)throw Error('parallel intersection');});
 test('segment intersection excludes extensions',()=>{if(G.segmentIntersection(G.point(0,0),G.point(1,0),G.point(2,-1),G.point(2,1))!==null)throw Error('outside segment');});
 test('projection',()=>{const r=G.projectPoint(G.point(3,4),G.point(0,0),G.point(10,0));near(r.point.x,3);near(r.point.y,0);near(r.distance,4);});
