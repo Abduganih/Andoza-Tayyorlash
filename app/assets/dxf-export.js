@@ -52,13 +52,13 @@ function multiply(a,b){return[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+
 function parseTransform(value){var m=[1,0,0,1,0,0],re=/([a-zA-Z]+)\s*\(([^)]*)\)/g,hit,last=0;while((hit=re.exec(value||''))){if(value.slice(last,hit.index).trim())throw new Error('SVG transform sintaksisi noto‘g‘ri');last=re.lastIndex;var name=hit[1],v=(hit[2].match(/[-+]?(?:\d*\.)?\d+(?:[eE][-+]?\d+)?/g)||[]).map(Number),t=[1,0,0,1,0,0];if(v.some(function(x){return!Number.isFinite(x);}))throw new Error('SVG transform sonlari noto‘g‘ri');if(name==='matrix'&&v.length===6)t=v;else if(name==='translate'&&(v.length===1||v.length===2)){t[4]=v[0];t[5]=v.length===2?v[1]:0;}else if(name==='scale'&&(v.length===1||v.length===2)){t[0]=v[0];t[3]=v.length===2?v[1]:v[0];}else if(name==='rotate'&&(v.length===1||v.length===3)){var r=v[0]*Math.PI/180,c=Math.cos(r),z=Math.sin(r);t=[c,z,-z,c,0,0];if(v.length===3)t=multiply(multiply([1,0,0,1,v[1],v[2]],t),[1,0,0,1,-v[1],-v[2]]);}else if(name==='skewX'&&v.length===1)t[2]=Math.tan(v[0]*Math.PI/180);else if(name==='skewY'&&v.length===1)t[1]=Math.tan(v[0]*Math.PI/180);else throw new Error('Qo‘llanmaydigan SVG transform: '+name);m=multiply(m,t);}if(value&&value.slice(last).trim())throw new Error('SVG transform sintaksisi noto‘g‘ri');return m;}
 function svgToDxf(svgText,steps){
  steps=Math.max(8,Math.min(64,steps||32));
- var out=[],stack=[[1,0,0,1,0,0]],tokens=svgText.match(/<g\\b[^>]*>|<\\/g\\s*>|<path\\b[^>]*>|<line\\b[^>]*>/g)||[];
+ var out=[],stack=[[1,0,0,1,0,0]],tokens=svgText.match(/<g\b[^>]*>|<\/g\s*>|<path\b[^>]*>|<line\b[^>]*>/g)||[];
  tokens.forEach(function(tag){
-  if(/^<\\/g/.test(tag)){if(stack.length>1)stack.pop();return;}
-  if(/^<g\\b/.test(tag)){var tr=(tag.match(/\\btransform="([^"]*)"/)||[])[1]||'';stack.push(multiply(stack[stack.length-1],parseTransform(tr)));return;}
-  var matrix=stack[stack.length-1],cl=(tag.match(/\\bclass="([^"]*)"/)||[])[1]||'edge',role=(tag.match(/\\bdata-role="([^"]*)"/)||[])[1]||'';
-  if(/^<path\\b/.test(tag)){var d=(tag.match(/\\bd="([^"]*)"/)||[])[1];if(!d)return;var p=parsePath(d,steps);out.push(poly(p.points,p.closed,layer(cl,role),matrix));}
-  else{var a={};['x1','y1','x2','y2'].forEach(function(k){var z=tag.match(new RegExp('\\\\b'+k+'="([^"]*)"'));a[k]=z?Number(z[1]):0;if(!Number.isFinite(a[k]))throw new Error('SVG line koordinatasi noto‘g‘ri');});out.push(line(a.x1,a.y1,a.x2,a.y2,layer(cl,role),matrix));}
+  if(/^<\/g/.test(tag)){if(stack.length>1)stack.pop();return;}
+  if(/^<g\b/.test(tag)){var tr=(tag.match(/\btransform="([^"]*)"/)||[])[1]||'';stack.push(multiply(stack[stack.length-1],parseTransform(tr)));return;}
+  var matrix=stack[stack.length-1],cl=(tag.match(/\bclass="([^"]*)"/)||[])[1]||'edge',role=(tag.match(/\bdata-role="([^"]*)"/)||[])[1]||'';
+  if(/^<path\b/.test(tag)){var d=(tag.match(/\bd="([^"]*)"/)||[])[1];if(!d)return;var p=parsePath(d,steps);out.push(poly(p.points,p.closed,layer(cl,role),matrix));}
+  else{var a={};['x1','y1','x2','y2'].forEach(function(k){var z=tag.match(new RegExp('\\b'+k+'="([^"]*)"'));a[k]=z?Number(z[1]):0;if(!Number.isFinite(a[k]))throw new Error('SVG line koordinatasi noto‘g‘ri');});out.push(line(a.x1,a.y1,a.x2,a.y2,layer(cl,role),matrix));}
  });
  var layers=['CUT','SEAM','NOTCH','DART','FOLD','GRAIN'];
  var head='0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n'+layers.length+'\n';
