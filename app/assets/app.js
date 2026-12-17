@@ -108,6 +108,7 @@ function previewGrading(){
 }
 function saveGradeSvg(){if(!gradeSvg)return;var blob=new Blob([gradeSvg],{type:'image/svg+xml'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='tikuvcad-gradatsiya-42-54.svg';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(url);a.remove();},1200);}
 function init(){
+if(!window.TC||!TC.DEFAULTS||!TC.FIELDS||!$('fields')){var fieldBox=$('fields');if(fieldBox)fieldBox.innerHTML='<p class="field-error">O‘lchov moduli yuklanmadi. Ilovani qayta oching yoki yangilang.</p>';return;}
 if(!load())state.m=Object.assign({},TC.DEFAULTS.ayol);
 renderFields();
 document.querySelectorAll('#typeChips .chip').forEach(function(c){c.addEventListener('click',function(){setType(c.dataset.type);});c.classList.toggle('active',c.dataset.type===state.type);});
