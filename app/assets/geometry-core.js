@@ -29,7 +29,14 @@ function extendSegmentToLine(a,b,c,d){var h=lineIntersection(a,b,c,d);if(!h)retu
 function snap(p,targets,tolerance){var best=null,bd=tolerance;for(var i=0;i<targets.length;i++){var d=distance(p,targets[i]);if(d<=bd){best=targets[i];bd=d;}}return best?{point:clone(best),distance:bd}:null;}
 function applyGrading(points,rules,sizeDelta){var out={};Object.keys(points).forEach(function(id){var p=points[id],r=rules[id]||{};out[id]=point(p.x+(r.dx||0)*sizeDelta,p.y+(r.dy||0)*sizeDelta);});return out;}
 function compareSeams(a,b,tolerance){var la=typeof a==='number'?a:polylineLength(a),lb=typeof b==='number'?b:polylineLength(b);return{lengthA:la,lengthB:lb,difference:Math.abs(la-lb),tolerance:tolerance||0,ok:Math.abs(la-lb)<=(tolerance||0)};}
-function validatePolygon(points){\n if(!Array.isArray(points)||points.length<3)throw new TypeError('Yopiq kontur uchun kamida 3 nuqta kerak');\n if(Math.abs(polygonArea(points))<EPS)throw new RangeError('Kontur yuzi nol — nuqtalarni tekshiring');\n var n=points.length;for(var i=0;i<n;i++){if(!points[i]||!finite(points[i].x)||!finite(points[i].y))throw new TypeError('Kontur koordinatasi noto‘g‘ri');if(distance(points[i],points[(i+1)%n])<EPS)throw new RangeError('Konturda ustma-ust nuqtalar bor');}\n for(var a=0;a<n;a++)for(var b=a+1;b<n;b++){if(b===a+1||(a===0&&b===n-1))continue;if(segmentIntersection(points[a],points[(a+1)%n],points[b],points[(b+1)%n]))throw new RangeError('Kontur o‘zini kesib o‘tmoqda');}\n return{area:polygonArea(points),perimeter:polylineLength(points)+distance(points[n-1],points[0])};\n}\nfunction offsetPolygon(points,offset,miterLimit){
+function validatePolygon(points){
+ if(!Array.isArray(points)||points.length<3)throw new TypeError('Yopiq kontur uchun kamida 3 nuqta kerak');
+ if(Math.abs(polygonArea(points))<EPS)throw new RangeError('Kontur yuzi nol — nuqtalarni tekshiring');
+ var n=points.length;for(var i=0;i<n;i++){if(!points[i]||!finite(points[i].x)||!finite(points[i].y))throw new TypeError('Kontur koordinatasi noto‘g‘ri');if(distance(points[i],points[(i+1)%n])<EPS)throw new RangeError('Konturda ustma-ust nuqtalar bor');}
+ for(var a=0;a<n;a++)for(var b=a+1;b<n;b++){if(b===a+1||(a===0&&b===n-1))continue;if(segmentIntersection(points[a],points[(a+1)%n],points[b],points[(b+1)%n]))throw new RangeError('Kontur o‘zini kesib o‘tmoqda');}
+ return{area:polygonArea(points),perimeter:polylineLength(points)+distance(points[n-1],points[0])};
+}
+function offsetPolygon(points,offset,miterLimit){
  if(!Array.isArray(points)||points.length<3||!finite(offset)||Math.abs(offset)<EPS)throw new TypeError('Yopiq kontur uchun kamida 3 nuqta va nol bo‘lmagan chok haqi kerak');
  var metrics=validatePolygon(points),area=metrics.area;
  var n=points.length,dirs=[],shift=[];
