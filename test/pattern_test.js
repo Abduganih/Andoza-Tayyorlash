@@ -56,6 +56,17 @@ if(tunMissing.length)bad('tunic missing pieces/labels: '+tunMissing.join(', '));
 else console.log('OK  | tunic pieces and labels present');
 if(/NaN|undefined|Infinity/.test(tunSvg))bad('tunic contains invalid coordinates');
 else console.log('OK  | tunic coordinates finite');
+for(const type of types){
+ const m=TC.DEFAULTS[type],r=TC.buildSVG('tunika',m),d=r.diagnostics;
+ if(!d){bad(type+' tunic diagnostics missing');continue;}
+ const easeErr=Math.abs(d.sleeveEaseCm-1.2),neckErr=Math.abs(d.necklineEaseCm-Math.max(1.5,m.Tugma||2.5));
+ if(easeErr>0.03)bad(type+' sleeve cap ease mismatch: '+d.sleeveEaseCm.toFixed(3)+' cm');
+ else console.log('OK  | '+type+' sleeve cap = front + back armhole + 1.2 cm');
+ if(neckErr>0.03)bad(type+' neckline/stand seam mismatch: '+d.necklineEaseCm.toFixed(3)+' cm');
+ else console.log('OK  | '+type+' stand seam derived from actual tunic neckline');
+ if(Math.abs(d.sleeveCapCm-(d.armholeTotalCm+1.2))>0.03)bad(type+' sleeve cap path length not matched');
+}
+
 const tunLong=TC.buildSVG('tunika',Object.assign({},TC.DEFAULTS.ayol,{Uzunlik:120}));
 if(tunLong.h<=tun.h)bad('tunic length does not respond to garment length');
 else console.log('OK  | tunic length responds to input');
