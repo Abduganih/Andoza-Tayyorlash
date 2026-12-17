@@ -26,7 +26,7 @@ function parsePath(d,steps){
  }
  return{points:out,closed:closed};
 }
-function layer(cls,role){if(role==='stitch-line'||cls==='seam')return'SEAM';if(cls==='notch')return'NOTCH';if(cls==='dart')return'DART';if(cls==='fold')return'FOLD';if(cls==='grain'||cls==='grainfill')return'GRAIN';return'CUT';}
+function layer(cls,role){if(role==='notch'||cls==='notch')return'NOTCH';if(role==='stitch-line'||cls==='seam')return'SEAM';if(cls==='dart')return'DART';if(cls==='fold')return'FOLD';if(cls==='grain'||cls==='grainfill')return'GRAIN';return'CUT';}
 function poly(points,closed,lay,tx,ty){
  if(points.length<2)return'';var s='0\nPOLYLINE\n8\n'+lay+'\n66\n1\n70\n'+(closed?1:0)+'\n';
  points.forEach(function(p){s+='0\nVERTEX\n8\n'+lay+'\n10\n'+n((p[0]+tx)*10)+'\n20\n'+n(-(p[1]+ty)*10)+'\n30\n0.0\n';});
