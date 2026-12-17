@@ -104,6 +104,7 @@ function build(options){
      pieceSvg=pieceSvg.replace(/class="grain"/g,'class="grain size-detail"').replace(/class="grainFill"/g,'class="grainFill size-detail"').replace(/class="dart"/g,'class="dart size-detail"').replace(/class="fold"/g,'class="fold size-detail"').replace(/class="notch"/g,'class="notch size-detail"');
     }else{
      pieceSvg=pieceSvg.replace(/<path class="(?:grain|grainFill|dart|fold|notch)"[^>]*\/>/g,'');
+     pieceSvg=pieceSvg.replace(/<text class="measureLabel"[^>]*>[\s\S]*?<\/text>/g,'').replace(/<path class="shoulderMeasure"[^>]*\/>/g,'');
     }
     markup+='<g transform="translate('+r(dx)+' '+r(dy)+')">'+pieceSvg+'</g>';
    }
