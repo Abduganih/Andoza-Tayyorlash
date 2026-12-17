@@ -83,6 +83,53 @@ var gradeDoc=null,gradeRules=null,gradeSvg='';
 var markerDoc=null,markerSvg='';
 function markerStatus(t){$('markerStatus').textContent=t;}
 function loadMarkerFile(file){if(!file)return;var reader=new FileReader();reader.onerror=function(){markerStatus('Faylni o‘qib bo‘lmadi.');};reader.onload=function(){try{var data=JSON.parse(String(reader.result||'')),doc=TCPatternDocument.fromJSON(data.document||data),v=doc.validate();if(!v.valid)throw new Error(v.errors.join('; '));markerDoc=doc;$('btnMarkerRun').disabled=false;markerStatus(doc.parts.length+' ta detal yuklandi. Hujjat birliklari: cm.');}catch(e){markerDoc=null;$('btnMarkerRun').disabled=true;markerStatus('Xato: '+e.message);}};reader.readAsText(file);}
+
+function externalStatus(t){$('externalImportStatus').textContent=t;}
+function showExternalPreview(html){$('externalPatternPreview').innerHTML=html;}
+function importExternalPattern(file){
+ if(!file)return;
+ var name=file.name||'Andoza fayli',ext=name.split('.').pop().toLowerCase(),reader=new FileReader();
+ externalStatus(name+' o‘qilmoqda…');showExternalPreview('');
+ reader.onerror=function(){externalStatus('Faylni o‘qib bo‘lmadi.');};
+ reader.onload=function(){
+  try{
+   if(ext==='pdf'||ext==='ai'){
+    var bytes=new Uint8Array(reader.result),head=String.fromCharCode.apply(null,Array.from(bytes.slice(0,Math.min(bytes.length,2048))));
+    if(ext==='ai'&&head.indexOf('%PDF-')<0){externalStatus('Bu AI fayli PDF-mos formatda emas. Illustrator’da SVG yoki PDF qilib qayta saqlang.');return;}
+    if(isAndroid()&&window.Android.openPickedFile){window.Android.openPickedFile();externalStatus(name+' telefonning PDF/AI ko‘ruvchisida ochildi. Geometriya importi uchun SVG yoki DXF kerak.');}
+    else{externalStatus('PDF/AI ko‘rish uchun qurilmadagi PDF ko‘ruvchidan foydalaning. Tahrirlanadigan andoza uchun SVG yoki DXF eksport qiling.');}
+    return;
+   }
+   var textData=new TextDecoder('utf-8').decode(reader.result);
+   if(ext==='svg'){
+    var imported=TCMarkerImport.fromSvg(textData,{name:name.replace(/\.svg$/i,'')});
+    markerDoc=imported.document;$('btnMarkerRun').disabled=false;
+    externalStatus(imported.parts+' ta SVG detal import qilindi. '+imported.warnings.join(' '));
+    var blob=new Blob([textData],{type:'image/svg+xml'}),url=URL.createObjectURL(blob);
+    showExternalPreview('<img alt="Import qilingan SVG andoza" style="display:block;width:100%;height:auto" src="'+url+'">');
+    return;
+   }
+   if(ext==='dxf'){
+    var units=$('externalDxfUnits').value;
+    var importedDxf=TCMarkerImport.fromDxf(textData,{name:name.replace(/\.dxf$/i,''),units:units});
+    markerDoc=importedDxf.document;$('btnMarkerRun').disabled=false;
+    externalStatus(importedDxf.parts+' ta yopiq DXF detal import qilindi. '+importedDxf.warnings.join(' '));
+    toast('DXF andoza marker moduliga yuklandi');
+    return;
+   }
+   if(ext==='json'){
+    var data=JSON.parse(textData),doc=TCPatternDocument.fromJSON(data.document||data),valid=doc.validate();
+    if(!valid.valid)throw new Error(valid.errors.join('; '));
+    markerDoc=doc;$('btnMarkerRun').disabled=false;
+    externalStatus(doc.parts.length+' ta JSON detal yuklandi. Birlik: cm.');
+    return;
+   }
+   externalStatus('Bu format tanilmaydi. SVG, DXF, PDF, AI yoki JSON fayl tanlang.');
+  }catch(e){markerDoc=null;$('btnMarkerRun').disabled=true;externalStatus('Import xatosi: '+e.message);}
+ };
+ if(ext==='pdf'||ext==='ai')reader.readAsArrayBuffer(file);else reader.readAsText(file);
+}
+
 function loadCurrentPatternToMarker(){try{var svg=svgString();if(!svg)throw new Error('Joriy chizma topilmadi');var imported=TCMarkerImport.fromSvg(svg,{name:(TC.NAMES[state.pat]||state.pat)+' · '+state.type});markerDoc=imported.document;$('btnMarkerRun').disabled=false;markerStatus(imported.parts+' ta detal import qilindi. '+(imported.warnings||[]).join(' '));toast('Joriy andoza markerga uzatildi');}catch(e){markerDoc=null;$('btnMarkerRun').disabled=true;markerStatus('Import xatosi: '+e.message);}}
 function runMarker(){if(!markerDoc)return;try{var width=Number($('markerWidth').value),gap=Number($('markerGap').value),margin=Number($('markerMargin').value),result=TCMarker.pack(markerDoc.parts,{fabricWidth:width,gap:gap,margin:margin,includeAllowance:$('markerAllowance').checked,allowRotate:$('markerRotate').checked,allowHalfTurn:$('markerHalfTurn').checked});markerSvg=TCMarker.toSvg(result);$('markerPreview').innerHTML=markerSvg;var svg=$('markerPreview').querySelector('svg');if(svg){svg.style.width='100%';svg.style.height='auto';}var pct=(result.efficiency*100).toFixed(1);$('markerStats').innerHTML='<div><b>'+result.length.toFixed(1)+' cm</b><span>Mato uzunligi</span></div><div><b>'+result.area.toFixed(0)+' cm²</b><span>Umumiy mato maydoni</span></div><div><b>'+pct+'%</b><span>Andoza joylashish samaradorligi</span></div><div><b>'+result.placements.length+'</b><span>Joylashtirilgan detallar</span></div>';markerStatus(result.warning);}catch(e){markerSvg='';$('markerPreview').innerHTML='';$('markerStats').innerHTML='';$('btnMarkerSvg').disabled=true;markerStatus('Hisoblash xatosi: '+e.message);return;}$('btnMarkerSvg').disabled=false;}
 function saveMarkerSvg(){if(!markerSvg)return;var blob=new Blob([markerSvg],{type:'image/svg+xml'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='tikuvcad-marker.svg';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(url);a.remove();},1200);}
@@ -121,7 +168,7 @@ document.querySelectorAll('.tab').forEach(function(t){t.addEventListener('click'
 $('zoomIn').addEventListener('click',function(){zoom=Math.min(3,zoom+.25);applyZoom();});$('zoomOut').addEventListener('click',function(){zoom=Math.max(1,zoom-.25);applyZoom();});$('zoomFit').addEventListener('click',function(){zoom=1;if(window.TikuvCADEditor&&window.TikuvCADEditor.fitView)window.TikuvCADEditor.fitView();applyZoom();});
 $('btnReset').addEventListener('click',function(){state.m=Object.assign({},TC.DEFAULTS[state.type]);renderFields();draw();save();toast('Standart qiymatlar tiklandi');});
 $('btnToPattern').addEventListener('click',function(){document.querySelector('.tab[data-view="pattern"]').click();});
-$('btnMarkerCurrent').addEventListener('click',loadCurrentPatternToMarker);$('markerFile').addEventListener('change',function(){loadMarkerFile(this.files&&this.files[0]);});$('btnMarkerRun').addEventListener('click',runMarker);$('btnMarkerSvg').addEventListener('click',saveMarkerSvg);$('gradeFile').addEventListener('change',function(){loadGradeFile(this.files&&this.files[0]);});$('btnGradePreview').addEventListener('click',previewGrading);$('btnGradeSvg').addEventListener('click',saveGradeSvg);$('btnSvg').addEventListener('click',saveSvg);$('btnDxf').addEventListener('click',saveDxf);$('btnPdf').addEventListener('click',printPdf);$('btnSharePat').addEventListener('click',sharePat);$('btnNativeShare').addEventListener('click',sharePat);
+$('btnMarkerCurrent').addEventListener('click',loadCurrentPatternToMarker);$('externalPatternFile').addEventListener('change',function(){importExternalPattern(this.files&&this.files[0]);});$('markerFile').addEventListener('change',function(){loadMarkerFile(this.files&&this.files[0]);});$('btnMarkerRun').addEventListener('click',runMarker);$('btnMarkerSvg').addEventListener('click',saveMarkerSvg);$('gradeFile').addEventListener('change',function(){loadGradeFile(this.files&&this.files[0]);});$('btnGradePreview').addEventListener('click',previewGrading);$('btnGradeSvg').addEventListener('click',saveGradeSvg);$('btnSvg').addEventListener('click',saveSvg);$('btnDxf').addEventListener('click',saveDxf);$('btnPdf').addEventListener('click',printPdf);$('btnSharePat').addEventListener('click',sharePat);$('btnNativeShare').addEventListener('click',sharePat);
 $('btnTg').addEventListener('click',function(){openUrl(tg(digits()));});$('btnWa').addEventListener('click',function(){openUrl(wa(digits()));});
 $('btnWaPhone').addEventListener('click',function(){if(!digits()){toast('Avval telefon raqamini kiriting');return;}openUrl(wa(digits()));});
 $('btnTgPhone').addEventListener('click',function(){if(!digits()){toast('Avval telefon raqamini kiriting');return;}openUrl(tg(digits()));});
