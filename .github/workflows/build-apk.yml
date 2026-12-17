@@ -61,6 +61,9 @@ jobs:
       - name: Run current pattern SVG marker import tests
         run: node test/marker_import_test.js
 
+      - name: Run BLUE DRESS parametric grading tests
+        run: node test/blue_dress_test.js
+
       - name: Configure preinstalled Android SDK
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
