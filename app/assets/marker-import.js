@@ -77,7 +77,7 @@ function fromDxf(dxfText,options){
   }else if(rec.type!=='VERTEX'&&rec.type!=='SEQEND')normalized.push(rec);
  }
  records=normalized;
- var scale=options.units==='mm'?0.1:options.units==='inch'?2.54:1;
+ var units=options.units||'auto';if(units==='auto'){var ins=dxfText.match(/9\\s*\\$INSUNITS\\s*70\\s*(\\d+)/);units=ins&&ins[1]==='4'?'mm':ins&&ins[1]==='1'?'inch': 'cm';}\n var scale=units==='mm'?0.1:units==='inch'?2.54:1;
  var doc=root.TCPatternDocument.create({name:options.name||'DXF andoza importi',category:'DXF import',baseSize:options.baseSize||null});
  var count=0,open=0,warnings=[];
  records.forEach(function(rec){
@@ -106,7 +106,7 @@ function fromDxf(dxfText,options){
  if(!count)throw new Error('DXF ichida yopiq LWPOLYLINE/POLYLINE topilmadi. Chizma poliliniyalarini yopiq kontur qilib eksport qiling.');
  var check=doc.validate();if(!check.valid)throw new Error(check.errors.join('; '));
  if(open)warnings.push(open+' ta ochiq yoki yetarli bo‘lmagan poliliniya tashlab ketildi.');
- warnings.push('DXF '+(options.units||'cm')+' birlikdan santimetrga o‘girildi. Chok haqi, kertik va tanda ipi DXF da alohida qatlamda bo‘lmasa taxmin qilinmaydi.');
+ warnings.push('DXF '+units+' birlikdan santimetrga o‘girildi. Chok haqi, kertik va tanda ipi DXF da alohida qatlamda bo‘lmasa taxmin qilinmaydi.');
  return{document:doc,parts:count,source:'dxf',productionReady:false,warnings:warnings};
 }
 
