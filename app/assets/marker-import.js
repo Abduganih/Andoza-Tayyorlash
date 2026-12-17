@@ -4,7 +4,7 @@
  */
 (function(root){
 'use strict';
-function attr(tag,name){var m=tag.match(new RegExp('\\b'+name+'="([^"]*)"'));return m?m[1]:null;}
+function attr(tag,name){var m=tag.match(new RegExp('\b'+name+'="([^"]*)"'));return m?m[1]:null;}
 function fromSvg(svgText,options){
  options=options||{};
  if(typeof svgText!=='string'||!svgText.trim())throw new TypeError('SVG chizma matni bo‘sh');
@@ -15,7 +15,8 @@ function fromSvg(svgText,options){
  var groups=svgText.match(/<g data-piece="[^"]+"[^>]*>[\s\S]*?<\/g>/g)||[];
  if(!groups.length){
   if(!root.TikuvCADDxf.svgToDxf||!fromDxf)throw new Error('Oddiy SVG geometriya konvertori yuklanmagan');
-  var importSvg=svgText.replace(/<path\\b[^>]*>/g,function(tag){if(!/\\bclass=/.test(tag))return tag.replace('<path','<path class="outline"');return tag.replace(/\\bclass="edge"/,'class="outline"');});\n  var converted=root.TikuvCADDxf.svgToDxf(importSvg,48);
+  var importSvg=svgText.replace(/<path\b[^>]*>/g,function(tag){if(!/\bclass=/.test(tag))return tag.replace('<path','<path class="outline"');return tag.replace(/\bclass="edge"/,'class="outline"');});
+  var converted=root.TikuvCADDxf.svgToDxf(importSvg,48);
   var generic=fromDxf(converted,{name:options.name||'SVG importi',units:'auto',baseSize:options.baseSize});
   generic.source='svg';
   generic.warnings.unshift('SVG transformlari geometriyaga qo‘llandi. Standart SVG dan chok haqi, kertik va tanda ipi taxmin qilinmadi.');
