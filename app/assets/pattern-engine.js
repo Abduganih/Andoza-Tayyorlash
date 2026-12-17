@@ -9,8 +9,20 @@ function point(x,y){return{x:num(x,'X'),y:num(y,'Y')};}
 function clone(v){return JSON.parse(JSON.stringify(v));}
 function dist(a,b){return Math.hypot(b.x-a.x,b.y-a.y);}
 function cubic(p0,p1,p2,p3,t){var u=1-t;return point(u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x,u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y);}
-function segmentLength(s,steps){steps=Math.max(8,steps||64);if(s.type==='line')return dist(s.a,s.b);if(s.type!=='cubic')throw new TypeError('Segment turi line yoki cubic bo‘lishi kerak');var sum=0,last=s.a;for(var i=1;i<=steps;i++){var p=cubic(s.a,s.c1,s.c2,s.b,i/steps);sum+=dist(last,p);last=p;}return sum;}
-function pathLength(segments){return segments.reduce(function(n,s){return n+segmentLength(s);},0);}
+function cubicLengthAdaptive(s,tolerance,maxDepth){
+ tolerance=tolerance===undefined?0.001:num(tolerance,'Egri chiziq aniqligi');maxDepth=maxDepth===undefined?20:maxDepth;
+ if(tolerance<=0)throw new RangeError('Egri chiziq aniqligi noldan katta bo‘lishi kerak');
+ if(!Number.isInteger(maxDepth)||maxDepth<1||maxDepth>30)throw new RangeError('Bo‘linish chuqurligi 1–30 oralig‘ida bo‘lishi kerak');
+ function recurse(p0,p1,p2,p3,depth){
+  var chord=dist(p0,p3),poly=dist(p0,p1)+dist(p1,p2)+dist(p2,p3);
+  if(depth>=maxDepth||poly-chord<=tolerance)return(poly+chord)/2;
+  var p01=point((p0.x+p1.x)/2,(p0.y+p1.y)/2),p12=point((p1.x+p2.x)/2,(p1.y+p2.y)/2),p23=point((p2.x+p3.x)/2,(p2.y+p3.y)/2),p012=point((p01.x+p12.x)/2,(p01.y+p12.y)/2),p123=point((p12.x+p23.x)/2,(p12.y+p23.y)/2),mid=point((p012.x+p123.x)/2,(p012.y+p123.y)/2);
+  return recurse(p0,p01,p012,mid,depth+1)+recurse(mid,p123,p23,p3,depth+1);
+ }
+ return recurse(point(s.a.x,s.a.y),point(s.c1.x,s.c1.y),point(s.c2.x,s.c2.y),point(s.b.x,s.b.y),0);
+}
+function segmentLength(s,options){if(s.type==='line')return dist(s.a,s.b);if(s.type!=='cubic')throw new TypeError('Segment turi line yoki cubic bo‘lishi kerak');if(typeof options==='number')return cubicLengthAdaptive(s,options,20);options=options||{};return cubicLengthAdaptive(s,options.toleranceCm,options.maxDepth);}
+function pathLength(segments,options){return segments.reduce(function(n,s){return n+segmentLength(s,options);},0);}
 function DraftBlock(meta){this.meta=Object.assign({name:'Yangi konstruksiya',baseSize:48,units:'cm'},meta||{});this.measurements={};this.points={};this.pointRules={};this.seams={};this.parts={};this.revision=0;}
 DraftBlock.prototype.setMeasurements=function(m){var self=this;Object.keys(m||{}).forEach(function(k){self.measurements[k]=num(m[k],k);});this.revision++;return this;};
 DraftBlock.prototype.addPoint=function(id,value){if(this.points[id])throw new Error('Nuqta mavjud: '+id);this.points[id]=point(value.x,value.y);this.revision++;return this.points[id];};
@@ -34,5 +46,5 @@ function lineIntersection(p,d,q,e){var cross=d.x*e.y-d.y*e.x;if(Math.abs(cross)<
 function offsetPolygon(points,amount,miterLimit){amount=num(amount,'Chok haqi');if(!Array.isArray(points)||points.length<3)throw new RangeError('Kontur uchun kamida 3 nuqta kerak');var pts=points.map(function(p){return point(p.x,p.y);});if(dist(pts[0],pts[pts.length-1])<EPS)pts.pop();if(pts.length<3)throw new RangeError('Kontur nuqtalari yetarli emas');if(polygonIntersections(pts).length)throw new Error('Kontur o‘zini kesib o‘tadi — offset bekor qilindi');var area=signedArea(pts);if(Math.abs(area)<EPS)throw new Error('Kontur yuzasi nol');var orient=area>0?1:-1,n=pts.length,lines=[];for(var i=0;i<n;i++){var a=pts[i],b=pts[(i+1)%n],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(len<EPS)throw new Error('Konturda nol uzunlikdagi qirra bor');var nx=orient*dy/len,ny=-orient*dx/len;lines.push({p:point(a.x+nx*amount,a.y+ny*amount),d:point(dx/len,dy/len)});}var out=[],limit=Math.max(1,num(miterLimit===undefined?4:miterLimit,'Miter limiti'));for(var j=0;j<n;j++){var prev=lines[(j+n-1)%n],next=lines[j],hit=lineIntersection(prev.p,prev.d,next.p,next.d),base=pts[j];if(!hit||dist(hit,base)>Math.abs(amount)*limit+EPS){out.push(point(prev.p.x,prev.p.y),point(next.p.x,next.p.y));}else out.push(hit);}if(polygonIntersections(out).length)throw new Error('Chok haqi natijasi o‘zini kesib o‘tadi — qiymatni kamaytiring');return out;}
 function notchAt(points,index,depth,width){if(!Array.isArray(points)||points.length<2)throw new RangeError('Kertik uchun kontur kerak');index=Math.max(0,Math.min(points.length-2,Math.floor(index)));depth=num(depth===undefined?.5:depth,'Kertik chuqurligi');width=num(width===undefined?.3:width,'Kertik eni');var a=points[index],b=points[index+1],len=dist(a,b);if(len<EPS)throw new Error('Kertik qirrasi uzunligi nol');var tx=(b.x-a.x)/len,ty=(b.y-a.y)/len,nx=-ty,ny=tx,mx=(a.x+b.x)/2,my=(a.y+b.y)/2;return{baseA:point(mx-tx*width/2,my-ty*width/2),tip:point(mx+nx*depth,my+ny*depth),baseB:point(mx+tx*width/2,my+ty*width/2)};}
 function gradePoints(base,rules,from,to){num(from,'Boshlang‘ich razmer');num(to,'Yangi razmer');var delta=to-from,out={};Object.keys(base).forEach(function(id){var r=rules[id];if(!r)throw new Error('Gradatsiya qoidasi yo‘q: '+id);out[id]=point(base[id].x+num(r.dx||0,'DX')*delta,base[id].y+num(r.dy||0,'DY')*delta);});return out;}
-root.TCPatternEngine={version:VERSION,create:function(meta){return new DraftBlock(meta);},point:point,distance:dist,cubic:cubic,segmentLength:segmentLength,pathLength:pathLength,flattenSegment:flattenSegment,flattenPath:flattenPath,signedArea:signedArea,polygonIntersections:polygonIntersections,offsetPolygon:offsetPolygon,notchAt:notchAt,gradePoints:gradePoints};
+root.TCPatternEngine={version:VERSION,create:function(meta){return new DraftBlock(meta);},point:point,distance:dist,cubic:cubic,segmentLength:segmentLength,cubicLengthAdaptive:cubicLengthAdaptive,pathLength:pathLength,flattenSegment:flattenSegment,flattenPath:flattenPath,signedArea:signedArea,polygonIntersections:polygonIntersections,offsetPolygon:offsetPolygon,notchAt:notchAt,gradePoints:gradePoints};
 })(typeof window!=='undefined'?window:globalThis);
