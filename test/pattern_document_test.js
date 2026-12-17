@@ -49,6 +49,15 @@ assert.strictEqual(metrics.contourLengthCm,40);
 assert.strictEqual(metrics.contourLengthMm,400);
 assert.strictEqual(metrics.allowanceCm,0.7);
 assert.strictEqual(metrics.notchCount,1);
+const notch=productionDoc.part(squareId).notches[0];
+const notchGeometry=productionDoc.buildNotchGeometry(squareId,notch.id,0.5);
+assert(Math.abs(notchGeometry.seamPoint.x-10)<1e-8);
+assert(Math.abs(notchGeometry.seamPoint.y-5)<1e-8);
+assert(Math.abs(notchGeometry.cutPoint.x-10.7)<1e-8);
+assert(Math.abs(notchGeometry.cutPoint.y-5)<1e-8);
+assert(Math.abs(notchGeometry.depthMm-5)<1e-8);
+assert.throws(()=>productionDoc.buildNotchGeometry(squareId,'missing'),/Kertik topilmadi/);
+assert.throws(()=>productionDoc.buildNotchGeometry(squareId,notch.id,0),/noldan katta/);
 const noGrain=Doc.create();
 noGrain.addPart({name:'Tanda ipsiz detal',contour:[
  {type:'line',a:{x:0,y:0},b:{x:5,y:0}},
