@@ -63,6 +63,8 @@ assert.equal(clientToSvgPoint({clientX:NaN,clientY:1},validSvg,true),null);
 const viewBoxForZoom=window.TikuvCADEditor.viewBoxForZoom;
 assert.deepEqual(JSON.parse(JSON.stringify(viewBoxForZoom({x:10,y:20,width:100,height:80},2))),[35,40,50,40],'2x zoom must halve the viewBox around its center');
 assert.deepEqual(JSON.parse(JSON.stringify(viewBoxForZoom({x:10,y:20,width:100,height:80},1))),[10,20,100,80],'1x zoom must preserve the original viewBox');
+assert.deepEqual(JSON.parse(JSON.stringify(viewBoxForZoom({x:10,y:20,width:100,height:80},2,{x:80,y:70,width:40,height:20}))),[100,70,50,40],'zoom must preserve the current panned center');
+assert.equal(viewBoxForZoom({x:0,y:0,width:0,height:10},2),null,'zero-size viewBox must be rejected');
 assert.equal(viewBoxForZoom({x:0,y:0,width:10,height:10},0),null,'invalid zoom must be rejected');
 assert.equal(viewBoxForZoom(null,2),null,'missing viewBox must be rejected');
 console.log('CAD editor SVG parser tests: OK');
