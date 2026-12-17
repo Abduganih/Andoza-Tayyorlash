@@ -13,6 +13,10 @@ function fromSvg(svgText,options){
  var allowanceMatch=svgText.match(/data-allowance-cm="([^"]+)"/),allowance=allowanceMatch?Number(allowanceMatch[1]):0;
  if(!Number.isFinite(allowance)||allowance<0)throw new Error('SVG chok haqi qiymati noto‘g‘ri');
  var groups=svgText.match(/<g data-piece="[^"]+"[^>]*>[\s\S]*?<\/g>/g)||[];
+ if(!groups.length){
+  var legacy=svgText.match(/<path[^>]*class="[^"]*edge[^"]*"[^>]*>/g)||[];
+  groups=legacy.map(function(tag,index){return'<g data-piece="Detal '+(index+1)+'">'+tag+'</g>';});
+ }
  var doc=root.TCPatternDocument.create({name:options.name||'Joriy chizma marker importi',category:'Ishlab chiqarish SVG',baseSize:options.baseSize||48});
  var count=0,foldCount=0;
  groups.forEach(function(group,index){
