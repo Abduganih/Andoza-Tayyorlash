@@ -25,7 +25,7 @@ PatternDocument.prototype.buildAllowanceContour=function(partId,amountCm){
  if(!root.TCCAD||typeof root.TCCAD.offsetPolygon!=='function')throw new Error('CAD offset geometriyasi yuklanmagan');
  var points=[];
  p.contour.forEach(function(s,index){
-  var samples=s.type==='line'?[s.a,s.b]:root.TCCAD.sampleCubic(s.a,s.c1,s.c2,s.b,32);
+  var samples=s.type==='line'?[s.a,s.b]:root.TCCAD.flattenCubic(s.a,s.c1,s.c2,s.b,0.01,16);
   if(index&&Math.hypot(points[points.length-1].x-samples[0].x,points[points.length-1].y-samples[0].y)>0.001)throw new Error(p.name+': kontur segmentlari tutashmagan');
   samples.forEach(function(q,i){if(!points.length||i>0)points.push({x:q.x,y:q.y});});
  });
@@ -45,7 +45,7 @@ PatternDocument.prototype.buildNotchGeometry=function(partId,notchId,depthCm){
  if(depth<=0)throw new RangeError('Kertik chuqurligi noldan katta bo‘lishi kerak');
  var candidates=[],cursor=null;
  p.contour.forEach(function(s){
-  var samples=s.type==='line'?[s.a,s.b]:root.TCCAD.sampleCubic(s.a,s.c1,s.c2,s.b,64);
+  var samples=s.type==='line'?[s.a,s.b]:root.TCCAD.flattenCubic(s.a,s.c1,s.c2,s.b,0.01,16);
   samples.forEach(function(q,i){if(i>0)candidates.push({a:samples[i-1],b:q});});
  });
  function project(point,a,b){var dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/l)):0;return{point:{x:a.x+t*dx,y:a.y+t*dy},tangent:{x:dx,y:dy},distance:Math.hypot(point.x-a.x-t*dx,point.y-a.y-t*dy)};}
