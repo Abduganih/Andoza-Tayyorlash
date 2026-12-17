@@ -23,4 +23,26 @@ assert.strictEqual(G.gradePartSeries(48,p,gradeRules).length,7);
 assert.throws(()=>G.gradePart(48,52,p,{}),/Gradatsiya qoidasi yo‘q/);
 const gradedSeries=G.gradePartSeries(48,p,gradeRules);const overlay=G.renderSeriesSvg(gradedSeries,{title:'Ko‘ylak gradatsiyasi'});assert(overlay.includes('data-size=\"42\"'));assert(overlay.includes('data-size=\"54\"'));assert(overlay.includes('#2563eb'));assert(overlay.includes('Ko‘ylak gradatsiyasi'));assert(overlay.includes('viewBox'));assert.throws(()=>G.renderSeriesSvg([]),/bo‘sh/);
 
+
+assert.strictEqual(d.validateProduction().valid,false,'ochiq detal ishlab chiqarish tekshiruvidan o‘tmasligi kerak');
+const productionDoc=Doc.create({name:'Ishlab chiqarish nazorati',baseSize:48});
+const squareId=productionDoc.addPart({name:'Sinov kvadrati',allowance:0.7,grainline:{a:{x:5,y:1},b:{x:5,y:9}},notches:[{at:{x:10,y:5}}],contour:[
+ {type:'line',a:{x:0,y:0},b:{x:10,y:0}},
+ {type:'line',a:{x:10,y:0},b:{x:10,y:10}},
+ {type:'line',a:{x:10,y:10},b:{x:0,y:10}},
+ {type:'line',a:{x:0,y:10},b:{x:0,y:0}}
+]});
+assert.strictEqual(productionDoc.validateProduction().valid,true,'yopiq va tanda ipi bor detal tekshiruvdan o‘tishi kerak');
+const metrics=productionDoc.measurePart(squareId);
+assert.strictEqual(metrics.contourLengthCm,40);
+assert.strictEqual(metrics.contourLengthMm,400);
+assert.strictEqual(metrics.allowanceCm,0.7);
+assert.strictEqual(metrics.notchCount,1);
+const noGrain=Doc.create();
+noGrain.addPart({name:'Tanda ipsiz detal',contour:[
+ {type:'line',a:{x:0,y:0},b:{x:5,y:0}},
+ {type:'line',a:{x:5,y:0},b:{x:0,y:0}}
+]});
+assert(noGrain.validateProduction().errors.some(e=>e.includes('tanda ipi')));
+
 console.log('Pattern document + grading tests: all tests passed');
