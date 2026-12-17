@@ -10,12 +10,46 @@
   function baseKey(){return KEY+'.base.'+documentKey;}
   function readBase(){try{return JSON.parse(localStorage.getItem(baseKey())||'{}');}catch(e){return{};}}
   function saveBase(){var o={};basePaths.forEach(function(p){if(p.edited)o[p.index]=p.d;});try{localStorage.setItem(baseKey(),JSON.stringify(o));}catch(e){}}
-  function parsePath(d){var tokens=d.match(/[a-zA-Z]|[-+]?(?:\d*\.)?\d+(?:[eE][-+]?\d+)?/g)||[],i=0,cmd=null,x=0,y=0,start={x:0,y:0},segs=[];while(i<tokens.length){if(/[a-zA-Z]/.test(tokens[i]))cmd=tokens[i++];if(!cmd)break;var rel=cmd===cmd.toLowerCase(),c=cmd.toUpperCase();if(c==='Z'){segs.push({type:'Z'});x=start.x;y=start.y;cmd=null;continue;}if(c==='M'||c==='L'){var nx=Number(tokens[i++]),ny=Number(tokens[i++]);if(!Number.isFinite(nx)||!Number.isFinite(ny))break;if(rel){nx+=x;ny+=y;}x=nx;y=ny;if(c==='M'){start={x:x,y:y};segs.push({type:'M',p:{x:x,y:y}});cmd=rel?'l':'L';}else segs.push({type:'L',p:{x:x,y:y}});}else if(c==='C'){var a=[0,1,2,3,4,5].map(function(){return Number(tokens[i++]);});if(a.some(function(v){return !Number.isFinite(v);}))break;if(rel){for(var z=0;z<6;z+=2){a[z]+=x;a[z+1]+=y;}}x=a[4];y=a[5];segs.push({type:'C',c1:{x:a[0],y:a[1]},c2:{x:a[2],y:a[3]},p:{x:x,y:y}});}else{break;}}return segs;}
+  function parsePath(d){
+    if(typeof d!=='string'||!d.trim())throw new TypeError('SVG konturi bo‘sh yoki matn emas');
+    var tokens=[],re=/[a-zA-Z]|[-+]?(?:\\d*\\.)?\\d+(?:[eE][-+]?\\d+)?/g,last=0,m;
+    while((m=re.exec(d))!==null){
+      if(!/^[\\s,]*$/.test(d.slice(last,m.index)))throw new Error('SVG konturida noto‘g‘ri belgi bor');
+      tokens.push(m[0]);last=re.lastIndex;
+    }
+    if(!/^[\\s,]*$/.test(d.slice(last)))throw new Error('SVG konturining oxirida noto‘g‘ri belgi bor');
+    if(!tokens.length)throw new Error('SVG konturida buyruq topilmadi');
+    var i=0,cmd=null,x=0,y=0,start={x:0,y:0},segs=[];
+    function isCommand(t){return /^[a-zA-Z]$/.test(t);}
+    function number(){
+      if(i>=tokens.length||isCommand(tokens[i]))throw new Error('SVG konturida koordinata yetishmaydi');
+      var n=Number(tokens[i++]);if(!Number.isFinite(n))throw new Error('SVG koordinatasi noto‘g‘ri');return n;
+    }
+    while(i<tokens.length){
+      if(isCommand(tokens[i]))cmd=tokens[i++];
+      else if(!cmd)throw new Error('SVG konturida buyruq yetishmaydi');
+      var rel=cmd===cmd.toLowerCase(),c=cmd.toUpperCase();
+      if(c==='Z'){segs.push({type:'Z'});x=start.x;y=start.y;cmd=null;continue;}
+      if(c!=='M'&&c!=='L'&&c!=='C')throw new Error('SVG '+cmd+' buyrug‘i hozircha tahrirlash uchun qo‘llanmaydi');
+      if(i>=tokens.length||isCommand(tokens[i]))throw new Error('SVG '+cmd+' buyrug‘ida koordinatalar yo‘q');
+      if(c==='M'||c==='L'){
+        var nx=number(),ny=number();if(rel){nx+=x;ny+=y;}x=nx;y=ny;
+        if(c==='M'){start={x:x,y:y};segs.push({type:'M',p:{x:x,y:y}});cmd=rel?'l':'L';}
+        else segs.push({type:'L',p:{x:x,y:y}});
+      }else{
+        var a=[number(),number(),number(),number(),number(),number()];
+        if(rel){for(var z=0;z<6;z+=2){a[z]+=x;a[z+1]+=y;}}
+        x=a[4];y=a[5];segs.push({type:'C',c1:{x:a[0],y:a[1]},c2:{x:a[2],y:a[3]},p:{x:x,y:y}});
+      }
+    }
+    if(!segs.length||segs[0].type!=='M')throw new Error('SVG konturi M nuqtasi bilan boshlanishi kerak');
+    return segs;
+  }
   function pathString(segs){return segs.map(function(q){if(q.type==='Z')return 'Z';if(q.type==='M'||q.type==='L')return q.type+q.p.x+','+q.p.y;return 'C'+q.c1.x+','+q.c1.y+' '+q.c2.x+','+q.c2.y+' '+q.p.x+','+q.p.y;}).join(' ');}
   function matrixFor(elm){try{var a=svg.getCTM(),b=elm.getCTM();return a.inverse().multiply(b);}catch(e){return null;}}
   function transformPoint(m,p){return m?{x:m.a*p.x+m.c*p.y+m.e,y:m.b*p.x+m.d*p.y+m.f}:{x:p.x,y:p.y};}
   function inversePoint(m,p){if(!m)return p;var det=m.a*m.d-m.b*m.c;if(Math.abs(det)<1e-10)return p;var x=p.x-m.e,y=p.y-m.f;return{x:(m.d*x-m.c*y)/det,y:(-m.b*x+m.a*y)/det};}
-  function refreshBase(){if(!svg)return;var previous={};basePaths.forEach(function(p){previous[p.index]=p.originalD;});basePaths=[];var stored=readBase();Array.prototype.forEach.call(svg.querySelectorAll('path.edge'),function(path,index){var original=previous[index]||path.getAttribute('d'),d0=stored[index]||original,segs=parsePath(d0);if(!segs.length)return;if(stored[index])path.setAttribute('d',d0);basePaths.push({index:index,path:path,d:d0,originalD:original,segs:segs,matrix:matrixFor(path),edited:!!stored[index]});});}
+  function refreshBase(){if(!svg)return;var previous={};basePaths.forEach(function(p){previous[p.index]=p.originalD;});basePaths=[];var stored=readBase(),warnings=[];Array.prototype.forEach.call(svg.querySelectorAll('path.edge'),function(path,index){var original=previous[index]||path.getAttribute('d'),d0=stored[index]||original,segs;try{segs=parsePath(d0);}catch(e){warnings.push('Detal konturi '+(index+1)+' tahrirlash uchun o‘qilmadi: '+e.message);return;}if(stored[index])path.setAttribute('d',d0);basePaths.push({index:index,path:path,d:d0,originalD:original,segs:segs,matrix:matrixFor(path),edited:!!stored[index]});});if(warnings.length)updateReadout(warnings[0]+' · Asl chizma saqlab qolindi');}
   function drawBaseHandles(){if(!overlay||!baseSelected)return;var bp=basePaths.find(function(x){return x.index===baseSelected.index;});if(!bp)return;var seg=bp.segs[baseSelected.si];if(!seg)return;var pts=seg.type==='C'?[['c1',seg.c1],['c2',seg.c2],['p',seg.p]]:(seg.type==='M'||seg.type==='L')?[['p',seg.p]]:[];pts.forEach(function(pair){var p=transformPoint(bp.matrix,pair[1]),active=baseSelected.handle===pair[0];overlay.appendChild(node('circle',{cx:p.x,cy:p.y,r:active?1.35:.8,fill:active?'#dc2626':'#0f766e',stroke:'#fff','stroke-width':'.25','data-base':'1'}));});}
   function checkpointBase(){baseHistory.push(JSON.stringify(basePaths.map(function(p){return{index:p.index,d:p.d};})));if(baseHistory.length>60)baseHistory.shift();baseFuture=[];}
   function restoreBase(raw){var arr=JSON.parse(raw||'[]'),map={};arr.forEach(function(x){map[x.index]=x.d;});basePaths.forEach(function(p){if(map[p.index]){p.d=map[p.index];p.segs=parsePath(p.d);p.path.setAttribute('d',p.d);p.edited=true;}else{p.d=p.originalD;p.segs=parsePath(p.originalD);p.path.setAttribute('d',p.originalD);p.edited=false;}});saveBase();render();}
