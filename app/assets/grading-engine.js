@@ -40,6 +40,7 @@ function validatePart(part,options){
  if(points.length<3)return{valid:false,errors:errors.concat(['Konturda yetarli nuqta yo‘q']),pointCount:points.length,areaCm2:null};
  var closing=Math.hypot(points[points.length-1].x-points[0].x,points[points.length-1].y-points[0].y);
  if(closing>tol)errors.push((part.name||'Detal')+': kontur yopilmagan ('+(closing*10).toFixed(2)+' mm)');
+ if(closing<=tol&&points.length>3)points.pop();
  var area=root.TCCAD&&root.TCCAD.polygonArea?root.TCCAD.polygonArea(points):0;
  if(Math.abs(area)<1e-6)errors.push((part.name||'Detal')+': kontur yuzasi nolga yaqin');
  if(root.TCCAD&&root.TCCAD.polygonSelfIntersections){var hits=root.TCCAD.polygonSelfIntersections(points,tol/10);if(hits.length)errors.push((part.name||'Detal')+': kontur o‘zini kesib o‘tadi ('+hits.length+' joy)');}
