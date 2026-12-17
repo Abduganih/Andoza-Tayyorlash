@@ -9,6 +9,17 @@
 - GitHub Actions geometriya, CAD editor, pattern, gradatsiya, DXF, marker testlari va imzolangan APK yig‘ilishini tekshiradi.
 - Konstruksiya formulalari real etalon andozalar va tikuv namunalarida tekshirilishi kerak; DXF import, PDF/plotterdagi 1:1 kalibrlash va to‘liq marker sifat nazorati alohida tekshiruv talab qiladi.
 
+
+## BLUE DRESS ishlab chiqarish nazorati — 2026-12-18
+- Har bir 42–54 razmer uchun konstruksiya geometriyasi alohida qayta hisoblanadi; asosiy nazorat nuqtalari va yeng/qo‘ltiq/yon chok uzunliklari diagnostikada beriladi.
+- Yeng boshi egri chizig‘i old+orqa qo‘ltiq o‘mizi yig‘indisiga 1 sm erkinlik bilan moslashtiriladi; hisobiy tolerans ±1.5 mm.
+- Old va orqa yon choklar bir xil yon bel nuqtasiga ulanadi va farq 0.5 mm toleransda tekshiriladi.
+- BLUE DRESS uchun alohida ishlab chiqarish SVG yaratiladi: 10 mm chok haqi kesim konturi, tikuv chizig‘i, kertik va tanda ipi qatlamlari.
+- DXF R12 eksporti ishlab chiqarish SVG dan olinadi; CUT, SEAM, NOTCH va GRAIN qatlamlari saqlanadi.
+- PDF chop etish A4 plitkalarga bo‘linadi va 100 mm kalibrlash chizig‘i/kvadrati bilan 1:1 masshtabni tekshirishga imkon beradi.
+- Marker importi chok haqi, kertik, tanda ipi va buklama metama’lumotini saqlaydi. **Buklama chizig‘ini mato chetiga bog‘lab joylashtirish marker algoritmida hali yo‘q; buklamali detallar bo‘lsa marker hisoblash xavfsizlik uchun rad etiladi.** Buni ishlab chiqarishga tayyor marker deb hisoblamang.
+- Modelning o‘lchovlari hozircha taxminiy 48 baza qiymatlaridan keladi; haqiqiy tana o‘lchovi, maket va tikilgan namuna tekshiruvisiz productionReady false qoladi.
+
 ## Maqsad
 Optitex'dan ilhomlangan, ammo mustaqil TikuvCAD: aniq 2D konstruksiya, parametrik andoza, tahrirlash, gradatsiya, marker va ishlab chiqarishga tayyor eksport. Optitex'ning yopiq kodi yoki interfeysi ko‘chirilmaydi.
 
