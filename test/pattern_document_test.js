@@ -41,7 +41,7 @@ assert(Math.abs(seamBounds.minX+0.7)<1e-8);
 assert(Math.abs(seamBounds.maxX-10.7)<1e-8);
 assert(Math.abs(seamBounds.minY+0.7)<1e-8);
 assert(Math.abs(seamBounds.maxY-10.7)<1e-8);
-assert(Math.abs(seam.lengthCm-42.8)<1e-8);
+assert(Math.abs(seam.lengthCm-45.6)<1e-8);
 assert.throws(()=>productionDoc.buildAllowanceContour(squareId,-0.5),/manfiy/);
 assert.throws(()=>d.buildAllowanceContour(id),/kontur segmentlari tutashmagan|kontur yopiq/);
 const metrics=productionDoc.measurePart(squareId);
