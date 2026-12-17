@@ -113,7 +113,8 @@ function productionSvg(layout,allowanceCm){
   var copies=piece.repeat||1;
   for(var copy=0;copy<copies;copy++){
    var dx=piece.x+(copy?piece.shape.width+3:0),dy=piece.y;
-   var foldPiece=piece.name==='OLD LIF'||piece.name==='OLD BASKA';\n   body+='<g transform="translate('+r(dx)+' '+r(dy)+')" data-piece="'+piece.name+'" data-cut-on-fold="'+(foldPiece?'true':'false')+'">';
+   var foldPiece=piece.name==='OLD LIF'||piece.name==='OLD BASKA';
+   body+='<g transform="translate('+r(dx)+' '+r(dy)+')" data-piece="'+piece.name+'" data-cut-on-fold="'+(foldPiece?'true':'false')+'">';
    body+='<path class="edge seam" data-role="seam-line" d="'+d(seam)+'" fill="none" stroke="#2563eb" stroke-width=".035"/>';
    body+='<path class="cut" data-role="cut-line" d="'+d(cut)+'" fill="none" stroke="#111827" stroke-width=".05"/>';
    // One or two clearly marked reference notches on the sleeve cap; bodice side/armhole notch reference.
