@@ -32,6 +32,9 @@ jobs:
       - name: Run professional CAD geometry tests
         run: node test/geometry_core_test.js
 
+      - name: Check CAD workbench JavaScript syntax
+        run: node --check app/assets/cad-workbench.js
+
       - name: Configure preinstalled Android SDK
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
