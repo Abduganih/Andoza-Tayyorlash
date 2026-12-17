@@ -35,6 +35,8 @@ const bowTie=[p(0,0),p(10,10),p(0,10),p(10,0)];
 assert.deepStrictEqual(CAD.polygonSelfIntersections(bowTie),[{edgeA:0,edgeB:2}]);
 assert.deepStrictEqual(CAD.polygonSelfIntersections(square),[]);
 assert.throws(()=>CAD.offsetPolygon(bowTie,0.5),/o‘zini kesib o‘tadi/);
+const narrowRect=[p(0,0),p(10,0),p(10,4),p(0,4)];
+assert.throws(()=>CAD.offsetPolygon(narrowRect,-3),/qisqarib yoki yo‘nalishini yo‘qotib/,'inward offset must reject a contour that collapses across its narrow dimension');
 assert.throws(()=>CAD.polygonSelfIntersections([p(0,0),p(1,0)]),/kamida 3/);
 assert.throws(()=>CAD.offsetPolygon([p(0,0),p(1,0)],1),/kamida 3/);
 const moved=CAD.transform([p(1,2)],[1,0,0,1,3,4]);
