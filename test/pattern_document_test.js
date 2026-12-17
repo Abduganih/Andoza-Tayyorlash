@@ -3,7 +3,11 @@ function load(file,key){const base=path.join(__dirname,'..','app','assets');cons
 const Doc=load('cad-document.js','TCPatternDocument'),G=load('grading-engine.js','TCGrading');
 const d=Doc.create({name:'Sinov libos',baseSize:48});
 const id=d.addPart({name:'Old bo‘lak',contour:[{type:'line',a:{x:0,y:0},b:{x:10,y:0}},{type:'cubic',a:{x:10,y:0},c1:{x:12,y:2},c2:{x:12,y:8},b:{x:10,y:10}}],grainline:{a:{x:2,y:1},b:{x:2,y:9}},notches:[{at:{x:10,y:5}}]});
-assert(d.validate().valid);const p=d.part(id),seg=p.contour[1];d.movePoint(id,seg.id,'c1',{x:13,y:3});assert.strictEqual(d.part(id).contour[1].c1.x,13);
+assert(d.validate().valid);
+assert.throws(()=>d.addPart({name:'Nol nusxa',quantity:0,contour:[{type:'line',a:{x:0,y:0},b:{x:1,y:0}}]}),/musbat butun son/,'zero quantity must be rejected at document creation');
+assert.throws(()=>d.addPart({name:'Kasr nusxa',quantity:1.5,contour:[{type:'line',a:{x:0,y:0},b:{x:1,y:0}}]}),/musbat butun son/,'fractional quantity must be rejected at document creation');
+assert.throws(()=>d.addPart({name:'Matn nusxa',quantity:'2',contour:[{type:'line',a:{x:0,y:0},b:{x:1,y:0}}]}),/musbat butun son/,'string quantity must be rejected at document creation');
+const p=d.part(id),seg=p.contour[1];d.movePoint(id,seg.id,'c1',{x:13,y:3});assert.strictEqual(d.part(id).contour[1].c1.x,13);
 d.translatePart(id,2,3);assert.strictEqual(d.part(id).contour[0].a.x,2);assert.strictEqual(d.part(id).grainline.a.y,4);assert.strictEqual(d.part(id).notches[0].at.x,12);
 d.setAllowance(id,1.2);assert.strictEqual(d.part(id).allowance,1.2);
 const copy=Doc.fromJSON(d.toJSON());assert(copy.validate().valid);assert.strictEqual(copy.parts.length,1);
