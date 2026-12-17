@@ -29,6 +29,25 @@ const gradedSeries=G.gradePartSeries(48,p,gradeRules);const overlay=G.renderSeri
 
 
 assert.strictEqual(d.validateProduction().valid,false,'ochiq detal ishlab chiqarish tekshiruvidan o‘tmasligi kerak');
+
+const foldDoc=Doc.create({name:'Buklama sinovi'});
+const foldId=foldDoc.addPart({name:'Yarim old bo‘lak',cutOnFold:true,grainline:{a:{x:0,y:1},b:{x:0,y:9}},contour:[
+ {id:'fold-edge',type:'line',a:{x:0,y:0},b:{x:0,y:10}},
+ {id:'top-edge',type:'line',a:{x:0,y:10},b:{x:8,y:10}},
+ {id:'side-edge',type:'line',a:{x:8,y:10},b:{x:8,y:0}},
+ {id:'bottom-edge',type:'line',a:{x:8,y:0},b:{x:0,y:0}}
+]});
+assert.strictEqual(foldDoc.validate().valid,false,'cut-on-fold without a declared fold edge must fail document validation');
+assert.throws(()=>foldDoc.validateProduction(),/buklama chizig‘i konturdagi to‘g‘ri segmentga ulanmagan/);
+foldDoc.setFoldLine(foldId,'fold-edge');
+assert.strictEqual(foldDoc.validate().valid,true,'fold edge must reference a real straight contour segment');
+assert.strictEqual(foldDoc.part(foldId).foldLine.segmentId,'fold-edge');
+assert.strictEqual(foldDoc.validateProduction().valid,true,'valid fold edge must pass document production validation');
+assert.throws(()=>foldDoc.setFoldLine(foldId,'top-edge-missing'),/to‘g‘ri chiziq segmentiga/);
+assert.throws(()=>foldDoc.setFoldLine(foldId,foldDoc.part(foldId).contour[1].id+'-cubic'),/to‘g‘ri chiziq segmentiga/);
+const foldRoundTrip=Doc.fromJSON(foldDoc.toJSON());
+assert.strictEqual(foldRoundTrip.part(foldId).foldLine.segmentId,'fold-edge','fold edge reference must survive document serialization');
+
 const productionDoc=Doc.create({name:'Ishlab chiqarish nazorati',baseSize:48});
 const squareId=productionDoc.addPart({name:'Sinov kvadrati',allowance:0.7,grainline:{a:{x:5,y:1},b:{x:5,y:9}},notches:[{at:{x:10,y:5}}],contour:[
  {type:'line',a:{x:0,y:0},b:{x:10,y:0}},
