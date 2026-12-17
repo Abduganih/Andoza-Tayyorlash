@@ -6,6 +6,14 @@ r.placements.forEach(p=>{assert(p.x>=2&&p.y>=2);assert(p.x+p.width<=148+1e-8);})
 function polysOverlap(a,b){for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++){const p=a[i],q=a[(i+1)%a.length],u=b[j],v=b[(j+1)%b.length],cross=(x,y,z)=>(y.x-x.x)*(z.y-x.y)-(y.y-x.y)*(z.x-x.x);if(cross(p,q,u)*cross(p,q,v)<-1e-8&&cross(u,v,p)*cross(u,v,q)<-1e-8)return true;}return false;}
 const polyPlaced=r.placements.map(p=>({p,pts:p.polygon.map(q=>{const b=p.sourceBounds,x=q.x-b.minX,y=q.y-b.minY;if(p.rotation===90)return{x:p.x+(b.maxY-b.minY-y),y:p.y+x};if(p.rotation===180)return{x:p.x+(b.maxX-b.minX-x),y:p.y+(b.maxY-b.minY-y)};if(p.rotation===270)return{x:p.x+y,y:p.y+(b.maxX-b.minX-x)};return{x:p.x+x,y:p.y+y};})}));for(let i=0;i<polyPlaced.length;i++)for(let j=i+1;j<polyPlaced.length;j++)assert(!polysOverlap(polyPlaced[i].pts,polyPlaced[j].pts));
 
+const missingId=JSON.parse(JSON.stringify(parts[0]));delete missingId.id;
+assert.throws(()=>M.pack([missingId],{fabricWidth:80}),/noyob ID/,'marker must reject parts without stable IDs');
+const duplicateId=JSON.parse(JSON.stringify(parts[1]));duplicateId.id=parts[0].id;
+assert.throws(()=>M.pack([parts[0],duplicateId],{fabricWidth:150}),/takroriy detal ID/,'marker must reject duplicate part IDs');
+const excessiveQty=JSON.parse(JSON.stringify(parts[0]));excessiveQty.quantity=10001;
+assert.throws(()=>M.pack([excessiveQty],{fabricWidth:80}),/1 dan 10000 gacha/,'marker must cap per-part quantities');
+const excessiveTotal=[Object.assign({},parts[0],{quantity:10000}),Object.assign({},parts[1],{quantity:10001,id:'sleeve-extra'})];
+assert.throws(()=>M.pack(excessiveTotal,{fabricWidth:150}),/jami detallar soni 20000/,'marker must cap total copies before allocating placement objects');
 const offset=M.offsetPolygon(parts[0].contour.map(s=>s.a),1);
 const ob=M.bounds(offset);
 assert(Math.abs(ob.minX+1)<1e-8&&Math.abs(ob.minY+1)<1e-8,'seam allowance expands outside the cut contour');
