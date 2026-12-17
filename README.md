@@ -15,6 +15,18 @@ Yuklangan arxivdagi asl test skripti lokal tekshiruvda bajarildi:
 - Yoqa-boʻyin choklari mosligi sinovlari muvaffaqiyatli.
 - Kichik va katta oʻlchovlar bilan qoʻshimcha sinovlar muvaffaqiyatli.
 
+## Professional CAD geometriya yadrosi
+
+`app/assets/geometry-core.js` — millimetr birliklarida ishlaydigan mustaqil geometriya moduli. Unda:
+- vektor va nuqta amallari, chiziqlar kesishmasi;
+- kesma kesishmasi va proyeksiya;
+- kubik Bezier nuqtasi va egri uzunligi;
+- poliliniya uzunligi, poligon yuzi va chegarasi;
+- polyline offset (miter limit bilan), trim va extend;
+- snap, nuqtalar gradatsiyasi va chok uzunligini taqqoslash mavjud.
+
+Sinov: `node test/geometry_core_test.js`. Bu modul hozircha mavjud eskiz chizish formulalarini avtomatik almashtirmaydi; keyingi bosqichda CAD asboblari shu yadroga ulanadi. Millimetr birliklari qat’iy saqlanadi.
+
 ## APK yigʻish
 GitHub Actions workflow `main` branchga push bo'lganda ishga tushishi kerak. U Android SDK 34 va JDK 17 dan foydalanadi, vaqtinchalik CI kaliti bilan APK imzolaydi va `TikuvCAD-debug-apk` artifact yaratadi.
 
