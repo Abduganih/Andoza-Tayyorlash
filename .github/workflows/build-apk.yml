@@ -2,7 +2,7 @@ name: Build TikuvCAD APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feature/ai-in-app-webview']
   workflow_dispatch:
 
 permissions:
