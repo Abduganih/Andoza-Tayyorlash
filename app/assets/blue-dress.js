@@ -109,6 +109,7 @@ function productionSvg(layout,allowanceCm){
   var parsed=root.TikuvCADDxf.parsePath(match[1],64);
   if(!parsed.closed||parsed.points.length<3)throw new Error(piece.name+': kontur yopiq emas');
   var seam=parsed.points.map(function(p){return{x:p[0],y:p[1]};});
+  if(seam.length>3&&Math.hypot(seam[0].x-seam[seam.length-1].x,seam[0].y-seam[seam.length-1].y)<1e-8)seam.pop();
   var cut=root.TCMarker.offsetPolygon(seam,allowanceCm);
   var foldPiece=piece.name==='OLD LIF'||piece.name==='OLD BASKA';
   if(foldPiece)cut=cut.map(function(p,i){return Math.abs(seam[i].x)<0.001?{x:0,y:p.y}:p;});
