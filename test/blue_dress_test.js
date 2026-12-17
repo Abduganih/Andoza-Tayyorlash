@@ -70,7 +70,7 @@ assert(imported.document.parts.some(p=>p.notches.length>0),'marker import must p
 assert(imported.document.parts.some(p=>p.grainline),'marker import must preserve grainline');
 assert(imported.warnings.some(w=>w.includes('buklama')),'unsupported fold nesting must be reported, not silently ignored');
 
-['CUT','SEAM','NOTCH','GRAIN'].forEach(layer=>assert(prodDxf.includes('8\n'+layer+'\\n'),'DXF must contain '+layer+' layer'));
+['CUT','SEAM','NOTCH','GRAIN'].forEach(layer=>assert(prodDxf.includes('8\n'+layer+'\n'),'DXF must contain '+layer+' layer'));
 assert(!/NaN|Infinity/.test(prodDxf),'production DXF must contain finite coordinates');
 
 
