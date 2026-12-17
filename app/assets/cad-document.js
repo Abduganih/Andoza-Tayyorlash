@@ -19,6 +19,25 @@ PatternDocument.prototype.movePoint=function(partId,segmentId,handle,position){v
 PatternDocument.prototype.translatePart=function(partId,dx,dy){finite(dx,'DX');finite(dy,'DY');var p=this.part(partId);function move(v){if(v&&Number.isFinite(v.x)&&Number.isFinite(v.y)){v.x+=dx;v.y+=dy;}}p.contour.forEach(function(s){['a','b','c1','c2'].forEach(function(k){move(s[k]);});});p.internal.forEach(function(s){['a','b','c1','c2','p'].forEach(function(k){if(Array.isArray(s[k]))s[k].forEach(move);else move(s[k]);});});if(p.grainline){move(p.grainline.a);move(p.grainline.b);}p.notches.forEach(function(n){move(n.at);});this.revision++;};
 PatternDocument.prototype.setAllowance=function(partId,cm){cm=finite(cm,'Chok haqi');if(cm<0)throw new RangeError('Chok haqi manfiy bo‘lmaydi');this.part(partId).allowance=cm;this.revision++;};
 PatternDocument.prototype.validate=function(){var errors=[],ids={};this.parts.forEach(function(p){if(ids[p.id])errors.push('Takroriy detal ID: '+p.id);ids[p.id]=1;if(!p.contour.length)errors.push(p.name+': kontur yo‘q');p.contour.forEach(function(s){['a','b'].concat(s.type==='cubic'?['c1','c2']:[]).forEach(function(k){if(!s[k]||!Number.isFinite(s[k].x)||!Number.isFinite(s[k].y))errors.push(p.name+': noto‘g‘ri '+k);});if(s.type==='line'&&Math.hypot(s.b.x-s.a.x,s.b.y-s.a.y)<1e-8)errors.push(p.name+': nol uzunlikdagi chiziq');});if(p.allowance<0)errors.push(p.name+': chok haqi manfiy');});return{valid:errors.length===0,errors:errors,parts:this.parts.length};};
+PatternDocument.prototype.buildAllowanceContour=function(partId,amountCm){
+ var p=this.part(partId),amount=amountCm===undefined?p.allowance:finite(amountCm,'Chok haqi');
+ if(amount<0)throw new RangeError('Chok haqi manfiy bo‘lmaydi');
+ if(!root.TCCAD||typeof root.TCCAD.offsetPolygon!=='function')throw new Error('CAD offset geometriyasi yuklanmagan');
+ var points=[];
+ p.contour.forEach(function(s,index){
+  var samples=s.type==='line'?[s.a,s.b]:root.TCCAD.sampleCubic(s.a,s.c1,s.c2,s.b,32);
+  if(index&&Math.hypot(points[points.length-1].x-samples[0].x,points[points.length-1].y-samples[0].y)>0.001)throw new Error(p.name+': kontur segmentlari tutashmagan');
+  samples.forEach(function(q,i){if(!points.length||i>0)points.push({x:q.x,y:q.y});});
+ });
+ if(points.length<3)throw new RangeError('Chok haqi uchun kontur yetarli emas');
+ var gap=Math.hypot(points[points.length-1].x-points[0].x,points[points.length-1].y-points[0].y);
+ if(gap>0.001)throw new Error(p.name+': chok haqi uchun kontur yopiq bo‘lishi kerak');
+ points.pop();
+ var offset=root.TCCAD.offsetPolygon(points,amount);
+ var length=0;
+ for(var i=0;i<offset.length;i++)length+=root.TCCAD.distance(offset[i],offset[(i+1)%offset.length]);
+ return{partId:p.id,name:p.name,allowanceCm:amount,points:offset,closed:true,lengthCm:length,lengthMm:length*10,join:'miter-with-bevel-limit'};
+};
 PatternDocument.prototype.measurePart=function(partId){
  var p=this.part(partId),length=0;
  p.contour.forEach(function(s){
