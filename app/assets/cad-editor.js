@@ -12,12 +12,12 @@
   function saveBase(){var o={};basePaths.forEach(function(p){if(p.edited)o[p.index]=p.d;});try{localStorage.setItem(baseKey(),JSON.stringify(o));}catch(e){}}
   function parsePath(d){
     if(typeof d!=='string'||!d.trim())throw new TypeError('SVG konturi bo‘sh yoki matn emas');
-    var tokens=[],re=/[a-zA-Z]|[-+]?(?:\\d*\\.)?\\d+(?:[eE][-+]?\\d+)?/g,last=0,m;
+    var tokens=[],re=/[a-zA-Z]|[-+]?(?:\d*\\.)?\d+(?:[eE][-+]?\d+)?/g,last=0,m;
     while((m=re.exec(d))!==null){
-      if(!/^[\\s,]*$/.test(d.slice(last,m.index)))throw new Error('SVG konturida noto‘g‘ri belgi bor');
+      if(!/^[\s,]*$/.test(d.slice(last,m.index)))throw new Error('SVG konturida noto‘g‘ri belgi bor');
       tokens.push(m[0]);last=re.lastIndex;
     }
-    if(!/^[\\s,]*$/.test(d.slice(last)))throw new Error('SVG konturining oxirida noto‘g‘ri belgi bor');
+    if(!/^[\s,]*$/.test(d.slice(last)))throw new Error('SVG konturining oxirida noto‘g‘ri belgi bor');
     if(!tokens.length)throw new Error('SVG konturida buyruq topilmadi');
     var i=0,cmd=null,x=0,y=0,start={x:0,y:0},segs=[];
     function isCommand(t){return /^[a-zA-Z]$/.test(t);}
