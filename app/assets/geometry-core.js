@@ -29,7 +29,29 @@ function extendSegmentToLine(a,b,c,d){var h=lineIntersection(a,b,c,d);if(!h)retu
 function snap(p,targets,tolerance){var best=null,bd=tolerance;for(var i=0;i<targets.length;i++){var d=distance(p,targets[i]);if(d<=bd){best=targets[i];bd=d;}}return best?{point:clone(best),distance:bd}:null;}
 function applyGrading(points,rules,sizeDelta){var out={};Object.keys(points).forEach(function(id){var p=points[id],r=rules[id]||{};out[id]=point(p.x+(r.dx||0)*sizeDelta,p.y+(r.dy||0)*sizeDelta);});return out;}
 function compareSeams(a,b,tolerance){var la=typeof a==='number'?a:polylineLength(a),lb=typeof b==='number'?b:polylineLength(b);return{lengthA:la,lengthB:lb,difference:Math.abs(la-lb),tolerance:tolerance||0,ok:Math.abs(la-lb)<=(tolerance||0)};}
+function offsetPolygon(points,offset,miterLimit){
+ if(!Array.isArray(points)||points.length<3||!finite(offset)||Math.abs(offset)<EPS)throw new TypeError('Yopiq kontur uchun kamida 3 nuqta va nol bo‘lmagan chok haqi kerak');
+ var area=polygonArea(points);if(Math.abs(area)<EPS)throw new RangeError('Kontur yuzi nol — nuqtalarni tekshiring');
+ var n=points.length,dirs=[],shift=[];
+ for(var i=0;i<n;i++){var a=points[i],b=points[(i+1)%n],d=sub(b,a);if(length(d)<EPS)throw new RangeError('Konturda ustma-ust nuqtalar bor');d=normalize(d);dirs.push(d);var normal=point(-d.y,d.x);shift.push(mul(normal,area>0?-offset:offset));}
+ var out=[];miterLimit=miterLimit||8;
+ for(var j=0;j<n;j++){
+  var prev=(j+n-1)%n, p=add(points[j],shift[prev]), q=add(points[j],shift[j]);
+  var hit=lineIntersection(add(points[prev],shift[prev]),add(points[prev],shift[prev])+'' ,p,q);
+  // Intersect the two shifted infinite edge lines without mutating source points.
+  var a1=add(points[prev],shift[prev]),a2=add(points[j],shift[prev]),b1=add(points[j],shift[j]),b2=add(points[(j+1)%n],shift[j]);
+  hit=lineIntersection(a1,a2,b1,b2);
+  if(!hit)throw new RangeError('Kontur burchagida parallel chiziqlar bor');
+  if(distance(hit.point,points[j])>Math.abs(offset)*miterLimit)throw new RangeError('Offset burchagi juda keskin — kontur o‘zini kesishi mumkin');
+  out.push(hit.point);
+ }
+ for(var x=0;x<n;x++)for(var y=x+1;y<n;y++){
+  if(y===x+1||(x===0&&y===n-1))continue;
+  if(segmentIntersection(out[x],out[(x+1)%n],out[y],out[(y+1)%n]))throw new RangeError('Chok haqi konturini o‘zi kesib yubordi; masofani kamaytiring');
+ }
+ return out;
+}
 function bounds(points){if(!points.length)return null;var x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;points.forEach(function(p){x1=Math.min(x1,p.x);y1=Math.min(y1,p.y);x2=Math.max(x2,p.x);y2=Math.max(y2,p.y);});return{x:x1,y:y1,width:x2-x1,height:y2-y1};}
-var api={VERSION:'1.0.0',EPS:EPS,point:point,clone:clone,add:add,sub:sub,mul:mul,dot:dot,cross:cross,length:length,distance:distance,normalize:normalize,lerp:lerp,lineIntersection:lineIntersection,segmentIntersection:segmentIntersection,projectPoint:projectPoint,cubic:cubic,cubicLength:cubicLength,polylineLength:polylineLength,polygonArea:polygonArea,offsetPolyline:offsetPolyline,trimSegment:trimSegment,extendSegmentToLine:extendSegmentToLine,snap:snap,applyGrading:applyGrading,compareSeams:compareSeams,bounds:bounds};
+var api={VERSION:'1.1.0',EPS:EPS,point:point,clone:clone,add:add,sub:sub,mul:mul,dot:dot,cross:cross,length:length,distance:distance,normalize:normalize,lerp:lerp,lineIntersection:lineIntersection,segmentIntersection:segmentIntersection,projectPoint:projectPoint,cubic:cubic,cubicLength:cubicLength,polylineLength:polylineLength,polygonArea:polygonArea,offsetPolyline:offsetPolyline,offsetPolygon:offsetPolygon,trimSegment:trimSegment,extendSegmentToLine:extendSegmentToLine,snap:snap,applyGrading:applyGrading,compareSeams:compareSeams,bounds:bounds};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TikuvCADGeometry=api;
 })(typeof window!=='undefined'?window:this);
