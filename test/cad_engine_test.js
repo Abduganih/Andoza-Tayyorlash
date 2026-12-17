@@ -3,7 +3,7 @@ const fs=require('fs'),path=require('path');
 const source=fs.readFileSync(path.join(__dirname,'..','app','assets','cad-engine.js'),'utf8');
 const CAD=new Function('window',source+'; return window.TCCAD;')({});
 const p=CAD.point;
-assert.strictEqual(CAD.version,'0.2.0');
+assert.strictEqual(CAD.version,'0.3.0');
 assert.strictEqual(CAD.cmToMm(2.54),25.4);
 assert.strictEqual(CAD.mmToCm(25.4),2.54);
 assert.strictEqual(CAD.roundMm(12.34),12.3);
