@@ -25,5 +25,9 @@ test('closed polygon metrics',()=>{const r=G.validatePolygon([G.point(0,0),G.poi
 test('closed polygon rejects self crossing',()=>{let ok=false;try{G.validatePolygon([G.point(0,0),G.point(10,10),G.point(0,8),G.point(8,0)]);}catch(e){ok=true;}if(!ok)throw Error('self crossing accepted');});
 test('closed polygon rejects zero area',()=>{let ok=false;try{G.offsetPolygon([G.point(0,0),G.point(5,0),G.point(10,0)],2);}catch(e){ok=true;}if(!ok)throw Error('degenerate contour accepted');});
 test('closed polygon rejects duplicate edges',()=>{let ok=false;try{G.offsetPolygon([G.point(0,0),G.point(10,0),G.point(10,0),G.point(0,10)],2);}catch(e){ok=true;}if(!ok)throw Error('duplicate point accepted');});
+test('rotate point around origin',()=>{const p=G.rotatePoint(G.point(10,0),G.point(0,0),90);near(p.x,0);near(p.y,10);});
+test('mirror point across horizontal axis',()=>{const p=G.mirrorPoint(G.point(3,4),G.point(0,0),'x');near(p.x,3);near(p.y,-4);});
+test('mirror point across vertical axis',()=>{const p=G.mirrorPoint(G.point(3,4),G.point(0,0),'y');near(p.x,-3);near(p.y,4);});
+test('reject invalid mirror axis',()=>{let ok=false;try{G.mirrorPoint(G.point(1,2),G.point(0,0),'z');}catch(e){ok=true;}if(!ok)throw Error('invalid axis accepted');});
 test('bounds',()=>{const r=G.bounds([G.point(-2,1),G.point(4,8)]);near(r.x,-2);near(r.width,6);near(r.height,7);});
-if(failures){console.error('FAILED '+failures+' tests');process.exit(1);}console.log('ALL 23 GEOMETRY TESTS PASSED');
+if(failures){console.error('FAILED '+failures+' tests');process.exit(1);}console.log('ALL 27 GEOMETRY TESTS PASSED');
