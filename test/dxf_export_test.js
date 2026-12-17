@@ -29,3 +29,7 @@ assert(pathTransform.includes('10\n30\n20\n-40\n'),'element-level transforms mus
 assert.throws(()=>D.svgToDxf('<svg><g><line x1="0" y1="0" x2="1" y2="1"/></svg>'),/SVG group yopilmagan/,'unclosed SVG groups must be rejected');
 assert.throws(()=>D.svgToDxf('<svg></g></svg>'),/SVG group yopilishi mos emas/,'unexpected group closings must be rejected');
 console.log('DXF export tests: all tests passed');
+
+const editorGrid=D.svgToDxf('<svg><g data-editor-only="true"><path class="edge" d="M0,0 L99,99"/><g><line x1="1" y1="1" x2="2" y2="2"/></g></g><path class="edge" d="M0,0 L10,0"/></svg>');
+assert(!editorGrid.includes('99'),'editor-only grid geometry must never enter DXF output');
+assert(editorGrid.includes('10\n100\n20\n0\n'),'real pattern geometry must remain in DXF after editor grid is skipped');
