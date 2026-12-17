@@ -50,7 +50,8 @@ function bodice(m,front){
  path('M1.8 '+r(len-5)+' l-0.7 1.8 h1.4 z','grainFill')+
  path('M'+r(dx-dart/2)+' '+r(dartTop)+' L'+r(dx)+' '+r(dartEnd)+' L'+r(dx+dart/2)+' '+r(dartTop),'dart')+
  line(dx,dartEnd,dx,len+1,'fold');
- var sideSeamLength=root.TCCAD.cubicLength({x:armX,y:arm},{x:armX-1,y:arm+(sideWaistY-arm)*.38},{x:waistSide+1,y:sideWaistY-3},{x:waistSide,y:sideWaistY},.0005);\n return{svg:details,width:bustW,height:len,waistWidth:waistW,armX:armX,armY:arm,sideSeamLength:sideSeamLength,armholeLength:armholeLength,necklineLength:necklineLength,shoulderLength:shoulderLength};
+ var sideSeamLength=root.TCCAD.cubicLength({x:armX,y:arm},{x:armX-1,y:arm+(sideWaistY-arm)*.38},{x:waistSide+1,y:sideWaistY-3},{x:waistSide,y:sideWaistY},.0005);
+ return{svg:details,width:bustW,height:len,waistWidth:waistW,armX:armX,armY:arm,sideSeamLength:sideSeamLength,armholeLength:armholeLength,necklineLength:necklineLength,shoulderLength:shoulderLength};
 }
 function peplum(m,front){
  var waistW=m.waist/4+.5,hemW=waistW*1.48,depth=m.peplumLength;
