@@ -1,6 +1,6 @@
 const assert=require('assert'),fs=require('fs'),path=require('path');
 function load(file,key){const base=path.join(__dirname,'..','app','assets');const src=fs.readFileSync(path.join(base,file),'utf8');const box={};if(file==='cad-document.js'||file==='grading-engine.js'){const engine=fs.readFileSync(path.join(base,'cad-engine.js'),'utf8');new Function('window',engine+'\n'+src)(box);}else new Function('window',src)(box);return box[key];}
-const Doc=load('cad-document.js','TCPatternDocument'),G=load('grading-engine.js','TCGrading');
+const Doc=load('cad-document.js','TCPatternDocument'),G=load('grading-engine.js','TCGrading'),CAD=load('cad-engine.js','TCCAD');
 const d=Doc.create({name:'Sinov libos',baseSize:48});
 const id=d.addPart({name:'Old bo‘lak',contour:[{type:'line',a:{x:0,y:0},b:{x:10,y:0}},{type:'cubic',a:{x:10,y:0},c1:{x:12,y:2},c2:{x:12,y:8},b:{x:10,y:10}}],grainline:{a:{x:2,y:1},b:{x:2,y:9}},notches:[{at:{x:10,y:5}}]});
 assert(d.validate().valid);
@@ -86,6 +86,17 @@ assert.throws(()=>productionDoc.buildAllowanceContour(squareId,-0.5),/manfiy/);
 assert.throws(()=>d.buildAllowanceContour(id),/kontur segmentlari tutashmagan|kontur yopiq/);
 const metrics=productionDoc.measurePart(squareId);
 assert.strictEqual(metrics.contourLengthCm,40);
+
+// Pattern-part measurement must use adaptive Bézier arc length, not a fixed
+// 96-segment chord approximation that can under-measure high-curvature seams.
+const curveMeasureDoc=Doc.create({name:'Egri uzunlik aniqligi'});
+const curveMeasureId=curveMeasureDoc.addPart({name:'Keskin egri detal',contour:[
+ {type:'line',a:{x:0,y:0},b:{x:1,y:0}},
+ {type:'cubic',a:{x:1,y:0},c1:{x:1,y:30},c2:{x:9,y:-30},b:{x:10,y:0}}
+]});
+const curveExpected=1+CAD.cubicLength({x:1,y:0},{x:1,y:30},{x:9,y:-30},{x:10,y:0},0.000001);
+const curveMeasured=curveMeasureDoc.measurePart(curveMeasureId).contourLengthCm;
+assert(Math.abs(curveMeasured-curveExpected)<1e-8,'curved contour measurement must match adaptive cubic length');
 assert.strictEqual(metrics.contourLengthMm,400);
 assert.strictEqual(metrics.allowanceCm,0.7);
 assert.strictEqual(metrics.notchCount,1);
