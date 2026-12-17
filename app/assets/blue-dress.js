@@ -27,16 +27,22 @@ function sizeMeasurements(size,custom){
 }
 function bodice(m,front){
  var bustW=m.bust/4+1.2,waistW=m.waist/4+.5,neck=m.neckHalf,shoulder=m.shoulder,arm=m.armDepth,len=front?m.frontLength:m.backLength,neckDepth=front?8.2:2.2;
- var dart=Math.max(1.2,Math.min(3.4,(bustW-waistW)*.58)),waistSide=waistW+dart*.25,armX=bustW;
+ var shoulderDrop=front?3.8:2.8,shoulderX=neck+shoulder,armX=bustW;
+ var dart=Math.max(1.2,Math.min(3.4,(bustW-waistW)*.58)),waistSide=waistW+dart*.25;
+ // Half-pattern geometry: centre-front/back neckline -> neck/shoulder point -> armhole -> side seam.
  var d='M0 '+r(neckDepth)+
  ' C'+r(neck*.18)+' '+r(neckDepth*.38)+' '+r(neck*.68)+' 0 '+r(neck)+' 0'+
- ' L'+r(shoulder)+' 2.8'+
- ' C'+r(shoulder+2.8)+' '+r(arm*.22)+' '+r(armX-2.6)+' '+r(arm*.58)+' '+r(armX)+' '+r(arm)+
+ ' L'+r(shoulderX)+' '+r(shoulderDrop)+
+ ' C'+r(shoulderX+1.8)+' '+r(arm*.22)+' '+r(armX-2.6)+' '+r(arm*.58)+' '+r(armX)+' '+r(arm)+
  ' C'+r(armX-1)+' '+r(arm+(len-arm)*.38)+' '+r(waistSide+1)+' '+r(len-3)+' '+r(waistSide)+' '+r(len)+
  ' L0 '+r(len)+' Z';
  var dx=Math.max(waistW*.34,Math.min(waistW*.62,waistW*.48));
  var dartTop=front?len-2:len-2, dartEnd=len-14;
  var details=path(d,'edge')+
+ // Explicit construction references on the base-size layer.
+ line(neck,0,shoulderX,shoulderDrop,'shoulderMeasure')+
+ text(neck+shoulder*.5,shoulderDrop-1.1,'YELKA '+r(shoulder)+' sm','measureLabel','middle')+
+ text(neck*.48,front?neckDepth*.58:neckDepth*.72,'YOQA '+r(neck*2)+' × '+r(neckDepth)+' sm','measureLabel','middle')+
  line(1.8,7,1.8,len-5,'grain')+
  path('M1.8 '+r(len-5)+' l-0.7 1.8 h1.4 z','grainFill')+
  path('M'+r(dx-dart/2)+' '+r(dartTop)+' L'+r(dx)+' '+r(dartEnd)+' L'+r(dx+dart/2)+' '+r(dartTop),'dart')+
@@ -110,11 +116,11 @@ function build(options){
  base.pieces.forEach(function(p){labels+=text(p.x+p.shape.width/2,p.y+p.shape.height+3,p.name,'pieceLabel','middle');});
  var width=maxW+30,height=maxH+34;
  var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+r(width)+'cm" height="'+r(height)+'cm" viewBox="-3 -8 '+r(width)+' '+r(height)+'">'+
- '<style>.edge{fill:none;stroke:currentColor;stroke-width:.28;stroke-linejoin:round;stroke-linecap:round}.size-edge{stroke-width:.3}.grain{fill:none;stroke:currentColor;stroke-width:.24}.grainFill{fill:currentColor}.dart,.fold{fill:none;stroke:currentColor;stroke-width:.24;stroke-dasharray:1.1 .7}.notch{fill:none;stroke:currentColor;stroke-width:.7}.pieceLabel{font:1.7px sans-serif;fill:#334155;font-weight:700}.legendText{font:2px sans-serif;fill:#334155}.title{font:2.4px sans-serif;font-weight:700;fill:#0f172a}.note{font:1.5px sans-serif;fill:#475569}</style>'+
+ '<style>.edge{fill:none;stroke:currentColor;stroke-width:.28;stroke-linejoin:round;stroke-linecap:round}.size-edge{stroke-width:.3}.grain{fill:none;stroke:currentColor;stroke-width:.24}.grainFill{fill:currentColor}.dart,.fold{fill:none;stroke:currentColor;stroke-width:.24;stroke-dasharray:1.1 .7}.notch{fill:none;stroke:currentColor;stroke-width:.7}.shoulderMeasure{fill:none;stroke:#b45309;stroke-width:.2;stroke-dasharray:.8 .5}.measureLabel{font:1.15px sans-serif;fill:#b45309}.pieceLabel{font:1.7px sans-serif;fill:#334155;font-weight:700}.legendText{font:2px sans-serif;fill:#334155}.title{font:2.4px sans-serif;font-weight:700;fill:#0f172a}.note{font:1.5px sans-serif;fill:#475569}</style>'+
  '<text x="0" y="-3" class="title">BLUE DRESS · 48 BAZA · GRADATSIYA 42–54</text>'+markup+labels+
  '<g transform="translate(0 '+r(maxH+13)+' )">'+legend+'</g>'+
  '<text x="0" y="'+r(maxH+29)+'" class="note">Standart taxminiy o‘lchovlar · chok haqi 1 sm alohida qo‘shiladi · maketda tekshiring</text></svg>';
- return{svg:svg,name:'BLUE DRESS · 42–54',w:width,h:height,note:'48-razmer bazasi: ko‘krak 96 sm, bel 80 sm, bo‘ksa 104 sm deb olindi. 42–54 gradatsiyasi har 2 razmerda ko‘krak/bel/bo‘ksa +4 sm. Erkinlik: ko‘krak +4.8 sm, bel +2 sm. Lif, old/orqa baskalar, yeng ×2, manjet ×2 va belbog‘ chizildi. Bu standart taxminiy konstruksiya; bo‘yin/yelka, yeng boshi va yon chok mosligi maketda tekshirilishi shart. Chok haqi 1 sm alohida qo‘shiladi.',diagnostics:{baseSize:48,sizes:SIZES.slice(),sizeMeasurements:all.map(function(item){return{size:item.size,bust:item.m.bust,waist:item.m.waist,hip:item.m.hip,backLength:item.m.backLength,frontLength:item.m.frontLength,shoulder:item.m.shoulder,armDepth:item.m.armDepth,sleeveLength:item.m.sleeveLength};}),pieceCount:7,cutList:[{name:'Old lif',cut:1,fold:true},{name:'Orqa lif',cut:2,fold:false},{name:'Old baska',cut:1,fold:true},{name:'Orqa baska',cut:2,fold:false},{name:'Yeng',cut:2},{name:'Manjet',cut:2},{name:'Belbog‘',cut:1}],assumedMeasurements:BASE,productionReady:false}};
+ return{svg:svg,name:'BLUE DRESS · 42–54',w:width,h:height,note:'48-razmer bazasi: ko‘krak 96 sm, bel 80 sm, bo‘ksa 104 sm deb olindi. 42–54 gradatsiyasi har 2 razmerda ko‘krak/bel/bo‘ksa +4 sm. Erkinlik: ko‘krak +4.8 sm, bel +2 sm. Lif, old/orqa baskalar, yeng ×2, manjet ×2 va belbog‘ chizildi. Bu standart taxminiy konstruksiya; bo‘yin/yelka, yeng boshi va yon chok mosligi maketda tekshirilishi shart. Chok haqi 1 sm alohida qo‘shiladi.',diagnostics:{baseSize:48,sizes:SIZES.slice(),sizeMeasurements:all.map(function(item){return{size:item.size,bust:item.m.bust,waist:item.m.waist,hip:item.m.hip,backLength:item.m.backLength,frontLength:item.m.frontLength,shoulder:item.m.shoulder,neckWidth:item.m.neckHalf*2,frontNeckDepth:8.2,backNeckDepth:2.2,frontShoulderDrop:3.8,backShoulderDrop:2.8,armDepth:item.m.armDepth,sleeveLength:item.m.sleeveLength};}),pieceCount:7,cutList:[{name:'Old lif',cut:1,fold:true},{name:'Orqa lif',cut:2,fold:false},{name:'Old baska',cut:1,fold:true},{name:'Orqa baska',cut:2,fold:false},{name:'Yeng',cut:2},{name:'Manjet',cut:2},{name:'Belbog‘',cut:1}],assumedMeasurements:BASE,productionReady:false}};
 }
 root.TCBlueDress={sizes:SIZES.slice(),colors:Object.assign({},COLORS),standardMeasurements:BASE,build:build};
 })(typeof window!=='undefined'?window:globalThis);
