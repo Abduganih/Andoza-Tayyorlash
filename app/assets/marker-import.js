@@ -93,12 +93,12 @@ function fromDxf(dxfText,options){
    rec.items.forEach(function(p){
     if(p.code==='70')closed=(parseInt(p.value,10)&1)===1;
     if(p.code==='10'){if(x!==null)pts.push({x:x*scale,y:0});x=Number(p.value);}
-    if(p.code==='20'&&x!==null){pts.push({x:x*scale,y:Number(p.value)*scale});x=null;}
+    if(p.code==='20'&&x!==null){pts.push({x:x*scale,y:-Number(p.value)*scale});x=null;}
     if(p.code==='42'&&Math.abs(Number(p.value))>1e-8)bulge=true;
    });
   }else{
    closed=rec.items.some(function(p){return p.code==='70'&&(parseInt(p.value,10)&1)===1;});
-   rec.items.forEach(function(p){if(p.code==='10')pts.push({x:Number(p.value)*scale,y:NaN});else if(p.code==='20'&&pts.length&&Number.isNaN(pts[pts.length-1].y))pts[pts.length-1].y=Number(p.value)*scale;else if(p.code==='42'&&Math.abs(Number(p.value))>1e-8)bulge=true;});
+   rec.items.forEach(function(p){if(p.code==='10')pts.push({x:Number(p.value)*scale,y:NaN});else if(p.code==='20'&&pts.length&&Number.isNaN(pts[pts.length-1].y))pts[pts.length-1].y=-Number(p.value)*scale;else if(p.code==='42'&&Math.abs(Number(p.value))>1e-8)bulge=true;});
   }
   if(!closed||pts.length<3){open++;return;}
   if(bulge)throw new Error('DXF ichida yoyli (bulge) poliliniya bor. Hozircha uni SVG ga aylantirib import qiling.');
