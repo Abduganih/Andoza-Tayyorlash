@@ -8,6 +8,23 @@ assert.strictEqual(model.name,'BLUE DRESS · 42–54');
 assert.strictEqual(model.diagnostics.baseSize,48);
 assert.deepStrictEqual(model.diagnostics.sizes,[42,44,46,48,50,52,54]);
 assert.strictEqual(model.diagnostics.pieceCount,7);
+assert.strictEqual(model.diagnostics.cutList.length,7);
+assert.strictEqual(model.diagnostics.cutList.find(x=>x.name==='Yeng').cut,2);
+assert.strictEqual(model.diagnostics.cutList.find(x=>x.name==='Manjet').cut,2);
+const schedule=model.diagnostics.sizeMeasurements;
+assert.strictEqual(schedule.length,7);
+for(let i=1;i<schedule.length;i++){
+ assert.strictEqual(schedule[i].bust-schedule[i-1].bust,4,'bust grade step must be +4 cm per two sizes');
+ assert.strictEqual(schedule[i].waist-schedule[i-1].waist,4,'waist grade step must be +4 cm per two sizes');
+ assert.strictEqual(schedule[i].hip-schedule[i-1].hip,4,'hip grade step must be +4 cm per two sizes');
+}
+assert.strictEqual(schedule[3].size,48);
+assert.strictEqual(schedule[3].bust,96);
+assert.strictEqual(schedule[3].waist,80);
+assert.strictEqual(schedule[3].hip,104);
+assert(model.svg.includes('class="size-detail"'));
+assert(model.svg.includes('BLUE DRESS · 48 BAZA'));
+
 assert(model.svg.startsWith('<svg'));
 assert(model.svg.includes('width="'));
 assert(model.svg.includes('viewBox='));
