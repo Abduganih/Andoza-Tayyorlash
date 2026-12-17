@@ -76,3 +76,5 @@ jobs:
           path: TikuvCAD.apk
           if-no-files-found: error
           retention-days: 14
+
+# Trigger validation for latest grading, seam, notch and grainline updates.
