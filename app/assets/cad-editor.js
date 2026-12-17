@@ -4,7 +4,7 @@
   var NS='http://www.w3.org/2000/svg', KEY='tikuvcad.cad.layers.v1';
   var tool='select', items=[], selected=null, pending=[], timeline=createHistory(120), svg=null, overlay=null, readout=null;
   var drag=null, snap=true, bound=false, documentKey='libos', basePaths=[], baseSelected=null, baseHistory=[], baseFuture=[];
-  var activePointers={},multiTouch=false,gestureLock=false,lastCentroid=null;
+  var activePointers={},multiTouch=false,gestureLock=false,lastCentroid=null,homeViewBox=null;
   function createHistory(limit){
     var undo=[],redo=[],max=Number.isInteger(limit)&&limit>0?limit:120;
     return{
@@ -227,7 +227,7 @@
     render();
   }
   function onUp(evt){if(evt&&evt.type==='pointercancel'&&drag){if(drag.base){restoreBase(drag.before);}else if(!drag.pan){var canceledIndex=items.findIndex(function(x){return x.id===drag.id;});if(canceledIndex>=0){items[canceledIndex]=clone(drag.original);save();render();}}drag=null;if(evt.pointerType==='touch')delete activePointers[evt.pointerId];return;}if(evt&&evt.pointerType==='touch'){delete activePointers[evt.pointerId];if(Object.keys(activePointers).length===0){multiTouch=false;gestureLock=false;lastCentroid=null;}else{gestureLock=true;lastCentroid=centroid();}if(multiTouch||gestureLock){drag=null;return;}}if(drag){if(drag.pan){drag=null;return;}if(drag.base){recordUndo('base',drag.before);saveBase();drag=null;refreshBase();render();updateReadout('Asosiy andoza konturi o‘zgartirildi va saqlandi');return;}var before=JSON.stringify(items.map(function(x){return x.id===drag.id?drag.original:x;}));if(before!==JSON.stringify(items)){recordUndo('items',before);save();}drag=null;}}
-  function attach(target){if(!target||target===svg)return;svg=target;svg.style.touchAction='none';var cv=document.getElementById('canvas');if(cv){cv.style.touchAction='none';cv.style.overscrollBehavior='contain';}svg.addEventListener('pointerdown',onDown);svg.addEventListener('pointermove',onMove);svg.addEventListener('pointerup',onUp);svg.addEventListener('pointercancel',onUp);refreshBase();render();}
+  function attach(target){if(!target||target===svg)return;svg=target;var vb=(svg.getAttribute('viewBox')||'').trim().split(/[ ,]+/).map(Number);homeViewBox=vb.length===4&&vb.every(Number.isFinite)&&vb[2]>0&&vb[3]>0?{x:vb[0],y:vb[1],width:vb[2],height:vb[3]}:null;svg.style.touchAction='none';var cv=document.getElementById('canvas');if(cv){cv.style.touchAction='none';cv.style.overscrollBehavior='contain';}svg.addEventListener('pointerdown',onDown);svg.addEventListener('pointermove',onMove);svg.addEventListener('pointerup',onUp);svg.addEventListener('pointercancel',onUp);refreshBase();render();}
   function bind(){if(bound)return;bound=true;load();
     document.querySelectorAll('[data-cad-tool]').forEach(function(b){b.addEventListener('click',function(){var t=b.dataset.cadTool;if(t==='clear'){clear();return;}setTool(t);});});
     var u=document.getElementById('cadUndo'),r=document.getElementById('cadRedo'),o=document.getElementById('cadOffsetApply'),s=document.getElementById('cadSnap'),rb=document.getElementById('cadResetBase');
@@ -237,6 +237,6 @@
     var canvas=document.getElementById('canvas');if(canvas){new MutationObserver(function(){var target=canvas.querySelector('svg');if(target)attach(target);}).observe(canvas,{childList:true,subtree:true});var initial=canvas.querySelector('svg');if(initial)attach(initial);}
     setTool('select');
   }
-  root.TikuvCADEditor={createHistory:createHistory,attach:attach,setTool:setTool,undo:undo,redo:redo,clear:clear,getItems:function(){return clone(items);},getBasePaths:function(){return basePaths.map(function(p){return{index:p.index,d:p.d};});},setDocumentKey:setDocumentKey,applyManual:applyManual,deleteSelected:deleteSelected,duplicateSelected:duplicateSelected,resetBase:resetBase,parsePath:parsePath,pathString:pathString,curveDistance:curveDistance,clientToSvgPoint:clientToSvgPoint};
+  function setZoom(scale){if(!svg||!homeViewBox||!Number.isFinite(scale)||scale<=0)return false;scale=Math.max(.25,Math.min(8,scale));var w=homeViewBox.width/scale,h=homeViewBox.height/scale,cx=homeViewBox.x+homeViewBox.width/2,cy=homeViewBox.y+homeViewBox.height/2;svg.setAttribute('viewBox',[cx-w/2,cy-h/2,w,h].join(' '));return true;}\n  function fitView(){if(!svg||!homeViewBox)return false;svg.setAttribute('viewBox',[homeViewBox.x,homeViewBox.y,homeViewBox.width,homeViewBox.height].join(' '));return true;}\n  root.TikuvCADEditor={createHistory:createHistory,attach:attach,setTool:setTool,setZoom:setZoom,fitView:fitView,undo:undo,redo:redo,clear:clear,getItems:function(){return clone(items);},getBasePaths:function(){return basePaths.map(function(p){return{index:p.index,d:p.d};});},setDocumentKey:setDocumentKey,applyManual:applyManual,deleteSelected:deleteSelected,duplicateSelected:duplicateSelected,resetBase:resetBase,parsePath:parsePath,pathString:pathString,curveDistance:curveDistance,clientToSvgPoint:clientToSvgPoint};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind();
 })(window);
