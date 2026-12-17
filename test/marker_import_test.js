@@ -25,6 +25,8 @@ function dxf(rows){return rows.map(x=>x[0]+'\n'+x[1]).join('\n')+'\n';}
 const lw=dxf([['0','SECTION'],['2','ENTITIES'],['0','LWPOLYLINE'],['90','4'],['70','1'],['10','0'],['20','0'],['10','200'],['20','0'],['10','200'],['20','300'],['10','0'],['20','300'],['0','ENDSEC'],['0','EOF']]);
 const dxfImported=I.fromDxf(lw,{units:'mm'});
 assert.strictEqual(dxfImported.parts,1);
+const seamDxf=lw.replace('0\nLWPOLYLINE\n','0\nLWPOLYLINE\n8\nSEAM\n');
+assert.strictEqual(I.fromDxf(seamDxf,{units:'mm'}).parts,1,'external DXF SEAM layer must remain importable');
 assert.strictEqual(dxfImported.document.parts[0].contour[1].b.x,20,'DXF mm coordinates must convert to cm');
 const autoMm=lw.replace('0\nSECTION\n','0\nSECTION\n9\n$INSUNITS\n70\n4\n');
 assert.strictEqual(I.fromDxf(autoMm).document.parts[0].contour[1].b.x,20,'DXF INSUNITS mm must be auto-detected');
