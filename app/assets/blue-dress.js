@@ -109,13 +109,13 @@ function productionSvg(layout,allowanceCm){
   var parsed=root.TikuvCADDxf.parsePath(match[1],64);
   if(!parsed.closed||parsed.points.length<3)throw new Error(piece.name+': kontur yopiq emas');
   var seam=parsed.points.map(function(p){return{x:p[0],y:p[1]};});
-  var cut=root.TCMarker.offsetPolygon(seam,allowanceCm);
+  var cut=root.TCMarker.offsetPolygon(seam,allowanceCm);\n  var foldPiece=piece.name==='OLD LIF'||piece.name==='OLD BASKA';\n  if(foldPiece)cut=cut.map(function(p,i){return Math.abs(seam[i].x)<0.001?{x:0,y:p.y}:p;});
   function d(points,ox,oy,close){return'M'+points.map(function(p){return r(p.x+ox)+','+r(p.y+oy);}).join(' L')+(close===false?'':' Z');}
   var copies=piece.repeat||1;
   for(var copy=0;copy<copies;copy++){
    var dx=piece.x+(copy?piece.shape.width+3:0),dy=piece.y;
    var foldPiece=piece.name==='OLD LIF'||piece.name==='OLD BASKA';
-   body+='<g data-piece="'+piece.name+'" data-cut-on-fold="'+(foldPiece?'true':'false')+'">';
+   body+='<g data-piece="'+piece.name+'" data-cut-on-fold="'+(foldPiece?'true':'false')+'" data-cut-quantity="'+(piece.name==='ORQA LIF'||piece.name==='ORQA BASKA'?2:1)+'">';
    body+='<path class="edge seam" data-role="seam-line" d="'+d(seam,dx,dy)+'" fill="none" stroke="#2563eb" stroke-width=".035"/>';
    body+='<path class="cut" data-role="cut-line" d="'+d(cut,dx,dy)+'" fill="none" stroke="#111827" stroke-width=".05"/>';
    // One or two clearly marked reference notches on the sleeve cap; bodice side/armhole notch reference.
@@ -132,7 +132,7 @@ function productionSvg(layout,allowanceCm){
    body+='<text x="'+r(dx+piece.shape.width/2)+'" y="'+r(dy+piece.shape.height+1.8)+'" font-size="1.4" text-anchor="middle">'+piece.name+'</text></g>';
    cutCount++;
   }
-  cutList.push({name:piece.name,quantity:copies,cutOnFold:piece.name==='OLD LIF'||piece.name==='OLD BASKA',allowanceCm:allowanceCm});
+  cutList.push({name:piece.name,quantity:(piece.name==='ORQA LIF'||piece.name==='ORQA BASKA'?2:copies),copiesInLayout:copies,cutOnFold:piece.name==='OLD LIF'||piece.name==='OLD BASKA',allowanceCm:allowanceCm});
  });
  var width=layout.width+2*allowanceCm+8,height=layout.height+2*allowanceCm+8;
  return{svg:'<svg xmlns="http://www.w3.org/2000/svg" data-allowance-cm="'+r(allowanceCm)+'" width="'+r(width)+'cm" height="'+r(height)+'cm" viewBox="-4 -4 '+r(width)+' '+r(height)+'"><style>text{font-family:sans-serif;fill:#334155}</style><text x="0" y="-1.5" font-size="1.5">BLUE DRESS · 48 · CHOK HAQI '+r(allowanceCm)+' sm · ISHLAB CHIQARISH NAZORATI</text>'+body+'</svg>',cutCount:cutCount,notchCount:notchCount,grainCount:grainCount,cutList:cutList,allowanceCm:allowanceCm};
