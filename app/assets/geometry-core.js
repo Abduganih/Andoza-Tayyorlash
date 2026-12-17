@@ -36,9 +36,9 @@ function validatePolygon(points){\n if(!Array.isArray(points)||points.length<3)t
  for(var i=0;i<n;i++){var a=points[i],b=points[(i+1)%n],d=sub(b,a);if(length(d)<EPS)throw new RangeError('Konturda ustma-ust nuqtalar bor');d=normalize(d);dirs.push(d);var normal=point(-d.y,d.x);shift.push(mul(normal,area>0?-offset:offset));}
  var out=[];miterLimit=miterLimit||8;
  for(var j=0;j<n;j++){
-  var prev=(j+n-1)%n, p=add(points[j],shift[prev]), q=add(points[j],shift[j]);
-  var hit=lineIntersection(add(points[prev],shift[prev]),add(points[prev],shift[prev])+'' ,p,q);
+  var prev=(j+n-1)%n;
   // Intersect the two shifted infinite edge lines without mutating source points.
+  var hit;
   var a1=add(points[prev],shift[prev]),a2=add(points[j],shift[prev]),b1=add(points[j],shift[j]),b2=add(points[(j+1)%n],shift[j]);
   hit=lineIntersection(a1,a2,b1,b2);
   if(!hit)throw new RangeError('Kontur burchagida parallel chiziqlar bor');
