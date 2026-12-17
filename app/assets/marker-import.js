@@ -50,5 +50,54 @@ function fromSvg(svgText,options){
  warnings.push('SVG chok haqi '+allowance+' sm va mavjud kertik/tanda ipi import qilindi. Marker natijasi alohida tekshirilsin.');
  return{document:doc,parts:count,source:'production-svg',productionReady:false,warnings:warnings};
 }
-root.TCMarkerImport={fromSvg:fromSvg};
+
+function fromDxf(dxfText,options){
+ options=options||{};
+ if(typeof dxfText!=='string'||!dxfText.trim())throw new TypeError('DXF fayli bo‘sh');
+ if(!root.TCPatternDocument||!root.TCCAD)throw new Error('Andoza geometriya moduli yuklanmagan');
+ var lines=dxfText.replace(/\r/g,'').split('\n'),pairs=[];
+ for(var i=0;i+1<lines.length;i+=2)pairs.push({code:lines[i].trim(),value:lines[i+1].trim()});
+ var entities=false,records=[],current=null;
+ pairs.forEach(function(p){
+  if(p.code==='2'&&p.value==='ENTITIES'){entities=true;return;}
+  if(p.code==='0'&&p.value==='ENDSEC'){entities=false;current=null;return;}
+  if(!entities)return;
+  if(p.code==='0'){if(current)records.push(current);current={type:p.value,items:[]};}
+  else if(current)current.items.push(p);
+ });
+ if(current)records.push(current);
+ var scale=options.units==='mm'?0.1:options.units==='inch'?2.54:1;
+ var doc=root.TCPatternDocument.create({name:options.name||'DXF andoza importi',category:'DXF import',baseSize:options.baseSize||null});
+ var count=0,open=0,warnings=[];
+ records.forEach(function(rec){
+  if(rec.type!=='LWPOLYLINE'&&rec.type!=='POLYLINE')return;
+  var pts=[],closed=false,bulge=false;
+  if(rec.type==='LWPOLYLINE'){
+   var x=null;
+   rec.items.forEach(function(p){
+    if(p.code==='70')closed=(parseInt(p.value,10)&1)===1;
+    if(p.code==='10'){if(x!==null)pts.push({x:x*scale,y:0});x=Number(p.value);}
+    if(p.code==='20'&&x!==null){pts.push({x:x*scale,y:Number(p.value)*scale});x=null;}
+    if(p.code==='42'&&Math.abs(Number(p.value))>1e-8)bulge=true;
+   });
+  }else{
+   closed=rec.items.some(function(p){return p.code==='70'&&(parseInt(p.value,10)&1)===1;});
+   rec.items.forEach(function(p){if(p.code==='10')pts.push({x:Number(p.value)*scale,y:NaN});else if(p.code==='20'&&pts.length&&Number.isNaN(pts[pts.length-1].y))pts[pts.length-1].y=Number(p.value)*scale;else if(p.code==='42'&&Math.abs(Number(p.value))>1e-8)bulge=true;});
+  }
+  if(!closed||pts.length<3){open++;return;}
+  if(bulge)throw new Error('DXF ichida yoyli (bulge) poliliniya bor. Hozircha uni SVG ga aylantirib import qiling.');
+  if(pts.some(function(p){return !Number.isFinite(p.x)||!Number.isFinite(p.y);}))throw new Error('DXF poliliniya koordinatalari noto‘g‘ri');
+  if(Math.hypot(pts[0].x-pts[pts.length-1].x,pts[0].y-pts[pts.length-1].y)<1e-8)pts.pop();
+  if(root.TCCAD.polygonSelfIntersections(pts).length)throw new Error('DXF detal konturi o‘zini kesib o‘tadi');
+  var contour=[];for(var j=0;j<pts.length;j++)contour.push({type:'line',a:pts[j],b:pts[(j+1)%pts.length]});
+  doc.addPart({id:'dxf-part-'+(++count),name:'Detal '+count,quantity:1,allowance:0,contour:contour});
+ });
+ if(!count)throw new Error('DXF ichida yopiq LWPOLYLINE/POLYLINE topilmadi. Chizma poliliniyalarini yopiq kontur qilib eksport qiling.');
+ var check=doc.validate();if(!check.valid)throw new Error(check.errors.join('; '));
+ if(open)warnings.push(open+' ta ochiq yoki yetarli bo‘lmagan poliliniya tashlab ketildi.');
+ warnings.push('DXF '+(options.units||'cm')+' birlikdan santimetrga o‘girildi. Chok haqi, kertik va tanda ipi DXF da alohida qatlamda bo‘lmasa taxmin qilinmaydi.');
+ return{document:doc,parts:count,source:'dxf',productionReady:false,warnings:warnings};
+}
+
+root.TCMarkerImport={fromSvg:fromSvg,fromDxf:fromDxf};
 })(typeof window!=='undefined'?window:globalThis);
