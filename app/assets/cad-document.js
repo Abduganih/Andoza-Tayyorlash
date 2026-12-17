@@ -83,7 +83,8 @@ PatternDocument.prototype.validateProduction=function(toleranceCm){
   }
   var first=p.contour[0].a,last=p.contour[p.contour.length-1].b,closing=Math.hypot(last.x-first.x,last.y-first.y);
   if(closing>tol)errors.push(p.name+': kontur yopilmagan ('+(closing*10).toFixed(1)+' mm)');
-  if(p.cutOnFold){var fold=p.foldLine&&p.contour.find(function(s){return s.id===p.foldLine.segmentId;});if(!fold||fold.type!=='line')errors.push(p.name+': buklama chizig‘i konturdagi to‘g‘ri segmentga ulanmagan');}\n  if(!p.grainline)errors.push(p.name+': tanda ipi chizig‘i belgilanmagan');
+  if(p.cutOnFold){var fold=p.foldLine&&p.contour.find(function(s){return s.id===p.foldLine.segmentId;});if(!fold||fold.type!=='line')errors.push(p.name+': buklama chizig‘i konturdagi to‘g‘ri segmentga ulanmagan');}
+  if(!p.grainline)errors.push(p.name+': tanda ipi chizig‘i belgilanmagan');
   else if(Math.hypot(p.grainline.b.x-p.grainline.a.x,p.grainline.b.y-p.grainline.a.y)<=tol)errors.push(p.name+': tanda ipi chizig‘i juda qisqa');
   if(!Number.isFinite(p.allowance)||p.allowance<0)errors.push(p.name+': chok haqi noto‘g‘ri');
  });
