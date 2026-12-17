@@ -122,6 +122,22 @@ PatternDocument.prototype.validateProduction=function(toleranceCm){
   if(!p.grainline)errors.push(p.name+': tanda ipi chizig‘i belgilanmagan');
   else if(!p.grainline.a||!p.grainline.b||!Number.isFinite(p.grainline.a.x)||!Number.isFinite(p.grainline.a.y)||!Number.isFinite(p.grainline.b.x)||!Number.isFinite(p.grainline.b.y)||Math.hypot(p.grainline.b.x-p.grainline.a.x,p.grainline.b.y-p.grainline.a.y)<=tol)errors.push(p.name+': tanda ipi chizig‘i noto‘g‘ri yoki juda qisqa');
   if(!Number.isFinite(p.allowance)||p.allowance<0)errors.push(p.name+': chok haqi noto‘g‘ri');
+  // Manufacturing contours must not cross themselves. Flatten curves adaptively
+  // before intersection checks so a curved edge cannot hide a crossing.
+  if(root.TCCAD&&typeof root.TCCAD.polygonSelfIntersections==='function'){
+   var outline=[];
+   p.contour.forEach(function(s,index){
+    var samples=s.type==='line'?[s.a,s.b]:root.TCCAD.flattenCubic(s.a,s.c1,s.c2,s.b,0.005,18);
+    samples.forEach(function(q,i){if(!outline.length||i>0)outline.push({x:q.x,y:q.y});});
+   });
+   if(outline.length>2&&Math.hypot(outline[outline.length-1].x-outline[0].x,outline[outline.length-1].y-outline[0].y)<=tol)outline.pop();
+   if(outline.length>=3){
+    try{
+     var crossings=root.TCCAD.polygonSelfIntersections(outline,Math.max(1e-9,tol*0.01));
+     if(crossings.length)errors.push(p.name+': kontur o‘zini kesib o‘tadi ('+crossings.map(function(hit){return(hit.edgeA+1)+'/'+(hit.edgeB+1);}).join(', ')+')');
+    }catch(e){errors.push(p.name+': kontur kesishishini tekshirib bo‘lmadi ('+e.message+')');}
+   }
+  }
  });
  return{valid:errors.length===0,errors:errors,parts:this.parts.length,toleranceCm:toleranceCm,mode:'production'};
 };
