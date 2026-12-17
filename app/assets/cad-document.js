@@ -19,6 +19,33 @@ PatternDocument.prototype.movePoint=function(partId,segmentId,handle,position){v
 PatternDocument.prototype.translatePart=function(partId,dx,dy){finite(dx,'DX');finite(dy,'DY');var p=this.part(partId);function move(v){if(v&&Number.isFinite(v.x)&&Number.isFinite(v.y)){v.x+=dx;v.y+=dy;}}p.contour.forEach(function(s){['a','b','c1','c2'].forEach(function(k){move(s[k]);});});p.internal.forEach(function(s){['a','b','c1','c2','p'].forEach(function(k){if(Array.isArray(s[k]))s[k].forEach(move);else move(s[k]);});});if(p.grainline){move(p.grainline.a);move(p.grainline.b);}p.notches.forEach(function(n){move(n.at);});this.revision++;};
 PatternDocument.prototype.setAllowance=function(partId,cm){cm=finite(cm,'Chok haqi');if(cm<0)throw new RangeError('Chok haqi manfiy bo‘lmaydi');this.part(partId).allowance=cm;this.revision++;};
 PatternDocument.prototype.validate=function(){var errors=[],ids={};this.parts.forEach(function(p){if(ids[p.id])errors.push('Takroriy detal ID: '+p.id);ids[p.id]=1;if(!p.contour.length)errors.push(p.name+': kontur yo‘q');p.contour.forEach(function(s){['a','b'].concat(s.type==='cubic'?['c1','c2']:[]).forEach(function(k){if(!s[k]||!Number.isFinite(s[k].x)||!Number.isFinite(s[k].y))errors.push(p.name+': noto‘g‘ri '+k);});if(s.type==='line'&&Math.hypot(s.b.x-s.a.x,s.b.y-s.a.y)<1e-8)errors.push(p.name+': nol uzunlikdagi chiziq');});if(p.allowance<0)errors.push(p.name+': chok haqi manfiy');});return{valid:errors.length===0,errors:errors,parts:this.parts.length};};
+PatternDocument.prototype.measurePart=function(partId){
+ var p=this.part(partId),length=0;
+ p.contour.forEach(function(s){
+  if(s.type==='line'){length+=Math.hypot(s.b.x-s.a.x,s.b.y-s.a.y);return;}
+  var prev=s.a;
+  for(var i=1;i<=96;i++){var t=i/96,u=1-t,q={x:u*u*u*s.a.x+3*u*u*t*s.c1.x+3*u*t*t*s.c2.x+t*t*t*s.b.x,y:u*u*u*s.a.y+3*u*u*t*s.c1.y+3*u*t*t*s.c2.y+t*t*t*s.b.y};length+=Math.hypot(q.x-prev.x,q.y-prev.y);prev=q;}
+ });
+ return{partId:p.id,name:p.name,segmentCount:p.contour.length,contourLengthCm:length,contourLengthMm:length*10,allowanceCm:p.allowance,notchCount:p.notches.length,grainlineLengthCm:p.grainline?Math.hypot(p.grainline.b.x-p.grainline.a.x,p.grainline.b.y-p.grainline.a.y):null};
+};
+PatternDocument.prototype.validateProduction=function(toleranceCm){
+ toleranceCm=toleranceCm===undefined?0.01:finite(toleranceCm,'Tekshiruv aniqligi');
+ if(toleranceCm<0)throw new RangeError('Tekshiruv aniqligi manfiy bo‘lmaydi');
+ var base=this.validate(),errors=base.errors.slice(),tol=toleranceCm,self=this;
+ this.parts.forEach(function(p){
+  if(!p.contour.length)return;
+  for(var i=1;i<p.contour.length;i++){
+   var prev=p.contour[i-1],next=p.contour[i],gap=Math.hypot(prev.b.x-next.a.x,prev.b.y-next.a.y);
+   if(gap>tol)errors.push(p.name+': '+i+'-segment oldingisi bilan tutashmagan ('+(gap*10).toFixed(1)+' mm)');
+  }
+  var first=p.contour[0].a,last=p.contour[p.contour.length-1].b,closing=Math.hypot(last.x-first.x,last.y-first.y);
+  if(closing>tol)errors.push(p.name+': kontur yopilmagan ('+(closing*10).toFixed(1)+' mm)');
+  if(!p.grainline)errors.push(p.name+': tanda ipi chizig‘i belgilanmagan');
+  else if(Math.hypot(p.grainline.b.x-p.grainline.a.x,p.grainline.b.y-p.grainline.a.y)<=tol)errors.push(p.name+': tanda ipi chizig‘i juda qisqa');
+  if(!Number.isFinite(p.allowance)||p.allowance<0)errors.push(p.name+': chok haqi noto‘g‘ri');
+ });
+ return{valid:errors.length===0,errors:errors,parts:this.parts.length,toleranceCm:toleranceCm,mode:'production'};
+};
 PatternDocument.prototype.toJSON=function(){return JSON.stringify({schema:this.schema,version:this.version,units:this.units,meta:this.meta,revision:this.revision,parts:this.parts},null,2);};
 PatternDocument.fromJSON=function(raw){var o=typeof raw==='string'?JSON.parse(raw):clone(raw);if(!o||o.schema!=='tikuvcad.pattern'||o.units!=='cm'||!Array.isArray(o.parts))throw new TypeError('TikuvCAD andoza hujjati formati noto‘g‘ri');var d=new PatternDocument(o.meta);d.version=o.version||VERSION;d.parts=o.parts;d.revision=o.revision||0;var v=d.validate();if(!v.valid)throw new Error(v.errors.join('; '));return d;};
 root.TCPatternDocument={version:VERSION,create:function(meta){return new PatternDocument(meta);},fromJSON:PatternDocument.fromJSON};
