@@ -69,6 +69,27 @@
     for(var i=0;i<points.length;i++){var a=points[i],b=points[(i+1)%points.length];area+=a.x*b.y-b.x*a.y;}
     return area/2;
   }
+  function orientation(a,b,c){return (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);}
+  function onSegment(a,b,p,eps){return Math.abs(orientation(a,b,p))<=eps&&p.x>=Math.min(a.x,b.x)-eps&&p.x<=Math.max(a.x,b.x)+eps&&p.y>=Math.min(a.y,b.y)-eps&&p.y<=Math.max(a.y,b.y)+eps;}
+  function segmentsIntersect(a,b,c,d,eps){
+    var o1=orientation(a,b,c),o2=orientation(a,b,d),o3=orientation(c,d,a),o4=orientation(c,d,b);
+    if(((o1>eps&&o2< -eps)||(o1< -eps&&o2>eps))&&((o3>eps&&o4< -eps)||(o3< -eps&&o4>eps)))return true;
+    return onSegment(a,b,c,eps)||onSegment(a,b,d,eps)||onSegment(c,d,a,eps)||onSegment(c,d,b,eps);
+  }
+  function polygonSelfIntersections(points,epsilon){
+    if(!Array.isArray(points)||points.length<3)throw new RangeError('Tekshiruv uchun kamida 3 nuqta kerak');
+    var eps=epsilon===undefined?1e-9:epsilon;if(!Number.isFinite(eps)||eps<0)throw new RangeError('Tekshiruv aniqligi noto‘g‘ri');
+    var hits=[],n=points.length;
+    for(var i=0;i<n;i++){
+      var a=points[i],b=points[(i+1)%n];
+      for(var j=i+1;j<n;j++){
+        if(j===i||j===(i+1)%n||i===(j+1)%n)continue;
+        var c=points[j],d=points[(j+1)%n];
+        if(segmentsIntersect(a,b,c,d,eps))hits.push({edgeA:i,edgeB:j});
+      }
+    }
+    return hits;
+  }
   function offsetPolygon(points, amount, miterLimit) {
     if(!Array.isArray(points)||points.length<3) throw new RangeError('Yopiq offset uchun kamida 3 nuqta kerak');
     if(!Number.isFinite(amount)) throw new TypeError('Offset masofasi son bo‘lishi kerak');
@@ -78,7 +99,7 @@
     src.forEach(function(p){if(!clean.length||distance(clean[clean.length-1],p)>1e-9)clean.push(p);});
     if(clean.length>2&&distance(clean[0],clean[clean.length-1])<1e-9)clean.pop();
     if(clean.length<3) throw new RangeError('Offset konturida kamida 3 ta turli nuqta bo‘lishi kerak');
-    var area=polygonArea(clean);
+    var inputHits=polygonSelfIntersections(clean);\n    if(inputHits.length) throw new RangeError('Boshlang‘ich kontur o‘zini kesib o‘tadi: '+inputHits.map(function(h){return h.edgeA+'/'+h.edgeB;}).join(', '));\n    var area=polygonArea(clean);
     if(Math.abs(area)<1e-9) throw new RangeError('Kontur yuzasi nolga teng');
     var sign=area>0?1:-1,d=amount*sign,normals=[];
     for(var i=0;i<clean.length;i++){
@@ -133,5 +154,5 @@
   function formatMm(cm){return String(roundMm(cmToMm(cm)).toFixed(1))+' mm';}
   root.TCCAD={version:'0.2.0',units:'cm',point:point,distance:distance,lerp:lerp,normalize:normalize,
     lineIntersection:lineIntersection,cubic:cubic,sampleCubic:sampleCubic,polylineLength:polylineLength,
-    bounds:bounds,offsetPolyline:offsetPolyline,offsetPolygon:offsetPolygon,polygonArea:polygonArea,transform:transform,path:path,cmToMm:cmToMm,mmToCm:mmToCm,roundMm:roundMm,pointMm:pointMm,angleDeg:angleDeg,cubicLength:cubicLength,segmentLength:segmentLength,formatMm:formatMm};
+    bounds:bounds,offsetPolyline:offsetPolyline,offsetPolygon:offsetPolygon,polygonArea:polygonArea,polygonSelfIntersections:polygonSelfIntersections,transform:transform,path:path,cmToMm:cmToMm,mmToCm:mmToCm,roundMm:roundMm,pointMm:pointMm,angleDeg:angleDeg,cubicLength:cubicLength,segmentLength:segmentLength,formatMm:formatMm};
 })(typeof window!=='undefined'?window:globalThis);
