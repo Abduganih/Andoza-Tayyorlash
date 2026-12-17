@@ -76,7 +76,7 @@ function tg(phone){return phone?'https://t.me/+'+phone:'https://web.telegram.org
 function save(){try{localStorage.setItem('tc.v1',JSON.stringify({t:state.type,m:state.m,p:state.pat}));}catch(e){}}
 function load(){try{var raw=localStorage.getItem('tc.v1');if(!raw)return false;var o=JSON.parse(raw);if(!o||!o.m)return false;state.type=o.t||'ayol';state.pat=TC.NAMES[o.p]?o.p:'tunika';state.m=Object.assign({},TC.DEFAULTS[state.type],o.m);return true;}catch(e){return false;}}
 
-var gradeDoc=null,gradeRules=null,gradeSvg='';\n
+var gradeDoc=null,gradeRules=null,gradeSvg='';
 var markerDoc=null,markerSvg='';
 function markerStatus(t){$('markerStatus').textContent=t;}
 function loadMarkerFile(file){if(!file)return;var reader=new FileReader();reader.onerror=function(){markerStatus('Faylni o‘qib bo‘lmadi.');};reader.onload=function(){try{var data=JSON.parse(String(reader.result||'')),doc=TCPatternDocument.fromJSON(data.document||data),v=doc.validate();if(!v.valid)throw new Error(v.errors.join('; '));markerDoc=doc;$('btnMarkerRun').disabled=false;markerStatus(doc.parts.length+' ta detal yuklandi. Hujjat birliklari: cm.');}catch(e){markerDoc=null;$('btnMarkerRun').disabled=true;markerStatus('Xato: '+e.message);}};reader.readAsText(file);}
