@@ -43,7 +43,7 @@ function setTool(t){state.tool=t;state.pending=[];document.querySelectorAll('[da
 function snapped(p){
  if(!state.snap)return p;
  var q=G.point(Math.round(p.x),Math.round(p.y)),targets=[];
- state.items.forEach(function(it){if(it.type==='point')targets.push(it.p);else if(it.type==='line')targets.push(it.a,it.b);else if(it.type==='line'||it.type==='grainline')targets.push(it.a,it.b);else if(it.p)it.p.forEach(function(v){targets.push(v);});});
+ state.items.forEach(function(it){if(it.type==='point')targets.push(it.p);else if(it.type==='line'||it.type==='grainline')targets.push(it.a,it.b);else if(it.p)it.p.forEach(function(v){targets.push(v);});});
  var near=G.snap(p,targets,2);return near?near.point:q;
 }
 function hit(e){var t=e.target.closest('[data-id]');return t?t.getAttribute('data-id'):null;}
@@ -64,7 +64,23 @@ function finishPolygon(){if(state.pending.length<3){el('cadStatus').textContent=
 function offset(){var it=state.items.find(function(x){return x.id===state.selected;});if(!it||!(it.type==='line'||it.type==='poly'||it.type==='polygon')){el('cadStatus').textContent='Offset uchun chiziq yoki polyline tanlang';return;}var v=Number(el('cadOffset').value);if(!Number.isFinite(v)||!v){el('cadStatus').textContent='Offset masofasini mm da kiriting';return;}var pts=it.type==='line'?[it.a,it.b]:it.p;try{var out=it.type==='polygon'?G.offsetPolygon(pts,v):G.offsetPolyline(pts,v);add(it.type==='polygon'?{type:'polygon',p:out}:{type:'poly',p:out});el('cadStatus').textContent='Offset yaratildi: '+mm(v)+' mm';}catch(err){el('cadStatus').textContent='Offset xatosi: '+err.message;}}
 function undo(){if(!state.undo.length)return;state.redo.push(JSON.stringify(state.items));state.items=JSON.parse(state.undo.pop());state.selected=null;draw();updateProps();}
 function redo(){if(!state.redo.length)return;state.undo.push(JSON.stringify(state.items));state.items=JSON.parse(state.redo.pop());draw();updateProps();}
-function exportSvg(){var s=el('cadSvg').cloneNode(true);s.setAttribute('xmlns',NS);var xml=new XMLSerializer().serializeToString(s),blob=new Blob([xml],{type:'image/svg+xml'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tikuvcad-chizma.svg';a.click();URL.revokeObjectURL(a.href);}
+function exportSvg(){
+ var pts=[];
+ state.items.forEach(function(it){if(it.type==='point'||it.type==='notch')pts.push(it.p);else if(it.type==='line'||it.type==='grainline')pts.push(it.a,it.b);else if(it.p)pts=pts.concat(it.p);});
+ if(!pts.length){el('cadStatus').textContent='Eksport uchun chizma yo‘q';return;}
+ var b=G.bounds(pts),pad=5,x=b.x-pad,y=b.y-pad,w=Math.max(1,b.width+pad*2),h=Math.max(1,b.height+pad*2);
+ var body=[];
+ state.items.forEach(function(it){
+  if(it.type==='point')body.push('<circle cx="'+it.p.x+'" cy="'+it.p.y+'" r="1.2" fill="#0f766e"/>');
+  else if(it.type==='line')body.push('<line x1="'+it.a.x+'" y1="'+it.a.y+'" x2="'+it.b.x+'" y2="'+it.b.y+'" class="kontur"/>');
+  else if(it.type==='curve')body.push('<path d="M '+it.p[0].x+' '+it.p[0].y+' C '+it.p[1].x+' '+it.p[1].y+' '+it.p[2].x+' '+it.p[2].y+' '+it.p[3].x+' '+it.p[3].y+'" class="kontur"/>');
+  else if(it.type==='poly'||it.type==='polygon')body.push('<'+(it.type==='polygon'?'polygon':'polyline')+' points="'+it.p.map(function(p){return p.x+','+p.y;}).join(' ')+'" class="kontur"/>');
+  else if(it.type==='notch'){var dx=Math.cos(it.angle||0)*2.5,dy=Math.sin(it.angle||0)*2.5;body.push('<line x1="'+(it.p.x-dy)+'" y1="'+(it.p.y+dx)+'" x2="'+(it.p.x+dy)+'" y2="'+(it.p.y-dx)+'" class="kertik"/>');}
+  else if(it.type==='grainline'){var a=Math.atan2(it.b.y-it.a.y,it.b.x-it.a.x);body.push('<line x1="'+it.a.x+'" y1="'+it.a.y+'" x2="'+it.b.x+'" y2="'+it.b.y+'" class="tanda"/>');body.push('<path d="M '+it.b.x+' '+it.b.y+' l '+(-5*Math.cos(a-.45))+' '+(-5*Math.sin(a-.45))+' M '+it.b.x+' '+it.b.y+' l '+(-5*Math.cos(a+.45))+' '+(-5*Math.sin(a+.45))+'" class="tanda"/>');}
+ });
+ var xml='<svg xmlns="'+NS+'" width="'+w+'mm" height="'+h+'mm" viewBox="'+x+' '+y+' '+w+' '+h+'"><title>TikuvCAD chizmasi — haqiqiy millimetr masshtabi</title><style>.kontur{fill:none;stroke:#142f35;stroke-width:.35;stroke-linejoin:round}.kertik{stroke:#d97706;stroke-width:.45}.tanda{fill:none;stroke:#0e7490;stroke-width:.35}</style>'+body.join('')+'</svg>';
+ var blob=new Blob([xml],{type:'image/svg+xml'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='tikuvcad-1-1-mm.svg';a.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);el('cadStatus').textContent='SVG eksport qilindi · 1:1 mm o‘lcham; chop etishda 100% tanlang';
+}
 function save(){var data=JSON.stringify({version:1,units:'mm',items:state.items,seq:state.seq},null,2);localStorage.setItem('tikuvcad.cad.v1',data);el('cadStatus').textContent='Loyiha qurilmada saqlandi';}
 function exportProject(){var data=JSON.stringify({version:1,units:'mm',items:state.items,seq:state.seq},null,2),blob=new Blob([data],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tikuvcad-loyiha.json';a.click();URL.revokeObjectURL(a.href);}
 function openFile(file){var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!d||d.version!==1||d.units!=='mm'||!Array.isArray(d.items)||d.items.some(function(it){return !validItem(it);}))throw Error('Loyiha formati yoki geometriya turi noto‘g‘ri');snap();state.items=d.items;state.seq=d.seq||state.items.length+1;state.selected=null;draw();updateProps();el('cadStatus').textContent='Loyiha ochildi';}catch(e){el('cadStatus').textContent='Fayl ochilmadi: '+e.message;}};r.readAsText(file);}
