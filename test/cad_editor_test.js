@@ -8,6 +8,7 @@ vm.runInNewContext(fs.readFileSync('app/assets/cad-editor.js','utf8'),{window,do
 const parse=window.TikuvCADEditor.parsePath;
 const stringify=window.TikuvCADEditor.pathString;
 const curveDistance=window.TikuvCADEditor.curveDistance;
+const clientToSvgPoint=window.TikuvCADEditor.clientToSvgPoint;
 let p=parse('M0.5,1.25 L10.75,1e1 C11.5 12.25 13.75 14.5 15.25 16.75 Z');
 assert.equal(p.length,4);
 assert.deepEqual(JSON.parse(JSON.stringify(p[0].p)),{x:0.5,y:1.25});
@@ -28,4 +29,11 @@ assert.ok(curveDistance({x:5,y:7.5},A,C1,C2,B,null)<0.02,'adaptive hit test shou
 assert.ok(curveDistance({x:5,y:20},A,C1,C2,B,null)>10,'adaptive hit test should reject distant points');
 const scale={a:2,b:0,c:0,d:2,e:10,f:20};
 assert.ok(curveDistance({x:20,y:35},A,C1,C2,B,scale)<0.04,'hit test should honor the SVG transform');
+const noMatrix={createSVGPoint(){return{x:0,y:0,matrixTransform(){return{x:0,y:0}}};},getScreenCTM(){return null;}};
+assert.equal(clientToSvgPoint({clientX:40,clientY:50},noMatrix,true),null,'missing SVG matrix must not create geometry at origin');
+const invalidPoint={createSVGPoint(){return{x:0,y:0,matrixTransform(){return{x:NaN,y:0}}};},getScreenCTM(){return{inverse(){return{};}};}};
+assert.equal(clientToSvgPoint({clientX:1,clientY:1},invalidPoint,true),null,'non-finite SVG coordinates must be rejected');
+const validSvg={createSVGPoint(){return{x:0,y:0,matrixTransform(){return{x:1.26,y:2.34}}};},getScreenCTM(){return{inverse(){return{};}};}};
+assert.deepEqual(JSON.parse(JSON.stringify(clientToSvgPoint({clientX:1,clientY:1},validSvg,true))),{x:1.3,y:2.3});
+assert.equal(clientToSvgPoint({clientX:NaN,clientY:1},validSvg,true),null);
 console.log('CAD editor SVG parser tests: OK');
