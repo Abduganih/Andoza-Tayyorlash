@@ -20,6 +20,24 @@ function parsePath(d,steps){
    if(rel){for(k=0;k<6;k+=2){v[k]+=x;v[k+1]+=y;}}
    var p0=[x,y],p1=[v[0],v[1]],p2=[v[2],v[3]],p3=[v[4],v[5]];
    for(var j=1;j<=steps;j++){var z=j/steps,u=1-z;add(u*u*u*p0[0]+3*u*u*z*p1[0]+3*u*z*z*p2[0]+z*z*z*p3[0],u*u*u*p0[1]+3*u*u*z*p1[1]+3*u*z*z*p2[1]+z*z*z*p3[1]);}
+  }else if(c==='A'){
+   var rx=Math.abs(Number(t[i++])),ry=Math.abs(Number(t[i++])),rot=Number(t[i++])*Math.PI/180,large=Number(t[i++]),sweep=Number(t[i++]),ex=Number(t[i++]),ey=Number(t[i++]);
+   if(![rx,ry,rot,large,sweep,ex,ey].every(Number.isFinite))break;
+   if(rel){ex+=x;ey+=y;}
+   if(rx<1e-9||ry<1e-9){add(ex,ey);continue;}
+   var cos=Math.cos(rot),sin=Math.sin(rot),dx=(x-ex)/2,dy=(y-ey)/2;
+   var xp=cos*dx+sin*dy,yp=-sin*dx+cos*dy;
+   var lam=xp*xp/(rx*rx)+yp*yp/(ry*ry);
+   if(lam>1){var sc=Math.sqrt(lam);rx*=sc;ry*=sc;}
+   var num=rx*rx*ry*ry-rx*rx*yp*yp-ry*ry*xp*xp,den=rx*rx*yp*yp+ry*ry*xp*xp;
+   var factor=(large===sweep?-1:1)*Math.sqrt(Math.max(0,num/Math.max(den,1e-18)));
+   var cxp=factor*(rx*yp/ry),cyp=factor*(-ry*xp/rx);
+   var cx=cos*cxp-sin*cyp+(x+ex)/2,cy=sin*cxp+cos*cyp+(y+ey)/2;
+   var ux=(xp-cxp)/rx,uy=(yp-cyp)/ry,vx=(-xp-cxp)/rx,vy=(-yp-cyp)/ry;
+   var theta=Math.atan2(uy,ux),delta=Math.atan2(ux*vy-uy*vx,ux*vx+uy*vy);
+   if(!sweep&&delta>0)delta-=2*Math.PI;if(sweep&&delta<0)delta+=2*Math.PI;
+   var arcSteps=Math.max(4,Math.ceil(Math.abs(delta)/(2*Math.PI)*steps));
+   for(var ai=1;ai<=arcSteps;ai++){var ang=theta+delta*ai/arcSteps,ca=Math.cos(ang),sa=Math.sin(ang);add(cx+rx*cos*ca-ry*sin*sa,cy+rx*sin*ca+ry*cos*sa);}
   }else if(c==='H'||c==='V'){
    var q=Number(t[i++]);if(!Number.isFinite(q))break;if(rel)q+=(c==='H'?x:y);add(c==='H'?q:x,c==='V'?q:y);
   }else{throw new Error('DXF eksportida qo‘llanmaydigan SVG buyruq: '+cmd);}
