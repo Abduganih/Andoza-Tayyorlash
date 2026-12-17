@@ -4,7 +4,7 @@
  */
 (function(root){
 'use strict';
-function attr(tag,name){var m=tag.match(new RegExp('\b'+name+'="([^"]*)"'));return m?m[1]:null;}
+function attr(tag,name){var m=tag.match(new RegExp('\\b'+name+'="([^"]*)"'));return m?m[1]:null;}
 function fromSvg(svgText,options){
  options=options||{};
  if(typeof svgText!=='string'||!svgText.trim())throw new TypeError('SVG chizma matni bo‘sh');
