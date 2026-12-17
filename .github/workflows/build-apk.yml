@@ -2,6 +2,8 @@ name: Build TikuvCAD APK
 
 on:
   push:
+    branches: [main, 'feature/optitex-style-cad-foundation']
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
@@ -26,8 +28,44 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Check browser application JavaScript syntax
+        run: node --check app/assets/app.js
+      - name: Check CAD editor JavaScript syntax
+        run: node --check app/assets/cad-editor.js
+      - name: Run CAD editor interaction geometry tests
+        run: node test/cad_editor_test.js
+      - name: Run CAD editor SVG parser tests
+        run: node test/cad_editor_test.js
+
+      - name: Run professional CAD geometry tests
+        run: node test/cad_engine_test.js
+
       - name: Run pattern geometry tests
         run: node test/pattern_test.js
+
+      - name: Run pattern document and grading tests
+        run: node test/pattern_document_test.js
+
+      - name: Run graded overlay rendering tests
+        run: node test/grading_render_test.js
+
+      - name: Run parametric pattern engine tests
+        run: node test/pattern_engine_test.js
+
+      - name: Run DXF export tests
+        run: node test/dxf_export_test.js
+
+      - name: Run marker layout tests
+        run: node test/marker_engine_test.js
+
+      - name: Check pattern import JavaScript syntax
+        run: node --check app/assets/marker-import.js
+
+      - name: Run current pattern SVG marker import tests
+        run: node test/marker_import_test.js
+
+      - name: Run BLUE DRESS parametric grading tests
+        run: node test/blue_dress_test.js
 
       - name: Configure preinstalled Android SDK
         run: |
@@ -37,33 +75,44 @@ jobs:
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
           test -n "$SDKMANAGER"
-          echo "Using SDK manager: $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Create temporary CI signing key
+      - name: Prepare persistent APK signing key
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.TIKUVCAD_KEYSTORE_BASE64 }}
+          SIGNING_PASSWORD: ${{ secrets.TIKUVCAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.TIKUVCAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.TIKUVCAD_KEY_PASSWORD }}
         run: |
-          keytool -genkeypair -v -keystore "$RUNNER_TEMP/tikuvcad-ci.jks" \
-            -storepass ci-only-password -keypass ci-only-password \
-            -alias tikuvcad-ci -keyalg RSA -keysize 2048 -validity 2 \
-            -dname "CN=TikuvCAD CI, OU=Build, O=TikuvCAD, L=Tashkent, C=UZ"
+          test -n "$SIGNING_KEYSTORE_BASE64" || { echo "Missing TIKUVCAD_KEYSTORE_BASE64 repository secret"; exit 1; }
+          test -n "$SIGNING_PASSWORD" || { echo "Missing TIKUVCAD_KEYSTORE_PASSWORD repository secret"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "Missing TIKUVCAD_KEY_ALIAS repository secret"; exit 1; }
+          test -n "$KEY_PASSWORD" || { echo "Missing TIKUVCAD_KEY_PASSWORD repository secret"; exit 1; }
+          echo "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/tikuvcad-release.jks"
+          test -s "$RUNNER_TEMP/tikuvcad-release.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/tikuvcad-release.jks" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASSWORD=$SIGNING_PASSWORD" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
 
-      - name: Build and sign APK
+      - name: Build and sign installable APK
         env:
           ANDROID_API_LEVEL: "34"
           ANDROID_BUILD_TOOLS_VERSION: "34.0.0"
-          KEYSTORE_PATH: ${{ runner.temp }}/tikuvcad-ci.jks
-          KEYSTORE_PASSWORD: ci-only-password
-          KEY_ALIAS: tikuvcad-ci
-          KEY_PASSWORD: ci-only-password
         run: |
           chmod +x ./build_apk.sh
           ./build_apk.sh
 
+      - name: Verify APK output
+        run: |
+          test -s ./TikuvCAD.apk
+          ls -lh ./TikuvCAD.apk
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TikuvCAD-debug-apk
-          path: TikuvCAD.apk
+          name: TikuvCAD-installable-apk
+          path: ./TikuvCAD.apk
           if-no-files-found: error
           retention-days: 14

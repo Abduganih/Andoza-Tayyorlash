@@ -16,9 +16,74 @@
 <div class="card note"><h3>Qanday oʻlchanadi</h3><ul><li><b>Aylanalar</b> — santimetr lenta tanaga yopishib, boʻsh joysiz oʻlchanadi (toʻliq aylana).</li><li><b>Dts</b> — boʻyin ostidagi 7-boʻgʻimdan bel chizigʻigacha, orqa boʻylab.</li><li><b>Oʻtirish balandligi</b> — oʻtirgan holatda, stul tekisligidan bel chizigʻigacha.</li><li>Erkin joylashuv (ease) qoʻshimchasi hisobga olingan: andoza tayyor chizmada koʻrsatiladi.</li></ul></div>
 </section>
 <section class="view" id="v-pattern">
-<div class="chips" id="patternChips"><button class="chip active" data-pat="libos">👗 Libos asosi</button><button class="chip" data-pat="yubka">👚 Yubka</button><button class="chip" data-pat="shim">👖 Shim</button><button class="chip" data-pat="yeng">🧥 Yeng</button><button class="chip" data-pat="yoqa">🧣 Yoqa + manjet</button></div>
+<div class="chips" id="patternChips"><button class="chip" data-pat="blueDress">💙 BLUE DRESS 42–54</button><button class="chip active" data-pat="tunika">👗 Uzun tunika</button><button class="chip" data-pat="koylak">👔 Ko‘ylak — to‘liq</button><button class="chip" data-pat="libos">👗 Libos asosi</button><button class="chip" data-pat="yubka">👚 Yubka</button><button class="chip" data-pat="shim">👖 Shim</button><button class="chip" data-pat="yeng">🧥 Yeng</button><button class="chip" data-pat="yoqa">🧣 Yoqa + manjet</button></div>
+<div class="cad-toolbar card" aria-label="Professional CAD tools">
+  <div class="cad-tool-grid">
+    <button class="cad-tool" data-cad-tool="point">Nuqta</button>
+    <button class="cad-tool" data-cad-tool="line">Chiziq</button>
+    <button class="cad-tool" data-cad-tool="curve">Egri chiziq</button>
+    <button class="cad-tool active" data-cad-tool="select">Tanlash</button>
+    <button class="cad-tool" data-cad-tool="move">Ko‘chirish</button>
+    <button class="cad-tool" data-cad-tool="measure">O‘lchov</button>
+    <button class="cad-tool" data-cad-tool="offset">Offset</button>
+    <button class="cad-tool" data-cad-tool="clear">Tozalash</button>
+  </div>
+  <div class="cad-options">
+    <label class="cad-snap"><input type="checkbox" id="cadSnap" checked> 1 mm ga yopishtirish</label>
+    <label class="cad-offset">Offset <input type="number" id="cadOffsetMm" value="7" min="1" max="100" step="1"> mm</label>
+    <button class="cad-mini" id="cadOffsetApply" type="button">Chiziq offset</button>
+    <button class="cad-mini" id="cadSeamApply" type="button">Yopiq detalga chok haqi</button>
+    <button class="cad-mini" id="cadUndo" type="button">↶</button>
+    <button class="cad-mini" id="cadRedo" type="button">↷</button>
+  </div>
+  <p class="cad-status" id="cadStatus">Tanlash: detalni bosing</p>
+  <details class="cad-manual" id="cadManual"><summary class="cad-manual-head"><b>Qo‘lda tahrirlash (mm)</b><span id="cadEditType">Tanlanmagan</span></summary>
+    <div class="cad-manual-grid">
+      <label>A X (mm)<input id="cadAx" type="number" step="0.1"></label><label>A Y (mm)<input id="cadAy" type="number" step="0.1"></label>
+      <label>B X (mm)<input id="cadBx" type="number" step="0.1"></label><label>B Y (mm)<input id="cadBy" type="number" step="0.1"></label>
+      <label>C1 X (mm)<input id="cadC1x" type="number" step="0.1"></label><label>C1 Y (mm)<input id="cadC1y" type="number" step="0.1"></label>
+      <label>C2 X (mm)<input id="cadC2x" type="number" step="0.1"></label><label>C2 Y (mm)<input id="cadC2y" type="number" step="0.1"></label>
+      <label>Uzunlik (mm)<input id="cadLength" type="number" step="0.1"></label><label>Burchak (°)<input id="cadAngle" type="number" step="0.1"></label>
+    </div>
+    <label class="cad-angle-mode"><input type="checkbox" id="cadUseLengthAngle"> Uzunlik va burchak orqali B nuqtani hisoblash</label>
+    <div class="cad-manual-actions"><button class="cad-mini" id="cadApplyEdit" type="button">O‘zgarishni qo‘llash</button><button class="cad-mini" id="cadDelete" type="button">O‘chirish</button><button class="cad-mini" id="cadDuplicate" type="button">Nusxa</button><button class="cad-mini" id="cadResetBase" type="button">Asosiy andozani tiklash</button></div>
+    <p class="cad-status">Qiymatlar mm da. Egri chiziqda A, B, C1 va C2 boshqaruv nuqtalari tahrirlanadi.</p>
+  </details>
+
+</div>
+<div class="card import-card">
+ <h3>📂 Tayyor andozani ochish</h3>
+ <p class="hint">SVG va DXF konturlarini andoza detallariga import qiladi. PDF ko‘rish uchun ochiladi. AI fayli PDF/SVG ichiga joylangan bo‘lsa o‘qiladi.</p>
+ <label class="fl">Telefon xotirasidan fayl tanlang<input id="externalPatternFile" type="file" accept=".svg,.dxf,.pdf,.ai,.json,image/svg+xml,application/dxf,application/pdf,application/json"></label>
+ <div class="row wrap"><label class="fl">DXF birliklari<select id="externalDxfUnits"><option value="auto" selected>Avtomatik (DXF INSUNITS)</option><option value="mm">mm — millimetr</option><option value="cm">cm — santimetr</option><option value="inch">inch — dyuym</option></select></label></div>
+ <p class="cad-status" id="externalImportStatus">SVG / DXF / PDF / AI / JSON fayl tanlanmagan.</p>
+ <div id="externalPatternPreview" class="grade-preview" aria-live="polite"></div>
+ </div>
+<div class="card grading-card">
+ <h3>Gradatsiya 42–54 · Professional</h3>
+ <p class="hint">Ishlab chiqarish andozasi JSON faylini va tekshirilgan nuqta qoidalarini yuklang. Qoidalar bo‘lmasa razmerlar o‘zboshimchalik bilan o‘zgartirilmaydi.</p>
+ <label class="fl">Andoza + gradatsiya qoidalari JSON<input id="gradeFile" type="file" accept=".json,application/json"></label>
+ <div class="row wrap"><label class="fl">Asosiy detal<select id="gradePartSelect" disabled><option value="">Fayl yuklang</option></select></label><label class="fl">Bazaviy razmer<select id="gradeBaseSize"><option>42</option><option>44</option><option>46</option><option selected>48</option><option>50</option><option>52</option><option>54</option></select></label></div>
+ <div class="row wrap"><button class="btn primary" id="btnGradePreview" type="button" disabled>42–54 ko‘rsatish</button><button class="btn" id="btnGradeSvg" type="button" disabled>SVG saqlash</button></div>
+ <p class="cad-status" id="gradeStatus">Gradatsiya fayli yuklanmagan.</p>
+ <div id="gradePreview" class="grade-preview" aria-live="polite"></div>
+</div>
+<div class="card marker-card">
+ <h3>Marker · Mato sarfi va detallar joylashuvi</h3>
+ <p class="hint">Andoza hujjatini JSON formatida yuklang. Hisob hozircha detallarni xavfsiz to‘rtburchak chegaralar bilan joylashtiradi; bu Optitex’dagi haqiqiy poligon nesting algoritmi emas.</p>
+ <label class="fl">Andoza hujjati JSON<input id="markerFile" type="file" accept=".json,application/json"></label>
+ <div class="marker-inputs">
+  <label class="fl">Mato eni (cm)<input id="markerWidth" type="number" value="150" min="1" step="0.1"></label>
+  <label class="fl">Detallar oralig‘i (cm)<input id="markerGap" type="number" value="0.5" min="0" step="0.1"></label>
+  <label class="fl">Chekka masofa (cm)<input id="markerMargin" type="number" value="1" min="0" step="0.1"></label>
+ </div>
+ <div class="marker-checks"><label><input type="checkbox" id="markerAllowance" checked> Chok haqini joy hisobiga qo‘shish</label><label><input type="checkbox" id="markerRotate" checked> 90°/270° aylantirish (yo‘nalishsiz detallarda)</label><label><input type="checkbox" id="markerHalfTurn"> 180° aylantirish (tanda ipi va tuk yo‘nalishisiz)</label></div>
+ <div class="row wrap"><button class="btn" id="btnMarkerCurrent" type="button">Joriy andozani markerga yuborish</button><button class="btn primary" id="btnMarkerRun" type="button" disabled>Marker hisoblash</button><button class="btn" id="btnMarkerSvg" type="button" disabled>Marker SVG saqlash</button></div>
+ <p class="cad-status" id="markerStatus">Andoza fayli yuklanmagan.</p>
+ <div id="markerStats" class="marker-stats"></div><div id="markerPreview" class="grade-preview"></div>
+</div>
 <div class="card flat"><div class="zoombar" aria-label="Chizma masshtabi"><button type="button" id="zoomOut" aria-label="Kichraytirish">−</button><span id="zoomLabel">150%</span><button type="button" id="zoomIn" aria-label="Kattalashtirish">+</button><button type="button" id="zoomFit">Moslash</button></div><div id="canvas" class="canvas"></div><p class="hint" id="patInfo"></p></div>
-<div class="row wrap"><button class="btn" id="btnSvg">⬇ SVG fayl</button><button class="btn" id="btnPdf">🖨 PDF (chop etish)</button><button class="btn ghost" id="btnSharePat">📤 Ulashish</button></div>
+<div class="row wrap"><button class="btn" id="btnSvg">⬇ SVG fayl</button><button class="btn" id="btnDxf">📐 DXF (CAD)</button><button class="btn" id="btnPdf">🖨 PDF (chop etish)</button><button class="btn ghost" id="btnSharePat">📤 Ulashish</button></div>
 <p class="hint">PDF uchun tizim oynasida «Save as PDF» ni tanlang. Andoza 1:1 masshtabda chiqadi.</p>
 </section>
 <section class="view" id="v-ai"><div class="card"><h2>AI yordamchilar</h2><p class="hint">Ilovada AI hisobi saqlanmaydi va toʻlov talab qilinmaydi — har bir tugma rasmiy bepul veb-versiyani brauzerda ochadi. Hisobingizga oʻzingiz kirasiz.</p><div class="aiList" id="aiList"></div></div><div class="card note"><h3>Nega ichkariga oʻrnatilmagan?</h3><p>ChatGPT, Gemini, Claude va Meta AI ning API'lari pullik va kalit talab qiladi. Ularning kodini ilova ichiga koʻchirish esa litsenziyani buzadi. Shuning uchun rasmiy saytlar ochiladi — buning uchun hech qanday toʻlov yoʻq.</p></div></section>
@@ -29,5 +94,10 @@
 <nav class="tabs"><button class="tab active" data-view="measure"><span>📏</span>Oʻlchov</button><button class="tab" data-view="pattern"><span>✂️</span>Andoza</button><button class="tab" data-view="ai"><span>🤖</span>AI</button><button class="tab" data-view="share"><span>💬</span>Aloqa</button></nav>
 <div class="modal" id="modal"><div class="sheet"><h2>TikuvCAD nima qiladi</h2><p><b>1.</b> Ayollar, erkaklar, qizlar va bolalar uchun oʻlchovlar kiritiladi.</p><p><b>2.</b> Klassik tikuvchilik formulalari boʻyicha asosiy andozalar chiziladi: libos asosi (old+orqa), yubka, shim, yeng, koʻylak yoqasi (stoyka + barg) va manjet.</p><p><b>3.</b> Chizma SVG fayl yoki PDF koʻrinishida saqlanadi va chop etiladi.</p><p><b>4.</b> AI yordamchilar va messenjerlar rasmiy ilova/saytlar orqali ochiladi.</p><p class="dim">Chizma oʻquv-tayyorgarlik maqsadida: tikishdan oldin nazorat oʻlchovini (kontrol) olib tekshiring.</p><button class="btn primary" id="btnCloseModal">Tushunarli</button></div></div>
 <div class="toast" id="toast"></div>
-<script src="patterns.js"></script><script src="app.js"></script>
+<script src="cad-engine.js"></script>
+<script src="cad-document.js"></script>
+<script src="grading-engine.js"></script><script src="marker-engine.js"></script>
+<script src="pattern-engine.js"></script><script src="dxf-export.js"></script><script src="marker-import.js"></script>
+<script src="patterns.js"></script><script src="blue-dress.js"></script><script src="app.js"></script>
+<script src="cad-editor.js"></script>
 </body></html>

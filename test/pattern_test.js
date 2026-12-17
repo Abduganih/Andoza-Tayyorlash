@@ -33,4 +33,54 @@ for(const t of types){const m=TC.DEFAULTS[t],ni=TC.debug.neckInfo(m),over=Math.m
 console.log('\n--- edge measurements ---');
 const cases=[['small',Object.assign({},TC.DEFAULTS.bola,{Boyin:9,Bilak:4.5,Sg:20})],['large',Object.assign({},TC.DEFAULTS.erkak,{Boyin:26,Bilak:13,Sg:64,Tugma:5})]];
 for(const [name,m] of cases)for(const p of ['yoqa','libos','yeng']){const r=TC.buildSVG(p,m),badValue=/NaN|undefined|Infinity/.test(r.svg);if(badValue)bad(name+'/'+p+' invalid values');console.log((badValue?'FAIL':'OK  ')+' | '+name+' '+p+' '+r.w.toFixed(1)+'×'+r.h.toFixed(1)+' cm');}
+
+console.log('\n--- complete shirt set regression ---');
+const shirt=TC.buildSVG('koylak',TC.DEFAULTS.ayol);
+const shirtSvg=shirt.svg;
+const shirtLabels=['ORQA','OLD','YENG','STOYKA','YOQA','MANJET','OLD PLANKA','CHO‘NTAK'];
+const missing=shirtLabels.filter(label=>!shirtSvg.includes(label));
+if(missing.length)bad('complete shirt missing labels: '+missing.join(', '));
+else console.log('OK  | complete shirt contains body, sleeves, collar, cuffs, plackets and pocket');
+const shirtPaths=(shirtSvg.match(/<path /g)||[]).length;
+if(shirtPaths<15)bad('complete shirt piece geometry is incomplete ('+shirtPaths+' paths)');
+else console.log('OK  | complete shirt geometry paths: '+shirtPaths);
+if(/NaN|undefined|Infinity/.test(shirtSvg))bad('complete shirt contains invalid geometry values');
+else console.log('OK  | complete shirt geometry values are finite');
+
+
+console.log('\n--- relaxed tunic construction regression ---');
+const tun=TC.buildSVG('tunika',TC.DEFAULTS.ayol),tunSvg=tun.svg;
+const tunLabels=['TUNIKA ORQA','TUNIKA OLD','YENG ×2','STOYKA','YOQA','MANJET','OLD PLANKA'];
+const tunMissing=tunLabels.filter(x=>!tunSvg.includes(x));
+if(tunMissing.length)bad('tunic missing pieces/labels: '+tunMissing.join(', '));
+else console.log('OK  | tunic pieces and labels present');
+if(/NaN|undefined|Infinity/.test(tunSvg))bad('tunic contains invalid coordinates');
+else console.log('OK  | tunic coordinates finite');
+for(const type of types){
+ const m=TC.DEFAULTS[type],r=TC.buildSVG('tunika',m),d=r.diagnostics;
+ if(!d){bad(type+' tunic diagnostics missing');continue;}
+ const easeErr=Math.abs(d.sleeveEaseCm-1.2),neckErr=Math.abs(d.necklineEaseCm-Math.max(1.5,m.Tugma||2.5));
+ if(easeErr>0.03)bad(type+' sleeve cap ease mismatch: '+d.sleeveEaseCm.toFixed(3)+' cm');
+ else console.log('OK  | '+type+' sleeve cap = front + back armhole + 1.2 cm');
+ if(neckErr>0.03)bad(type+' neckline/stand seam mismatch: '+d.necklineEaseCm.toFixed(3)+' cm');
+ else console.log('OK  | '+type+' stand seam derived from actual tunic neckline');
+ if(Math.abs(d.sleeveCapCm-(d.armholeTotalCm+1.2))>0.03)bad(type+' sleeve cap path length not matched');
+ const sideDiff=Math.abs(d.frontSideSeamCm-d.backSideSeamCm);
+ if(!Number.isFinite(d.frontSideSeamCm)||!Number.isFinite(d.backSideSeamCm)||Math.abs(d.sideSeamDifferenceCm-sideDiff)>0.001)bad(type+' side seam audit metrics invalid');
+ else console.log('OK  | '+type+' front/back side seams measured; difference '+(sideDiff*10).toFixed(1)+' mm');
+ if(d.sideSeamToleranceCm!==0.5||d.sideSeamStatus!==(sideDiff<=0.5?'mos':'tekshirish'))bad(type+' side seam tolerance status incorrect');
+ else console.log('OK  | '+type+' side seam tolerance warning is consistent');
+ const notchPaths=(r.svg.match(/class="notch"/g)||[]).length;
+ if(notchPaths<6)bad(type+' expected at least 6 red sleeve/armhole notch marks, got '+notchPaths);
+ else console.log('OK  | '+type+' front single and back double notches drawn on body and sleeve');
+ const notchFractions=[d.frontArmNotchCm/d.frontArmholeCm,d.backArmNotchCm/d.backArmholeCm,d.sleeveFrontNotchCm/d.sleeveFrontCapCm,d.sleeveBackNotchCm/d.sleeveBackCapCm];
+ if(notchFractions.some((v,i)=>!Number.isFinite(v)||Math.abs(v-[0.65,0.65,0.35,0.65][i])>0.015))bad(type+' notch positions are not placed at their seam fractions');
+ else console.log('OK  | '+type+' notch positions use measured seam-length fractions');
+
+}
+
+const tunLong=TC.buildSVG('tunika',Object.assign({},TC.DEFAULTS.ayol,{Uzunlik:120}));
+if(tunLong.h<=tun.h)bad('tunic length does not respond to garment length');
+else console.log('OK  | tunic length responds to input');
+
 console.log(fail===0?'\n=== ALL TESTS PASSED ===':'\n=== FAILURES: '+fail+' ===');process.exit(fail===0?0:1);
