@@ -93,4 +93,15 @@ const bowTieValidation=G.validatePart({name:'Kesishgan detal',contour:[
 ]});
 assert.strictEqual(bowTieValidation.valid,false);
 assert(bowTieValidation.errors.some(x=>x.includes('o‘zini kesib')));
+const gradedOverlay=G.renderSeriesSvg(squareSeries,{title:'Gradatsiya ishlab chiqarish belgilari'});
+assert.strictEqual((gradedOverlay.match(/data-role="grainline"/g)||[]).length,7);
+assert.strictEqual((gradedOverlay.match(/data-role="notch"/g)||[]).length,7);
+assert(gradedOverlay.includes('data-notch-id="n1"'));
+assert(gradedOverlay.includes('data-size="42"')&&gradedOverlay.includes('data-size="54"'));
+assert.throws(()=>G.validateSeries([squareSeries[0],squareSeries[0]]),/takrorlangan/);
+assert.strictEqual(G.validateSeries([squareSeries[3]],{requireAllSizes:true}).valid,false);
+const farNotch=JSON.parse(JSON.stringify(squarePart));farNotch.notches[0].at={x:25,y:25};
+const farNotchResult=G.validatePart(farNotch);
+assert.strictEqual(farNotchResult.valid,false);
+assert(farNotchResult.errors.some(x=>x.includes('kertigi konturdan uzoq')));
 console.log('Pattern document + grading tests: all tests passed');
