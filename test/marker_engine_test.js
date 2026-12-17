@@ -12,7 +12,7 @@ const duplicateId=JSON.parse(JSON.stringify(parts[1]));duplicateId.id=parts[0].i
 assert.throws(()=>M.pack([parts[0],duplicateId],{fabricWidth:150}),/takroriy detal ID/,'marker must reject duplicate part IDs');
 const excessiveQty=JSON.parse(JSON.stringify(parts[0]));excessiveQty.quantity=10001;
 assert.throws(()=>M.pack([excessiveQty],{fabricWidth:80}),/1 dan 10000 gacha/,'marker must cap per-part quantities');
-const excessiveTotal=[Object.assign({},parts[0],{quantity:10000}),Object.assign({},parts[1],{quantity:10001,id:'sleeve-extra'})];
+const excessiveTotal=[Object.assign({},parts[0],{quantity:10000}),Object.assign({},parts[1],{quantity:10000}),Object.assign({},parts[0],{id:'front-extra',quantity:1})];
 assert.throws(()=>M.pack(excessiveTotal,{fabricWidth:150}),/jami detallar soni 20000/,'marker must cap total copies before allocating placement objects');
 const offset=M.offsetPolygon(parts[0].contour.map(s=>s.a),1);
 const ob=M.bounds(offset);
