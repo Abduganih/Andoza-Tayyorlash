@@ -16,7 +16,7 @@ function fromSvg(svgText,options){
  if(!groups.length){
   if(!root.TikuvCADDxf.svgToDxf||!fromDxf)throw new Error('Oddiy SVG geometriya konvertori yuklanmagan');
   var converted=root.TikuvCADDxf.svgToDxf(svgText,48);
-  var generic=fromDxf(converted,{name:options.name||'SVG importi',units:'cm',baseSize:options.baseSize});
+  var generic=fromDxf(converted,{name:options.name||'SVG importi',units:'auto',baseSize:options.baseSize});
   generic.source='svg';
   generic.warnings.unshift('SVG transformlari geometriyaga qo‘llandi. Standart SVG dan chok haqi, kertik va tanda ipi taxmin qilinmadi.');
   return generic;
