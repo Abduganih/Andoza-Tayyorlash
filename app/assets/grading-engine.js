@@ -24,6 +24,34 @@ function gradePart(baseSize,targetSize,part,rules){
 }
 function gradePartSeries(baseSize,part,rules){return SIZES.map(function(size){return{size:size,part:gradePart(baseSize,size,part,rules)};});}
 
+function validatePart(part,options){
+ options=options||{};
+ var errors=[],tol=options.toleranceCm===undefined?0.01:finite(options.toleranceCm),points=[];
+ if(tol<0)throw new RangeError('Tekshiruv aniqligi manfiy bo‘lmaydi');
+ if(!part||!Array.isArray(part.contour)||part.contour.length<2)return{valid:false,errors:['Detal konturi kamida 2 segmentdan iborat bo‘lsin'],pointCount:0,areaCm2:null};
+ part.contour.forEach(function(s,i){
+  if(!s||!s.a||!s.b||(s.type!=='line'&&s.type!=='cubic')){errors.push((part.name||'Detal')+': '+i+'-segment turi yoki nuqtalari noto‘g‘ri');return;}
+  if(s.type==='cubic'&&(!s.c1||!s.c2)){errors.push((part.name||'Detal')+': '+i+'-Bezier boshqaruv nuqtalari yo‘q');return;}
+  var segmentPoints=s.type==='line'?[s.a,s.b]:(root.TCCAD&&root.TCCAD.flattenCubic?root.TCCAD.flattenCubic(s.a,s.c1,s.c2,s.b,tol/2,16):root.TCCAD.sampleCubic(s.a,s.c1,s.c2,s.b,64));
+  segmentPoints.forEach(function(p){if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))errors.push((part.name||'Detal')+': '+i+'-segmentda koordinata noto‘g‘ri');});
+  if(i){var gap=Math.hypot(part.contour[i-1].b.x-s.a.x,part.contour[i-1].b.y-s.a.y);if(gap>tol)errors.push((part.name||'Detal')+': '+i+'-segment tutashmagan ('+(gap*10).toFixed(2)+' mm)');segmentPoints.shift();}
+  points=points.concat(segmentPoints);
+ });
+ if(points.length<3)return{valid:false,errors:errors.concat(['Konturda yetarli nuqta yo‘q']),pointCount:points.length,areaCm2:null};
+ var closing=Math.hypot(points[points.length-1].x-points[0].x,points[points.length-1].y-points[0].y);
+ if(closing>tol)errors.push((part.name||'Detal')+': kontur yopilmagan ('+(closing*10).toFixed(2)+' mm)');
+ var area=root.TCCAD&&root.TCCAD.polygonArea?root.TCCAD.polygonArea(points):0;
+ if(Math.abs(area)<1e-6)errors.push((part.name||'Detal')+': kontur yuzasi nolga yaqin');
+ if(root.TCCAD&&root.TCCAD.polygonSelfIntersections){var hits=root.TCCAD.polygonSelfIntersections(points,tol/10);if(hits.length)errors.push((part.name||'Detal')+': kontur o‘zini kesib o‘tadi ('+hits.length+' joy)');}
+ (part.notches||[]).forEach(function(n){if(!n.at||!Number.isFinite(n.at.x)||!Number.isFinite(n.at.y))errors.push((part.name||'Detal')+': '+n.id+' kertik koordinatasi noto‘g‘ri');});
+ if(part.grainline){var gl=Math.hypot(part.grainline.b.x-part.grainline.a.x,part.grainline.b.y-part.grainline.a.y);if(!Number.isFinite(gl)||gl<=tol)errors.push((part.name||'Detal')+': tanda ipi juda qisqa');}
+ return{valid:errors.length===0,errors:errors,pointCount:points.length,areaCm2:area,perimeterCm:root.TCCAD?root.TCCAD.polylineLength(points.concat([points[0]])):null,closingErrorMm:closing*10,notchCount:(part.notches||[]).length};
+}
+function validateSeries(series,options){
+ if(!Array.isArray(series)||!series.length)throw new RangeError('Tekshiriladigan gradatsiya seriyasi bo‘sh');
+ var results=series.map(function(entry){var r=validatePart(entry.part,options);return{size:entry.size,valid:r.valid,errors:r.errors,metrics:{areaCm2:r.areaCm2,perimeterCm:r.perimeterCm,closingErrorMm:r.closingErrorMm,notchCount:r.notchCount}};});
+ return{valid:results.every(function(r){return r.valid;}),sizes:results};
+}
 var COLORS={42:'#2563eb',44:'#0891b2',46:'#059669',48:'#111827',50:'#d97706',52:'#dc2626',54:'#9333ea'};
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function fmt(n){return Number(n.toFixed(4));}
@@ -38,5 +66,5 @@ function renderSeriesSvg(series,options){
  var legend=series.map(function(e,i){var x=pad+i*4.5;return'<g transform="translate('+fmt(x)+' '+fmt(pad/2)+' )"><path d="M0 0h2" stroke="'+COLORS[e.size]+'" stroke-width=".35"/><text x="2.4" y=".25" font-size=".65" fill="'+COLORS[e.size]+'">'+e.size+'</text></g>';}).join('');
  return'<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+fmt(minX-pad)+' '+fmt(minY-pad)+' '+fmt(w)+' '+fmt(h)+'" width="'+fmt(w*10)+'mm" height="'+fmt(h*10)+'mm"><title>'+esc(options.title||'Gradatsiya 42–54')+'</title>'+legend+body+'</svg>';
 }
-root.TCGrading={sizes:SIZES.slice(),grade:grade,series:series,gradePart:gradePart,gradePartSeries:gradePartSeries,renderSeriesSvg:renderSeriesSvg};
+root.TCGrading={sizes:SIZES.slice(),grade:grade,series:series,gradePart:gradePart,gradePartSeries:gradePartSeries,validatePart:validatePart,validateSeries:validateSeries,renderSeriesSvg:renderSeriesSvg};
 })(typeof window!=='undefined'?window:globalThis);
