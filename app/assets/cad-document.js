@@ -95,9 +95,9 @@ PatternDocument.prototype.buildNotchGeometry=function(partId,notchId,depthCm){
 PatternDocument.prototype.measurePart=function(partId){
  var p=this.part(partId),length=0;
  p.contour.forEach(function(s){
-  if(s.type==='line'){length+=Math.hypot(s.b.x-s.a.x,s.b.y-s.a.y);return;}
-  var prev=s.a;
-  for(var i=1;i<=96;i++){var t=i/96,u=1-t,q={x:u*u*u*s.a.x+3*u*u*t*s.c1.x+3*u*t*t*s.c2.x+t*t*t*s.b.x,y:u*u*u*s.a.y+3*u*u*t*s.c1.y+3*u*t*t*s.c2.y+t*t*t*s.b.y};length+=Math.hypot(q.x-prev.x,q.y-prev.y);prev=q;}
+  // Use the same adaptive Bézier arc-length calculation as seam validation.
+  // A fixed 96-step approximation can under-measure tight curves.
+  length+=root.TCCAD.segmentLength(s);
  });
  return{partId:p.id,name:p.name,segmentCount:p.contour.length,contourLengthCm:length,contourLengthMm:length*10,allowanceCm:p.allowance,notchCount:p.notches.length,grainlineLengthCm:p.grainline?Math.hypot(p.grainline.b.x-p.grainline.a.x,p.grainline.b.y-p.grainline.a.y):null};
 };
