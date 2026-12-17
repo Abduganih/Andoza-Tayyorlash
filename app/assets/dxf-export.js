@@ -54,12 +54,13 @@ function svgToDxf(svgText,steps){
  steps=Math.max(8,Math.min(64,steps||32));
  var out=[],stack=[[1,0,0,1,0,0]],tokens=svgText.match(/<g\b[^>]*>|<\/g\s*>|<path\b[^>]*>|<line\b[^>]*>/g)||[];
  tokens.forEach(function(tag){
-  if(/^<\/g/.test(tag)){if(stack.length>1)stack.pop();return;}
+  if(/^<\/g/.test(tag)){if(stack.length===1)throw new Error('SVG group yopilishi mos emas');stack.pop();return;}
   if(/^<g\b/.test(tag)){var tr=(tag.match(/\btransform="([^"]*)"/)||[])[1]||'';stack.push(multiply(stack[stack.length-1],parseTransform(tr)));return;}
-  var matrix=stack[stack.length-1],cl=(tag.match(/\bclass="([^"]*)"/)||[])[1]||'edge',role=(tag.match(/\bdata-role="([^"]*)"/)||[])[1]||'';
+  var own=(tag.match(/\btransform="([^"]*)"/)||[])[1]||'',matrix=multiply(stack[stack.length-1],parseTransform(own)),cl=(tag.match(/\bclass="([^"]*)"/)||[])[1]||'edge',role=(tag.match(/\bdata-role="([^"]*)"/)||[])[1]||'';
   if(/^<path\b/.test(tag)){var d=(tag.match(/\bd="([^"]*)"/)||[])[1];if(!d)return;var p=parsePath(d,steps);out.push(poly(p.points,p.closed,layer(cl,role),matrix));}
   else{var a={};['x1','y1','x2','y2'].forEach(function(k){var z=tag.match(new RegExp('\\b'+k+'="([^"]*)"'));a[k]=z?Number(z[1]):0;if(!Number.isFinite(a[k]))throw new Error('SVG line koordinatasi noto‘g‘ri');});out.push(line(a.x1,a.y1,a.x2,a.y2,layer(cl,role),matrix));}
  });
+ if(stack.length!==1)throw new Error('SVG group yopilmagan');
  var layers=['CUT','SEAM','NOTCH','DART','FOLD','GRAIN'];
  var head='0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n'+layers.length+'\n';
  layers.forEach(function(l){head+='0\nLAYER\n2\n'+l+'\n70\n0\n62\n7\n6\nCONTINUOUS\n';});
