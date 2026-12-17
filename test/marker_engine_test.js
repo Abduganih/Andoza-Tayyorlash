@@ -183,3 +183,27 @@ assert.throws(()=>M.pack([badGrainPart],{fabricWidth:80,gap:1,margin:1}),/tanda 
 // Cut-on-fold parts must never be silently nested as full standalone pieces.
 const foldedPart=Object.assign({},parts[0],{id:'folded-front',name:'Buklama old bo‘lak',cutOnFold:true});
 assert.throws(()=>M.pack([foldedPart],{fabricWidth:80,gap:1,margin:1}),/buklab kesiladigan detal.*foldLine geometriyasi/,'cut-on-fold part must be rejected until fold-line geometry is supported');
+
+
+// Marker flattening must reject disconnected/open contours instead of inventing a closing edge.
+const disconnected=JSON.parse(JSON.stringify(parts[0]));
+disconnected.id='disconnected';
+disconnected.name='Ulanmagan detal';
+disconnected.contour[1].a={x:22,y:0};
+assert.throws(()=>M.pack([disconnected],{fabricWidth:80}),/segment oldingi segmentga ulanmagan/,'disconnected contour segments must be rejected');
+const openContour=JSON.parse(JSON.stringify(parts[0]));
+openContour.id='open-contour';
+openContour.name='Ochiq detal';
+openContour.contour.pop();
+assert.throws(()=>M.pack([openContour],{fabricWidth:80}),/konturi yopilmagan/,'open contour must not be silently closed by marker');
+const brokenCurve={id:'broken-curve',name:'Nazorat nuqtasi xato',contour:[
+ {type:'cubic',a:{x:0,y:0},c1:{x:0,y:10},c2:{x:10,y:10},b:{x:10,y:0}},
+ {type:'line',a:{x:10,y:0},b:{x:10,y:-5}},
+ {type:'line',a:{x:10,y:-5},b:{x:0,y:-5}},
+ {type:'line',a:{x:0,y:-5},b:{x:0,y:0}}
+]};
+brokenCurve.contour[0].c2.x=NaN;
+assert.throws(()=>M.pack([brokenCurve],{fabricWidth:80}),/nazorat nuqtalari noto‘g‘ri/,'non-finite Bezier controls must be rejected');
+const defaultFine=M.flatten(curvedPart,20);
+assert(defaultFine.length>=fineCurve.length,'default marker curve tolerance must be at least as accurate as the 0.01 cm test tolerance');
+assert.throws(()=>M.pack([curvedPart],{fabricWidth:80,curveTolerance:0}),/aniqligi/,'marker packing must reject zero curve tolerance');
