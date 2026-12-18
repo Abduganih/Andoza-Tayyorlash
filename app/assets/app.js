@@ -23,7 +23,7 @@ function renderSleeveFit(){
  if(state.pat!=='libos'&&state.pat!=='yeng'){box.textContent='Bu nazorat Libos asosi yoki Yeng tanlanganda ko‘rsatiladi.';return;}
  try{
   var f=TC.debug.sleeveFitInfo(state.m),rd=function(v){return Math.round(v*100)/100;};
-  var status=f.ease>=0?'Yeng boshi qo‘l o‘mizidan uzun':'Yeng boshi qo‘l o‘mizidan qisqa';
+  var status=f.ease<0?'Yeng boshi qo‘l o‘mizidan qisqa — andoza tutashuvi qayta tekshirilsin':f.ease<2?'Yig‘im 2 sm dan kam — model bo‘yicha tekshiring':f.ease<=4?'Yig‘im 2–4 sm — dastlabki nazorat oralig‘ida':'Yig‘im 4 sm dan ko‘p — model va matoga qarab kamaytirish talab qilinishi mumkin';
   box.innerHTML='<div class="grid"><div><b>Old qo‘l o‘mizi</b><br>'+rd(f.frontArmhole)+' sm</div><div><b>Orqa qo‘l o‘mizi</b><br>'+rd(f.backArmhole)+' sm</div><div><b>Jami qo‘l o‘mizi</b><br>'+rd(f.totalArmhole)+' sm</div><div><b>Yeng boshi</b><br>'+rd(f.sleeveCap)+' sm</div></div><p><b>Farq:</b> '+(f.ease>=0?'+':'')+rd(f.ease)+' sm</p><p>'+status+'</p>';
  }catch(e){box.textContent='Hisoblash xatosi: '+e.message;}
 }
