@@ -136,19 +136,29 @@ function mirrorPoint(p,origin,axis){if(axis==='x')return point(p.x,2*origin.y-p.
 function bounds(points){if(!points.length)return null;var x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;points.forEach(function(p){x1=Math.min(x1,p.x);y1=Math.min(y1,p.y);x2=Math.max(x2,p.x);y2=Math.max(y2,p.y);});return{x:x1,y:y1,width:x2-x1,height:y2-y1};}
 function toDxf(items){
  if(!Array.isArray(items))throw new TypeError('DXF uchun detallar ro‘yxati kerak');
- var out=['0','SECTION','2','HEADER','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','TABLES','0','TABLE','2','LAYER','70','5'];
+ var out=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1015','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','TABLES','0','TABLE','2','LAYER','70','5'];
  [['KONTUR',7],['TANDA',4],['KERTIK',30],['NUQTA',3],['YORDAMCHI',8]].forEach(function(x){out.push('0','LAYER','2',x[0],'70','0','62',String(x[1]),'6','CONTINUOUS');});
  out.push('0','ENDTAB','0','ENDSEC','0','SECTION','2','ENTITIES');
  function pair(code,value){out.push(String(code),String(value));}
  function line(a,b,layer){pair(0,'LINE');pair(8,layer);pair(10,a.x);pair(20,a.y);pair(30,0);pair(11,b.x);pair(21,b.y);pair(31,0);}
  function poly(points,layer,closed){if(!points||points.length<2)return;pair(0,'POLYLINE');pair(8,layer);pair(66,1);pair(70,closed?1:0);points.forEach(function(p){pair(0,'VERTEX');pair(8,layer);pair(10,p.x);pair(20,p.y);pair(30,0);});pair(0,'SEQEND');pair(8,layer);}
+ function splineBezier(p,layer){
+  if(!Array.isArray(p)||p.length!==4)throw new TypeError('Bezier SPLINE uchun 4 nazorat nuqtasi kerak');
+  pair(0,'SPLINE');pair(100,'AcDbEntity');pair(8,layer);pair(100,'AcDbSpline');pair(210,0);pair(220,0);pair(230,1);
+  pair(70,8);pair(71,3);pair(72,8);pair(73,4);pair(74,0);
+  [0,0,0,0,1,1,1,1].forEach(function(k){pair(40,k);});
+  p.forEach(function(q){pair(10,q.x);pair(20,q.y);pair(30,0);});
+ }
+ function pathDxf(segments,layer){
+  segments.forEach(function(s){if(s.type==='L')line(s.p0,s.p1,layer);else if(s.type==='C')splineBezier([s.p0,s.p1,s.p2,s.p3],layer);});
+ }
  items.forEach(function(it){
   if(!it||typeof it.type!=='string')return;
   if(it.type==='line'||it.type==='grainline')line(it.a,it.b,it.type==='grainline'?'TANDA':'KONTUR');
   else if(it.type==='point'){pair(0,'POINT');pair(8,'NUQTA');pair(10,it.p.x);pair(20,it.p.y);pair(30,0);}
   else if(it.type==='notch'){var a=it.angle||0,dx=Math.cos(a)*2.5,dy=Math.sin(a)*2.5;line({x:it.p.x-dy,y:it.p.y+dx},{x:it.p.x+dy,y:it.p.y-dx},'KERTIK');}
   else if(it.type==='polygon'||it.type==='poly')poly(it.p,'KONTUR',it.type==='polygon');
-  else if(it.type==='curve'&&Array.isArray(it.p)&&it.p.length===4){var pts=[];for(var i=0;i<=80;i++)pts.push(cubic(it.p[0],it.p[1],it.p[2],it.p[3],i/80));poly(pts,'KONTUR',false);}else if(it.type==='bezierPath'&&Array.isArray(it.segments)){var pts=[];it.segments.forEach(function(s){if(s.type==='L'){if(!pts.length)pts.push(s.p0);pts.push(s.p1);}else if(s.type==='C'){for(var j=0;j<=80;j++){var q=cubic(s.p0,s.p1,s.p2,s.p3,j/80);if(!pts.length||j>0)pts.push(q);}}});if(it.closed&&pts.length>2&&distance(pts[0],pts[pts.length-1])<EPS)pts.pop();poly(pts,'KONTUR',!!it.closed);}
+  else if(it.type==='curve'&&Array.isArray(it.p)&&it.p.length===4){splineBezier(it.p,'KONTUR');}else if(it.type==='bezierPath'&&Array.isArray(it.segments)){pathDxf(it.segments,'KONTUR');}
  });
  out.push('0','ENDSEC','0','EOF');return out.join('\r\n')+'\r\n';
 }
