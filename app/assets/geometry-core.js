@@ -148,7 +148,7 @@ function toDxf(items){
   else if(it.type==='point'){pair(0,'POINT');pair(8,'NUQTA');pair(10,it.p.x);pair(20,it.p.y);pair(30,0);}
   else if(it.type==='notch'){var a=it.angle||0,dx=Math.cos(a)*2.5,dy=Math.sin(a)*2.5;line({x:it.p.x-dy,y:it.p.y+dx},{x:it.p.x+dy,y:it.p.y-dx},'KERTIK');}
   else if(it.type==='polygon'||it.type==='poly')poly(it.p,'KONTUR',it.type==='polygon');
-  else if(it.type==='curve'&&Array.isArray(it.p)&&it.p.length===4){var pts=[];for(var i=0;i<=80;i++)pts.push(cubic(it.p[0],it.p[1],it.p[2],it.p[3],i/80));poly(pts,'KONTUR',false);}else if(it.type==='bezierPath'&&Array.isArray(it.segments)){var pts=[];it.segments.forEach(function(s){if(s.type==='L'){if(!pts.length)pts.push(s.p0);pts.push(s.p1);}else if(s.type==='C'){for(var j=0;j<=80;j++){var q=cubic(s.p0,s.p1,s.p2,s.p3,j/80);if(!pts.length||j>0)pts.push(q);}}});poly(pts,'KONTUR',!!it.closed);}
+  else if(it.type==='curve'&&Array.isArray(it.p)&&it.p.length===4){var pts=[];for(var i=0;i<=80;i++)pts.push(cubic(it.p[0],it.p[1],it.p[2],it.p[3],i/80));poly(pts,'KONTUR',false);}else if(it.type==='bezierPath'&&Array.isArray(it.segments)){var pts=[];it.segments.forEach(function(s){if(s.type==='L'){if(!pts.length)pts.push(s.p0);pts.push(s.p1);}else if(s.type==='C'){for(var j=0;j<=80;j++){var q=cubic(s.p0,s.p1,s.p2,s.p3,j/80);if(!pts.length||j>0)pts.push(q);}}});if(it.closed&&pts.length>2&&distance(pts[0],pts[pts.length-1])<EPS)pts.pop();poly(pts,'KONTUR',!!it.closed);}
  });
  out.push('0','ENDSEC','0','EOF');return out.join('\r\n')+'\r\n';
 }
