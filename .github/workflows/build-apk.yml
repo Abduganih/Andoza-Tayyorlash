@@ -39,6 +39,8 @@ jobs:
         run: |
           node --check app/assets/cad-workbench.js
           node --check app/assets/geometry-core.js
+          node --check app/assets/patterns.js
+          node --check app/assets/app.js
 
       - name: Configure preinstalled Android SDK
         run: |
