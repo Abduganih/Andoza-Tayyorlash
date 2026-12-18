@@ -32,7 +32,7 @@ function cubicLengthAdaptive(p0,p1,p2,p3,tolerance,maxDepth){
 
 function parseSvgPath(d){
  if(typeof d!=='string'||!d.trim())throw new TypeError('SVG path bo‘sh');
- var tokens=d.match(/[a-zA-Z]|[-+]?(?:\\d*\\.)?\\d+(?:[eE][-+]?\\d+)?/g)||[],i=0,cmd=null,x=0,y=0,sx=0,sy=0,last=null,out=[];
+ var tokens=d.match(/[a-zA-Z]|[-+]?(?:\d*\.)?\d+(?:[eE][-+]?\d+)?/g)||[],i=0,cmd=null,x=0,y=0,sx=0,sy=0,last=null,out=[];
  function number(){if(i>=tokens.length||/[a-zA-Z]/.test(tokens[i]))throw new TypeError('SVG path koordinatasi yetishmaydi');var n=Number(tokens[i++]);if(!finite(n))throw new TypeError('SVG path koordinatasi noto‘g‘ri');return n;}
  function pt(nx,ny){return point(nx,ny);}
  while(i<tokens.length){
