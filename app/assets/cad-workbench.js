@@ -70,7 +70,19 @@ function onDown(e){if(e.button!==0)return;var p=screenPoint(e);p=G.point((p.x-st
  if(state.tool==='line'){state.pending.push(p);if(state.pending.length===2){add({type:'line',a:state.pending[0],b:state.pending[1]});state.pending=[];}draw();return;}
  if(state.tool==='curve'){state.pending.push(p);if(state.pending.length===4){add({type:'curve',p:state.pending.slice()});state.pending=[];}draw();return;}
  if(state.tool==='polygon'){if(state.pending.length>=3&&G.distance(p,state.pending[0])<5){finishPolygon();return;}state.pending.push(p);draw();return;}
- if(state.tool==='notch'){var it=state.items.find(function(x){return x.id===state.selected&&x.type==='polygon';});if(!it){el('cadStatus').textContent='Kertik uchun avval yopiq andoza konturini tanlang';return;}var best=null;for(var k=0;k<it.p.length;k++){var pr=G.projectPoint(p,it.p[k],it.p[(k+1)%it.p.length],true);if(!best||pr.distance<best.distance)best={distance:pr.distance,point:pr.point,edge:k,a:it.p[k],b:it.p[(k+1)%it.p.length]};}if(!best||best.distance>8){el('cadStatus').textContent='Kontur chetiga yaqinroq bosing';return;}add({type:'notch',p:best.point,angle:Math.atan2(best.b.y-best.a.y,best.b.x-best.a.x)});return;}
+ if(state.tool==='notch'){
+  var it=state.items.find(function(x){return x.id===state.selected&&(x.type==='polygon'||(x.type==='bezierPath'&&x.closed));});
+  if(!it){el('cadStatus').textContent='Kertik uchun yopiq andoza konturini tanlang';return;}
+  var pts=[];
+  if(it.type==='polygon')pts=it.p.slice();
+  else it.segments.forEach(function(s){if(s.type==='L'){if(!pts.length)pts.push(s.p0);pts.push(s.p1);}else if(s.type==='C'){for(var z=0;z<=32;z++){var q=G.cubic(s.p0,s.p1,s.p2,s.p3,z/32);if(!pts.length||z>0)pts.push(q);}}});
+  if(pts.length>2&&G.distance(pts[0],pts[pts.length-1])<G.EPS)pts.pop();
+  var best=null;
+  for(var k=0;k<pts.length;k++){var a=pts[k],b=pts[(k+1)%pts.length],pr=G.projectPoint(p,a,b,true);if(!best||pr.distance<best.distance)best={distance:pr.distance,point:pr.point,edge:k,a:a,b:b};}
+  if(!best||best.distance>8){el('cadStatus').textContent='Kontur chetiga yaqinroq bosing';return;}
+  add({type:'notch',p:best.point,angle:Math.atan2(best.b.y-best.a.y,best.b.x-best.a.x)});
+  el('cadStatus').textContent='Kertik egri konturga joylashtirildi';return;
+ }
  if(state.tool==='grainline'){state.pending.push(p);if(state.pending.length===2){add({type:'grainline',a:state.pending[0],b:state.pending[1]});state.pending=[];}draw();return;}
  if(state.tool==='measure'){state.pending.push(p);if(state.pending.length===2){var d=G.distance(state.pending[0],state.pending[1]);el('cadStatus').textContent='Masofa: '+mm(d)+' mm ('+mm(d/10)+' sm)';state.pending=[];}draw();return;}
 }
