@@ -50,7 +50,7 @@ document.querySelectorAll('.tab').forEach(function(t){t.addEventListener('click'
 $('zoomIn').addEventListener('click',function(){zoom=Math.min(3,zoom+.25);applyZoom();});$('zoomOut').addEventListener('click',function(){zoom=Math.max(1,zoom-.25);applyZoom();});$('zoomFit').addEventListener('click',function(){zoom=1;applyZoom();});
 $('btnReset').addEventListener('click',function(){state.m=Object.assign({},TC.DEFAULTS[state.type]);renderFields();draw();save();toast('Standart qiymatlar tiklandi');});
 $('btnToPattern').addEventListener('click',function(){document.querySelector('.tab[data-view="pattern"]').click();});
-$('btnSvg').addEventListener('click',saveSvg);$('btnPdf').addEventListener('click',printPdf);$('btnSharePat').addEventListener('click',sharePat);$('btnNativeShare').addEventListener('click',sharePat);
+$('btnSvg').addEventListener('click',saveSvg);$('cadImportPattern').addEventListener('click',function(){try{var s=svgString();if(!s)throw Error('Avval andozani chizing');window.TikuvCADCAD.importPatternSvg(s,TC.NAMES[state.pat]||state.pat);document.querySelector('.tab[data-view="cad"]').click();}catch(e){toast('CADga olish xatosi: '+e.message);}});$('btnPdf').addEventListener('click',printPdf);$('btnSharePat').addEventListener('click',sharePat);$('btnNativeShare').addEventListener('click',sharePat);
 $('btnTg').addEventListener('click',function(){openUrl(tg(digits()));});$('btnWa').addEventListener('click',function(){openUrl(wa(digits()));});
 $('btnWaPhone').addEventListener('click',function(){if(!digits()){toast('Avval telefon raqamini kiriting');return;}openUrl(wa(digits()));});
 $('btnTgPhone').addEventListener('click',function(){if(!digits()){toast('Avval telefon raqamini kiriting');return;}openUrl(tg(digits()));});
