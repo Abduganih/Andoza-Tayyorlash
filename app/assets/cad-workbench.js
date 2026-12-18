@@ -163,7 +163,7 @@ function exportDxf(){
  try{
   var dxf=G.toDxf(state.items),blob=new Blob([dxf],{type:'application/dxf'}),url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download='tikuvcad-1-1-mm.dxf';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},1000);
-  el('cadStatus').textContent='DXF R12 eksport qilindi · birlik millimetr · egri chiziqlar 80 segment bilan yaqinlashtirildi';
+  el('cadStatus').textContent='DXF R2000 eksport qilindi · birlik millimetr · Bezier egri chiziqlar SPLINE sifatida saqlandi';
  }catch(e){el('cadStatus').textContent='DXF eksport xatosi: '+e.message;}
 }
 function exportProject(){var data=JSON.stringify({version:1,units:'mm',items:state.items,seq:state.seq},null,2),blob=new Blob([data],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tikuvcad-loyiha.json';a.click();URL.revokeObjectURL(a.href);}
