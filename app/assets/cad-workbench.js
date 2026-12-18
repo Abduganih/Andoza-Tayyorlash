@@ -56,7 +56,7 @@ function setTool(t){state.tool=t;state.pending=[];document.querySelectorAll('[da
 function snapped(p){
  if(!state.snap)return p;
  var q=G.point(Math.round(p.x),Math.round(p.y)),targets=[];
- state.items.forEach(function(it){if(it.type==='point')targets.push(it.p);else if(it.type==='line'||it.type==='grainline')targets.push(it.a,it.b);else if(it.p)it.p.forEach(function(v){targets.push(v);});});
+ state.items.forEach(function(it){if(it.type==='point'||it.type==='notch')targets.push(it.p);else if(it.type==='line'||it.type==='grainline')targets.push(it.a,it.b);else if(Array.isArray(it.p))it.p.forEach(function(v){targets.push(v);});});
  var near=G.snap(p,targets,2);return near?near.point:q;
 }
 function hit(e){var t=e.target.closest('[data-id]');return t?t.getAttribute('data-id'):null;}
