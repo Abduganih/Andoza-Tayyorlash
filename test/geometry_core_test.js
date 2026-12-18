@@ -53,4 +53,4 @@ test('Bezier seam comparison rejects invalid controls',()=>{let ok=false;try{G.c
 test('size grading is relative to base size',()=>{const r=G.gradeSizes({A:G.point(10,20)},{A:{dx:1.5,dy:-.5}},46,[42,44,46,48,50,52,54]);near(r['42'].A.x,4);near(r['46'].A.x,10);near(r['54'].A.x,22);near(r['54'].A.y,16);});
 test('size grading rejects duplicate sizes',()=>{let ok=false;try{G.gradeSizes({A:G.point(1,1)},{A:{dx:1,dy:0}},46,[44,44]);}catch(e){ok=true;}if(!ok)throw Error('duplicate size accepted');});
 test('bounds',()=>{const r=G.bounds([G.point(-2,1),G.point(4,8)]);near(r.x,-2);near(r.width,6);near(r.height,7);});
-if(failures){console.error('FAILED '+failures+' tests');process.exit(1);}console.log('ALL '+48 GEOMETRY TESTS PASSED');
+if(failures){console.error('FAILED '+failures+' tests');process.exit(1);}console.log('ALL 51 GEOMETRY TESTS PASSED');
