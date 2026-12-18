@@ -112,6 +112,20 @@ function gradeByMeasurementDeltas(basePoints,pointRules,baseMeasurements,targetM
  });
  return out;
 }
+function gradeBezierPathByMeasurements(path,pointRules,baseMeasurements,targetMeasurements){
+ if(!path||!Array.isArray(path.segments)||!path.segments.length||typeof path.closed!=='boolean')throw new TypeError('Gradatsiya uchun Bezier andoza yo‘li noto‘g‘ri');
+ var base={},keys=[];
+ path.segments.forEach(function(s,i){
+  if(s.type!=='L'&&s.type!=='C')throw new TypeError('Bezier segment turi qo‘llab-quvvatlanmaydi');
+  var names=s.type==='L'?['p0','p1']:['p0','p1','p2','p3'];
+  names.forEach(function(n){var id='s'+i+'_'+n;if(!s[n]||!finite(s[n].x)||!finite(s[n].y))throw new TypeError('Bezier nazorat nuqtasi noto‘g‘ri: '+id);base[id]=point(s[n].x,s[n].y);keys.push({segment:i,name:n,id:id});});
+ });
+ var graded=gradeByMeasurementDeltas(base,pointRules,baseMeasurements,targetMeasurements);
+ var result={closed:path.closed,segments:path.segments.map(function(s){var o={type:s.type};(s.type==='L'?['p0','p1']:['p0','p1','p2','p3']).forEach(function(n){o[n]=clone(graded['s'+path.segments.indexOf(s)+'_'+n]);});return o;})};
+ for(var i=1;i<result.segments.length;i++){var prev=result.segments[i-1],next=result.segments[i];if(distance(prev.type==='L'?prev.p1:prev.p3,next.p0)>1e-5)throw new RangeError('Gradatsiya tutashuvni buzdi: '+i+'-segment');}
+ if(path.closed){var first=result.segments[0].p0,last=result.segments[result.segments.length-1],end=last.type==='L'?last.p1:last.p3;if(distance(first,end)>1e-5)throw new RangeError('Gradatsiya yopiq kontur tutashuvini buzdi');}
+ return result;
+}
 function gradeSizes(basePoints,gradeRules,baseSize,sizes){
  if(!basePoints||!gradeRules||!finite(baseSize)||!Array.isArray(sizes)||!sizes.length)throw new TypeError('Gradatsiya uchun asosiy razmer, nuqtalar, qoidalar va razmerlar kerak');
  var seen={},out={};sizes.forEach(function(size){if(!finite(size))throw new TypeError('Razmer son bo‘lishi kerak');var key=String(size);if(seen[key])throw new RangeError('Razmerlar ro‘yxatida takroriy qiymat bor');seen[key]=true;out[key]=applyGrading(basePoints,gradeRules,size-baseSize);});return out;
@@ -189,6 +203,6 @@ function toDxf(items){
  });
  out.push('0','ENDSEC','0','EOF');return out.join('\r\n')+'\r\n';
 }
-var api={VERSION:'1.4.0',EPS:EPS,point:point,clone:clone,add:add,sub:sub,mul:mul,dot:dot,cross:cross,length:length,distance:distance,normalize:normalize,lerp:lerp,lineIntersection:lineIntersection,segmentIntersection:segmentIntersection,projectPoint:projectPoint,cubic:cubic,cubicLength:cubicLength,cubicLengthAdaptive:cubicLengthAdaptive,parseSvgPath:parseSvgPath,pathSegmentsLength:pathSegmentsLength,pathSegmentsPoints:pathSegmentsPoints,flattenBezierPath:flattenBezierPath,offsetBezierPath:offsetBezierPath,polylineLength:polylineLength,polygonArea:polygonArea,validatePolygon:validatePolygon,offsetPolyline:offsetPolyline,offsetPolygon:offsetPolygon,trimSegment:trimSegment,extendSegmentToLine:extendSegmentToLine,snap:snap,applyGrading:applyGrading,gradeSeries:gradeSeries,gradeSizes:gradeSizes,gradeByMeasurementDeltas:gradeByMeasurementDeltas,compareSeams:compareSeams,compareCubicSeams:compareCubicSeams,toDxf:toDxf,rotatePoint:rotatePoint,mirrorPoint:mirrorPoint,bounds:bounds};
+var api={VERSION:'1.4.0',EPS:EPS,point:point,clone:clone,add:add,sub:sub,mul:mul,dot:dot,cross:cross,length:length,distance:distance,normalize:normalize,lerp:lerp,lineIntersection:lineIntersection,segmentIntersection:segmentIntersection,projectPoint:projectPoint,cubic:cubic,cubicLength:cubicLength,cubicLengthAdaptive:cubicLengthAdaptive,parseSvgPath:parseSvgPath,pathSegmentsLength:pathSegmentsLength,pathSegmentsPoints:pathSegmentsPoints,flattenBezierPath:flattenBezierPath,offsetBezierPath:offsetBezierPath,polylineLength:polylineLength,polygonArea:polygonArea,validatePolygon:validatePolygon,offsetPolyline:offsetPolyline,offsetPolygon:offsetPolygon,trimSegment:trimSegment,extendSegmentToLine:extendSegmentToLine,snap:snap,applyGrading:applyGrading,gradeSeries:gradeSeries,gradeSizes:gradeSizes,gradeByMeasurementDeltas:gradeByMeasurementDeltas,gradeBezierPathByMeasurements:gradeBezierPathByMeasurements,compareSeams:compareSeams,compareCubicSeams:compareCubicSeams,toDxf:toDxf,rotatePoint:rotatePoint,mirrorPoint:mirrorPoint,bounds:bounds};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TikuvCADGeometry=api;
 })(typeof window!=='undefined'?window:this);
