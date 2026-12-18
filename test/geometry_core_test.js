@@ -16,6 +16,8 @@ test('extend to infinite construction line',()=>{const r=G.extendSegmentToLine(G
 test('snap nearest point within tolerance',()=>{const r=G.snap(G.point(1.1,1),[G.point(0,0),G.point(1,1)],.2);near(r.point.x,1);});
 test('grading moves point by rule',()=>{const r=G.applyGrading({A:G.point(10,20)},{A:{dx:1.5,dy:-.5}},2);near(r.A.x,13);near(r.A.y,19);});
 test('multi-size grading series',()=>{const r=G.gradeSeries({A:G.point(10,20),B:G.point(30,20)},{A:{dx:1,dy:0},B:{dx:2,dy:0}},[-1,0,1]);near(r['-1'].A.x,9);near(r['0'].B.x,30);near(r['1'].B.x,32);});
+test('measurement-driven grading applies per-measurement point rules',()=>{const pts={A:G.point(10,20),B:G.point(30,40)};const rules={A:{x:{Sg:.25,St:.1},y:{Dts:1}},B:{x:{Sg:.5},y:{Dts:.5}}};const base={Sg:90,St:70,Dts:40},target={Sg:94,St:72,Dts:41};const r=G.gradeByMeasurementDeltas(pts,rules,base,target);near(r.A.x,11.2);near(r.A.y,21);near(r.B.x,32);near(r.B.y,40.5);near(pts.A.x,10);});
+test('measurement-driven grading rejects missing measurement values',()=>{let ok=false;try{G.gradeByMeasurementDeltas({A:G.point(0,0)},{A:{x:{Sg:1}}},{Sg:90},{});}catch(e){ok=true;}if(!ok)throw Error('missing measurement accepted');});
 test('seam length control',()=>{const r=G.compareSeams([G.point(0,0),G.point(5,0)],[G.point(0,0),G.point(5.2,0)],.25);if(!r.ok)throw Error('within tolerance rejected');});
 test('seam checker rejects invalid tolerance',()=>{let ok=false;try{G.compareSeams(10,11,-1);}catch(e){ok=true;}if(!ok)throw Error('negative tolerance accepted');});
 test('seam checker compares numeric lengths',()=>{const r=G.compareSeams(125.5,126.2,1);near(r.difference,.7);if(!r.ok)throw Error('valid tolerance rejected');});
