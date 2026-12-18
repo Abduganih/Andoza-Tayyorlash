@@ -3,6 +3,8 @@
 const G=require('../app/assets/geometry-core.js');let failures=0;
 function test(name,fn){try{fn();console.log('OK | '+name);}catch(e){failures++;console.error('FAIL | '+name+' | '+e.message);}}
 function near(a,b,e){if(Math.abs(a-b)>(e||1e-6))throw Error(a+' != '+b);}
+test('DXF exports millimetre units, layers and closed pattern outlines',()=>{const d=G.toDxf([{type:'polygon',p:[G.point(0,0),G.point(100,0),G.point(100,50),G.point(0,50)]},{type:'grainline',a:G.point(50,5),b:G.point(50,45)},{type:'notch',p:G.point(100,20),angle:Math.PI/2}]);if(!d.includes('$INSUNITS\\r\\n70\\r\\n4'))throw Error('mm units missing');if(!d.includes('KONTUR')||!d.includes('TANDA')||!d.includes('KERTIK'))throw Error('DXF layers missing');if(!d.includes('POLYLINE')||!d.includes('SEQEND'))throw Error('closed polyline missing');if(!d.endsWith('EOF\\r\\n'))throw Error('DXF terminator missing');});
+test('DXF approximates cubic curves with a stable polyline',()=>{const d=G.toDxf([{type:'curve',p:[G.point(0,0),G.point(0,10),G.point(10,10),G.point(10,0)]}]);const n=(d.match(/VERTEX/g)||[]).length;if(n!==81)throw Error('expected 81 curve samples, got '+n);});
 test('line intersection',()=>{const h=G.lineIntersection(G.point(0,0),G.point(10,10),G.point(0,10),G.point(10,0));near(h.point.x,5);near(h.point.y,5);});
 test('parallel lines return null',()=>{if(G.lineIntersection(G.point(0,0),G.point(1,0),G.point(0,1),G.point(1,1))!==null)throw Error('parallel intersection');});
 test('segment intersection excludes extensions',()=>{if(G.segmentIntersection(G.point(0,0),G.point(1,0),G.point(2,-1),G.point(2,1))!==null)throw Error('outside segment');});
