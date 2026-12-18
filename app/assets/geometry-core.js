@@ -120,7 +120,7 @@ function toDxf(items){
   else if(it.type==='polygon'||it.type==='poly')poly(it.p,'KONTUR',it.type==='polygon');
   else if(it.type==='curve'&&Array.isArray(it.p)&&it.p.length===4){var pts=[];for(var i=0;i<=80;i++)pts.push(cubic(it.p[0],it.p[1],it.p[2],it.p[3],i/80));poly(pts,'KONTUR',false);}
  });
- out.push('0','ENDSEC','0','EOF');return out.join('\\r\\n')+'\\r\\n';
+ out.push('0','ENDSEC','0','EOF');return out.join('\r\n')+'\r\n';
 }
 var api={VERSION:'1.4.0',EPS:EPS,point:point,clone:clone,add:add,sub:sub,mul:mul,dot:dot,cross:cross,length:length,distance:distance,normalize:normalize,lerp:lerp,lineIntersection:lineIntersection,segmentIntersection:segmentIntersection,projectPoint:projectPoint,cubic:cubic,cubicLength:cubicLength,cubicLengthAdaptive:cubicLengthAdaptive,polylineLength:polylineLength,polygonArea:polygonArea,validatePolygon:validatePolygon,offsetPolyline:offsetPolyline,offsetPolygon:offsetPolygon,trimSegment:trimSegment,extendSegmentToLine:extendSegmentToLine,snap:snap,applyGrading:applyGrading,gradeSeries:gradeSeries,gradeSizes:gradeSizes,gradeByMeasurementDeltas:gradeByMeasurementDeltas,compareSeams:compareSeams,compareCubicSeams:compareCubicSeams,toDxf:toDxf,rotatePoint:rotatePoint,mirrorPoint:mirrorPoint,bounds:bounds};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TikuvCADGeometry=api;
