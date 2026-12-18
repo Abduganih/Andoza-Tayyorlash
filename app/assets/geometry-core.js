@@ -32,23 +32,26 @@ function cubicLengthAdaptive(p0,p1,p2,p3,tolerance,maxDepth){
 
 function parseSvgPath(d){
  if(typeof d!=='string'||!d.trim())throw new TypeError('SVG path bo‘sh');
- var tokens=d.match(/[a-zA-Z]|[-+]?(?:\d*\.)?\d+(?:[eE][-+]?\d+)?/g)||[],i=0,cmd=null,x=0,y=0,sx=0,sy=0,last=null,out=[];
+ var tokens=d.match(/[a-zA-Z]|[-+]?(?:\\d*\\.)?\\d+(?:[eE][-+]?\\d+)?/g)||[],i=0,cmd=null,x=0,y=0,sx=0,sy=0,last='',lastC=null,lastQ=null,out=[];
  function number(){if(i>=tokens.length||/[a-zA-Z]/.test(tokens[i]))throw new TypeError('SVG path koordinatasi yetishmaydi');var n=Number(tokens[i++]);if(!finite(n))throw new TypeError('SVG path koordinatasi noto‘g‘ri');return n;}
- function pt(nx,ny){return point(nx,ny);}
+ function isCommand(){return i<tokens.length&&/[a-zA-Z]/.test(tokens[i]);}
+ function emitLine(nx,ny){out.push({type:'L',p0:point(x,y),p1:point(nx,ny)});x=nx;y=ny;last='L';lastC=lastQ=null;}
+ function emitCubic(c1x,c1y,c2x,c2y,nx,ny){out.push({type:'C',p0:point(x,y),p1:point(c1x,c1y),p2:point(c2x,c2y),p3:point(nx,ny)});x=nx;y=ny;last='C';lastC={x:c2x,y:c2y};lastQ=null;}
+ function emitQuadratic(qx,qy,nx,ny){var c1x=x+2*(qx-x)/3,c1y=y+2*(qy-y)/3,c2x=nx+2*(qx-nx)/3,c2y=ny+2*(qy-ny)/3;emitCubic(c1x,c1y,c2x,c2y,nx,ny);last='Q';lastQ={x:qx,y:qy};lastC=null;}
  while(i<tokens.length){
-  if(/[a-zA-Z]/.test(tokens[i]))cmd=tokens[i++];
+  if(isCommand())cmd=tokens[i++];
   if(!cmd)throw new TypeError('SVG path buyrug‘i topilmadi');
-  var rel=cmd===cmd.toLowerCase(),u=cmd.toUpperCase();
-  if(u==='Z'){if(x!==sx||y!==sy)out.push({type:'L',p0:pt(x,y),p1:pt(sx,sy)});x=sx;y=sy;last='Z';cmd=null;continue;}
-  if(u==='M'||u==='L'){
-   var nx=number(),ny=number();if(rel){nx+=x;ny+=y;}
-   if(u==='M'){x=nx;y=ny;sx=x;sy=y;last='M';cmd=rel?'l':'L';}
-   else{out.push({type:'L',p0:pt(x,y),p1:pt(nx,ny)});x=nx;y=ny;last='L';}
-  }else if(u==='C'){
-   var x1=number(),y1=number(),x2=number(),y2=number(),x3=number(),y3=number();
-   if(rel){x1+=x;y1+=y;x2+=x;y2+=y;x3+=x;y3+=y;}
-   out.push({type:'C',p0:pt(x,y),p1:pt(x1,y1),p2:pt(x2,y2),p3:pt(x3,y3)});x=x3;y=y3;last='C';
-  }else throw new TypeError('SVG path buyrug‘i qo‘llab-quvvatlanmaydi: '+cmd);
+  var rel=cmd===cmd.toLowerCase(),u=cmd.toUpperCase(),nx,ny,x1,y1,x2,y2;
+  if(u==='Z'){if(x!==sx||y!==sy)emitLine(sx,sy);x=sx;y=sy;last='Z';lastC=lastQ=null;cmd=null;continue;}
+  if(u==='M'){nx=number();ny=number();if(rel){nx+=x;ny+=y;}x=nx;y=ny;sx=x;sy=y;last='M';lastC=lastQ=null;cmd=rel?'l':'L';continue;}
+  if(u==='L'){nx=number();ny=number();if(rel){nx+=x;ny+=y;}emitLine(nx,ny);}
+  else if(u==='H'){nx=number();if(rel)nx+=x;emitLine(nx,y);}
+  else if(u==='V'){ny=number();if(rel)ny+=y;emitLine(x,ny);}
+  else if(u==='C'){x1=number();y1=number();x2=number();y2=number();nx=number();ny=number();if(rel){x1+=x;y1+=y;x2+=x;y2+=y;nx+=x;ny+=y;}emitCubic(x1,y1,x2,y2,nx,ny);}
+  else if(u==='S'){x2=number();y2=number();nx=number();ny=number();if(rel){x2+=x;y2+=y;nx+=x;ny+=y;}x1=last==='C'?2*x-lastC.x:x;y1=last==='C'?2*y-lastC.y:y;emitCubic(x1,y1,x2,y2,nx,ny);}
+  else if(u==='Q'){x1=number();y1=number();nx=number();ny=number();if(rel){x1+=x;y1+=y;nx+=x;ny+=y;}emitQuadratic(x1,y1,nx,ny);}
+  else if(u==='T'){nx=number();ny=number();if(rel){nx+=x;ny+=y;}x1=last==='Q'?2*x-lastQ.x:x;y1=last==='Q'?2*y-lastQ.y:y;emitQuadratic(x1,y1,nx,ny);}
+  else throw new TypeError('SVG path buyrug‘i qo‘llab-quvvatlanmaydi: '+cmd+' (A/a yoy buyrug‘i hali qo‘llanmaydi)');
  }
  if(!out.length)throw new TypeError('SVG path ichida chiziq yo‘q');
  return out;
