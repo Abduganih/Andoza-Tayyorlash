@@ -60,6 +60,24 @@ function pathSegmentsLength(segments){
 function pathSegmentsPoints(segments){
  var out=[];segments.forEach(function(s){if(s.type==='L')out.push(s.p0,s.p1);else if(s.type==='C')out.push(s.p0,s.p1,s.p2,s.p3);});return out;
 }
+function flattenBezierPath(segments,tolerance,maxDepth){
+ if(!Array.isArray(segments))throw new TypeError('Egri kontur segmentlari kerak');
+ tolerance=tolerance===undefined?.05:tolerance;maxDepth=maxDepth===undefined?16:maxDepth;
+ if(!finite(tolerance)||tolerance<=0||!Number.isInteger(maxDepth)||maxDepth<1||maxDepth>24)throw new RangeError('Egri kontur aniqligi noto‘g‘ri');
+ var out=[];
+ function flat(p0,p1,p2,p3,depth){
+  var chord=sub(p3,p0),den=length(chord),d1=den<EPS?distance(p1,p0):Math.abs(cross(sub(p1,p0),chord))/den,d2=den<EPS?distance(p2,p0):Math.abs(cross(sub(p2,p0),chord))/den;
+  if(depth>=maxDepth||Math.max(d1,d2)<=tolerance){if(!out.length)out.push(p0);out.push(p3);return;}
+  var a=lerp(p0,p1,.5),b=lerp(p1,p2,.5),c=lerp(p2,p3,.5),d=lerp(a,b,.5),e=lerp(b,c,.5),m=lerp(d,e,.5);
+  flat(p0,a,d,m,depth+1);out.pop();flat(m,e,c,p3,depth+1);
+ }
+ segments.forEach(function(s){
+  if(s.type==='L'){if(!out.length||distance(out[out.length-1],s.p0)>EPS)out.push(s.p0);out.push(s.p1);}
+  else if(s.type==='C')flat(s.p0,s.p1,s.p2,s.p3,0);
+  else throw new TypeError('Noma’lum egri segment turi');
+ });
+ return out;
+}
 function polygonArea(points){var a=0;for(var i=0;i<points.length;i++){var p=points[i],q=points[(i+1)%points.length];a+=p.x*q.y-q.x*p.y;}return a/2;}
 function offsetPolyline(points,offset,miterLimit){if(!Array.isArray(points)||points.length<2||!finite(offset))throw new TypeError('Offset uchun kamida 2 nuqta va masofa kerak');miterLimit=miterLimit||4;var dirs=[],norms=[],out=[];for(var i=0;i<points.length-1;i++){var d=normalize(sub(points[i+1],points[i]));dirs.push(d);norms.push(point(-d.y,d.x));}out.push(add(points[0],mul(norms[0],offset)));for(var j=1;j<points.length-1;j++){var n1=norms[j-1],n2=norms[j],bis=add(n1,n2),den=dot(bis,n2);if(Math.abs(den)<EPS){out.push(add(points[j],mul(n2,offset)));continue;}var m=mul(bis,offset/den);if(length(m)>Math.abs(offset)*miterLimit)out.push(add(points[j],mul(n1,offset)),add(points[j],mul(n2,offset)));else out.push(add(points[j],m));}out.push(add(points[points.length-1],mul(norms[norms.length-1],offset)));return out;}
 function trimSegment(a,b,c,d){var h=segmentIntersection(a,b,c,d);if(!h)return null;return{a:clone(a),b:h.point,intersection:h.point,t:h.t};}
@@ -162,6 +180,6 @@ function toDxf(items){
  });
  out.push('0','ENDSEC','0','EOF');return out.join('\r\n')+'\r\n';
 }
-var api={VERSION:'1.4.0',EPS:EPS,point:point,clone:clone,add:add,sub:sub,mul:mul,dot:dot,cross:cross,length:length,distance:distance,normalize:normalize,lerp:lerp,lineIntersection:lineIntersection,segmentIntersection:segmentIntersection,projectPoint:projectPoint,cubic:cubic,cubicLength:cubicLength,cubicLengthAdaptive:cubicLengthAdaptive,parseSvgPath:parseSvgPath,pathSegmentsLength:pathSegmentsLength,pathSegmentsPoints:pathSegmentsPoints,polylineLength:polylineLength,polygonArea:polygonArea,validatePolygon:validatePolygon,offsetPolyline:offsetPolyline,offsetPolygon:offsetPolygon,trimSegment:trimSegment,extendSegmentToLine:extendSegmentToLine,snap:snap,applyGrading:applyGrading,gradeSeries:gradeSeries,gradeSizes:gradeSizes,gradeByMeasurementDeltas:gradeByMeasurementDeltas,compareSeams:compareSeams,compareCubicSeams:compareCubicSeams,toDxf:toDxf,rotatePoint:rotatePoint,mirrorPoint:mirrorPoint,bounds:bounds};
+var api={VERSION:'1.4.0',EPS:EPS,point:point,clone:clone,add:add,sub:sub,mul:mul,dot:dot,cross:cross,length:length,distance:distance,normalize:normalize,lerp:lerp,lineIntersection:lineIntersection,segmentIntersection:segmentIntersection,projectPoint:projectPoint,cubic:cubic,cubicLength:cubicLength,cubicLengthAdaptive:cubicLengthAdaptive,parseSvgPath:parseSvgPath,pathSegmentsLength:pathSegmentsLength,pathSegmentsPoints:pathSegmentsPoints,flattenBezierPath:flattenBezierPath,polylineLength:polylineLength,polygonArea:polygonArea,validatePolygon:validatePolygon,offsetPolyline:offsetPolyline,offsetPolygon:offsetPolygon,trimSegment:trimSegment,extendSegmentToLine:extendSegmentToLine,snap:snap,applyGrading:applyGrading,gradeSeries:gradeSeries,gradeSizes:gradeSizes,gradeByMeasurementDeltas:gradeByMeasurementDeltas,compareSeams:compareSeams,compareCubicSeams:compareCubicSeams,toDxf:toDxf,rotatePoint:rotatePoint,mirrorPoint:mirrorPoint,bounds:bounds};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TikuvCADGeometry=api;
 })(typeof window!=='undefined'?window:this);
