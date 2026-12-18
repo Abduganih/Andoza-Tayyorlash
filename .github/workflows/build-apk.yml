@@ -5,7 +5,7 @@ on:
   push:
     branches: [main, feature/pro-cad-geometry-core]
   pull_request:
-    branches: [main, feature/pro-cad-geometry-core]
+    branches: [main, feature/pro-cad-geometry-core, fix/cad-notch-snap]
   workflow_dispatch:
 
 permissions:
@@ -38,6 +38,8 @@ jobs:
       - name: Check CAD JavaScript syntax
         run: |
           node --check app/assets/cad-workbench.js
+          node --check app/assets/app.js
+          node --check app/assets/patterns.js
           node --check app/assets/geometry-core.js
 
       - name: Configure preinstalled Android SDK
