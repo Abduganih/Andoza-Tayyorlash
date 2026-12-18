@@ -114,6 +114,54 @@ function exportSvg(){
  var xml='<svg xmlns="'+NS+'" width="'+w+'mm" height="'+h+'mm" viewBox="'+x+' '+y+' '+w+' '+h+'"><title>TikuvCAD chizmasi — haqiqiy millimetr masshtabi</title><style>.kontur{fill:none;stroke:#142f35;stroke-width:.35;stroke-linejoin:round}.kertik{stroke:#d97706;stroke-width:.45}.tanda{fill:none;stroke:#0e7490;stroke-width:.35}</style>'+body.join('')+'</svg>';
  var blob=new Blob([xml],{type:'image/svg+xml'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='tikuvcad-1-1-mm.svg';a.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);el('cadStatus').textContent='SVG eksport qilindi · 1:1 mm o‘lcham; chop etishda 100% tanlang';
 }
+
+function importPatternSvg(svgText,label){
+ if(typeof svgText!=='string'||svgText.indexOf('<svg')<0)throw Error('Andoza SVG topilmadi');
+ var parsed=new DOMParser().parseFromString(svgText,'image/svg+xml');
+ if(parsed.querySelector('parsererror'))throw Error('Andoza fayli noto‘g‘ri');
+ var source=parsed.documentElement,live=document.importNode(source,true);
+ live.style.position='absolute';live.style.left='-10000px';live.style.top='-10000px';live.style.width='1000px';live.style.height='1000px';
+ document.body.appendChild(live);
+ try{
+  var next=[],rootScreen=live.getScreenCTM();
+  if(!rootScreen)throw Error('SVG koordinata tizimi aniqlanmadi');
+  var screenToRoot=rootScreen.inverse();
+  function rootPoint(node,x,y){
+   var screen=node.getScreenCTM();if(!screen)throw Error('Detal koordinatasi aniqlanmadi');
+   var p=live.createSVGPoint();p.x=x;p.y=y;
+   var q=p.matrixTransform(screen).matrixTransform(screenToRoot);
+   if(!Number.isFinite(q.x)||!Number.isFinite(q.y))throw Error('Andoza koordinatasi noto‘g‘ri');
+   return G.point(Math.round(q.x*1000)/100,Math.round(q.y*1000)/100);
+  }
+  var paths=live.querySelectorAll('path.edge');
+  paths.forEach(function(path,index){
+   var d=(path.getAttribute('d')||'').trim();
+   if(!/z$/i.test(d))return;
+   var total=path.getTotalLength();
+   if(!Number.isFinite(total)||total<0.5)return;
+   var count=Math.max(12,Math.min(1200,Math.ceil(total/0.02))),pts=[];
+   for(var i=0;i<count;i++){
+    var q=path.getPointAtLength(total*i/count);
+    pts.push(rootPoint(path,q.x,q.y));
+   }
+   if(pts.length>=3){
+    try{G.validatePolygon(pts);next.push({type:'polygon',p:pts,label:(label||'Andoza')+' · detal '+(index+1)});}
+    catch(e){throw Error('Detal '+(index+1)+' konturi yaroqsiz: '+e.message);}
+   }
+  });
+  live.querySelectorAll('line.grain').forEach(function(line){
+   var a=rootPoint(line,Number(line.getAttribute('x1')),Number(line.getAttribute('y1')));
+   var b=rootPoint(line,Number(line.getAttribute('x2')),Number(line.getAttribute('y2')));
+   if(G.distance(a,b)>G.EPS)next.push({type:'grainline',a:a,b:b});
+  });
+  if(!next.some(function(x){return x.type==='polygon';}))throw Error('Yopiq detal konturi topilmadi');
+  if(next.some(function(it){return !validItem(it);}))throw Error('Import geometriyasida xato bor');
+ }finally{live.remove();}
+ snap();next.forEach(function(it){it.id='D'+state.seq++;state.items.push(it);});
+ state.selected=next.find(function(x){return x.type==='polygon';}).id;
+ draw();updateProps();el('cadStatus').textContent=next.filter(function(x){return x.type==='polygon';}).length+' ta detal CADga olindi · aniq cm → mm (×10)';
+}root.TikuvCADCAD={importPatternSvg:importPatternSvg};
+
 function save(){var data=JSON.stringify({version:1,units:'mm',items:state.items,seq:state.seq},null,2);localStorage.setItem('tikuvcad.cad.v1',data);el('cadStatus').textContent='Loyiha qurilmada saqlandi';}
 function exportProject(){var data=JSON.stringify({version:1,units:'mm',items:state.items,seq:state.seq},null,2),blob=new Blob([data],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tikuvcad-loyiha.json';a.click();URL.revokeObjectURL(a.href);}
 function openFile(file){var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!validProject(d))throw Error('Loyiha formati, detal raqamlari yoki geometriya qiymatlari noto‘g‘ri');snap();state.items=d.items;state.seq=d.seq||state.items.length+1;state.selected=null;draw();updateProps();el('cadStatus').textContent='Loyiha ochildi';}catch(e){el('cadStatus').textContent='Fayl ochilmadi: '+e.message;}};r.readAsText(file);}
