@@ -78,7 +78,7 @@ function onMove(e){if(state.tool!=='select')return;if(state.dragStart&&state.sel
 function onUp(){if(state.dragStart){state.dragStart=null;state.dragOriginal=null;state.dragChanged=false;}state.dragPan=null;}
 function finishPolygon(){if(state.pending.length<3){el('cadStatus').textContent='Yopiq kontur uchun kamida 3 nuqta kerak';return;}try{G.validatePolygon(state.pending);add({type:'polygon',p:state.pending.slice()});state.pending=[];setTool('select');el('cadStatus').textContent='Yopiq kontur yaratildi';}catch(e){el('cadStatus').textContent=e.message;}}
 function offset(){var it=state.items.find(function(x){return x.id===state.selected;});if(!it||!(it.type==='line'||it.type==='poly'||it.type==='polygon')){el('cadStatus').textContent='Offset uchun chiziq yoki polyline tanlang';return;}var v=Number(el('cadOffset').value);if(!Number.isFinite(v)||!v){el('cadStatus').textContent='Offset masofasini mm da kiriting';return;}var pts=it.type==='line'?[it.a,it.b]:it.p;try{var out=it.type==='polygon'?G.offsetPolygon(pts,v):G.offsetPolyline(pts,v);add(it.type==='polygon'?{type:'polygon',p:out}:{type:'poly',p:out});el('cadStatus').textContent='Offset yaratildi: '+mm(v)+' mm';}catch(err){el('cadStatus').textContent='Offset xatosi: '+err.message;}}
-function selectedAnchor(it){return it.type==='point'||it.type==='notch'?it.p:it.type==='line'||it.type==='grainline'?it.a:it.p[0];}
+function selectedAnchor(it){return it.type==='point'||it.type==='notch'?it.p:it.type==='line'||it.type==='grainline'?it.a:it.type==='bezierPath'?it.segments[0].p0:it.p[0];}
 function transformSelected(kind,value){
  var it=state.items.find(function(x){return x.id===state.selected;});
  if(!it){el('cadStatus').textContent='Avval o‘zgartiriladigan detalni tanlang';return;}
