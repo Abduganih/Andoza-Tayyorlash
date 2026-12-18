@@ -104,6 +104,24 @@ function offsetPolygon(points,offset,miterLimit){
 function rotatePoint(p,origin,degrees){if(!finite(degrees))throw new TypeError('Burish burchagi son bo‘lishi kerak');var a=degrees*Math.PI/180,c=Math.cos(a),s=Math.sin(a),x=p.x-origin.x,y=p.y-origin.y;return point(origin.x+x*c-y*s,origin.y+x*s+y*c);}
 function mirrorPoint(p,origin,axis){if(axis==='x')return point(p.x,2*origin.y-p.y);if(axis==='y')return point(2*origin.x-p.x,p.y);throw new TypeError('Akslantirish o‘qi x yoki y bo‘lishi kerak');}
 function bounds(points){if(!points.length)return null;var x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;points.forEach(function(p){x1=Math.min(x1,p.x);y1=Math.min(y1,p.y);x2=Math.max(x2,p.x);y2=Math.max(y2,p.y);});return{x:x1,y:y1,width:x2-x1,height:y2-y1};}
-var api={VERSION:'1.4.0',EPS:EPS,point:point,clone:clone,add:add,sub:sub,mul:mul,dot:dot,cross:cross,length:length,distance:distance,normalize:normalize,lerp:lerp,lineIntersection:lineIntersection,segmentIntersection:segmentIntersection,projectPoint:projectPoint,cubic:cubic,cubicLength:cubicLength,cubicLengthAdaptive:cubicLengthAdaptive,polylineLength:polylineLength,polygonArea:polygonArea,validatePolygon:validatePolygon,offsetPolyline:offsetPolyline,offsetPolygon:offsetPolygon,trimSegment:trimSegment,extendSegmentToLine:extendSegmentToLine,snap:snap,applyGrading:applyGrading,gradeSeries:gradeSeries,gradeSizes:gradeSizes,gradeByMeasurementDeltas:gradeByMeasurementDeltas,compareSeams:compareSeams,compareCubicSeams:compareCubicSeams,rotatePoint:rotatePoint,mirrorPoint:mirrorPoint,bounds:bounds};
+function toDxf(items){
+ if(!Array.isArray(items))throw new TypeError('DXF uchun detallar ro‘yxati kerak');
+ var out=['0','SECTION','2','HEADER','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','TABLES','0','TABLE','2','LAYER','70','5'];
+ [['KONTUR',7],['TANDA',4],['KERTIK',30],['NUQTA',3],['YORDAMCHI',8]].forEach(function(x){out.push('0','LAYER','2',x[0],'70','0','62',String(x[1]),'6','CONTINUOUS');});
+ out.push('0','ENDTAB','0','ENDSEC','0','SECTION','2','ENTITIES');
+ function pair(code,value){out.push(String(code),String(value));}
+ function line(a,b,layer){pair(0,'LINE');pair(8,layer);pair(10,a.x);pair(20,a.y);pair(30,0);pair(11,b.x);pair(21,b.y);pair(31,0);}
+ function poly(points,layer,closed){if(!points||points.length<2)return;pair(0,'POLYLINE');pair(8,layer);pair(66,1);pair(70,closed?1:0);points.forEach(function(p){pair(0,'VERTEX');pair(8,layer);pair(10,p.x);pair(20,p.y);pair(30,0);});pair(0,'SEQEND');pair(8,layer);}
+ items.forEach(function(it){
+  if(!it||typeof it.type!=='string')return;
+  if(it.type==='line'||it.type==='grainline')line(it.a,it.b,it.type==='grainline'?'TANDA':'KONTUR');
+  else if(it.type==='point'){pair(0,'POINT');pair(8,'NUQTA');pair(10,it.p.x);pair(20,it.p.y);pair(30,0);}
+  else if(it.type==='notch'){var a=it.angle||0,dx=Math.cos(a)*2.5,dy=Math.sin(a)*2.5;line({x:it.p.x-dy,y:it.p.y+dx},{x:it.p.x+dy,y:it.p.y-dx},'KERTIK');}
+  else if(it.type==='polygon'||it.type==='poly')poly(it.p,'KONTUR',it.type==='polygon');
+  else if(it.type==='curve'&&Array.isArray(it.p)&&it.p.length===4){var pts=[];for(var i=0;i<=80;i++)pts.push(cubic(it.p[0],it.p[1],it.p[2],it.p[3],i/80));poly(pts,'KONTUR',false);}
+ });
+ out.push('0','ENDSEC','0','EOF');return out.join('\\r\\n')+'\\r\\n';
+}
+var api={VERSION:'1.4.0',EPS:EPS,point:point,clone:clone,add:add,sub:sub,mul:mul,dot:dot,cross:cross,length:length,distance:distance,normalize:normalize,lerp:lerp,lineIntersection:lineIntersection,segmentIntersection:segmentIntersection,projectPoint:projectPoint,cubic:cubic,cubicLength:cubicLength,cubicLengthAdaptive:cubicLengthAdaptive,polylineLength:polylineLength,polygonArea:polygonArea,validatePolygon:validatePolygon,offsetPolyline:offsetPolyline,offsetPolygon:offsetPolygon,trimSegment:trimSegment,extendSegmentToLine:extendSegmentToLine,snap:snap,applyGrading:applyGrading,gradeSeries:gradeSeries,gradeSizes:gradeSizes,gradeByMeasurementDeltas:gradeByMeasurementDeltas,compareSeams:compareSeams,compareCubicSeams:compareCubicSeams,toDxf:toDxf,rotatePoint:rotatePoint,mirrorPoint:mirrorPoint,bounds:bounds};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TikuvCADGeometry=api;
 })(typeof window!=='undefined'?window:this);
