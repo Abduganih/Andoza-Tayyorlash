@@ -4,6 +4,16 @@ const src=fs.readFileSync(path.join(__dirname,'..','app','assets','patterns.js')
 const TC=new Function('window',src+'\nreturn window.TC;')({});
 const rd=v=>Math.round(v*100)/100;let fail=0;const bad=m=>{console.log('FAIL | '+m);fail++;};
 const types=Object.keys(TC.DEFAULTS),pats=Object.keys(TC.NAMES);
+console.log('\\n--- o‘lchovlarni tekshirish ---');
+for(const type of types){const r=TC.validateMeasurements(Object.assign({},TC.DEFAULTS[type]));if(!r.ok)bad(type+' default o‘lchovlari rad etildi: '+r.errors.join(','));else console.log('OK  | '+type+' standart o‘lchovlari qabul qilindi');}
+const invalidZero=TC.validateMeasurements(Object.assign({},TC.DEFAULTS.ayol,{Sg:0}));
+if(invalidZero.ok)bad('zero ko‘krak o‘lchovi qabul qilindi');else console.log('OK  | nol qiymat rad etildi');
+const invalidHuge=TC.validateMeasurements(Object.assign({},TC.DEFAULTS.ayol,{Uzunlik:999}));
+if(invalidHuge.ok)bad('haddan tashqari uzunlik qabul qilindi');else console.log('OK  | 300 sm dan katta qiymat rad etildi');
+const invalidRelation=TC.validateMeasurements(Object.assign({},TC.DEFAULTS.ayol,{Shp:80}));
+if(invalidRelation.ok)bad('nomuvofiq yelka o‘lchovi qabul qilindi');else console.log('OK  | nomuvofiq o‘lchovlar nisbati rad etildi');
+let invalidBuild=false;try{TC.buildSVG('libos',Object.assign({},TC.DEFAULTS.ayol,{Sg:-2}));}catch(e){invalidBuild=true;}
+if(!invalidBuild)bad('noto‘g‘ri o‘lchov bilan andoza chizildi');else console.log('OK  | noto‘g‘ri o‘lchov bilan chizma bloklandi');
 for(const t of types)for(const p of pats){
  const r=TC.buildSVG(p,TC.DEFAULTS[t]),svg=r.svg,hasNaN=/NaN|undefined|Infinity/.test(svg);
  const paths=(svg.match(/<path /g)||[]).length,lines=(svg.match(/<line /g)||[]).length,geo=[];
@@ -31,6 +41,16 @@ else console.log('OK  | waist darts respond to waist measurement');
 console.log('\n--- collar / neckline seam consistency ---');
 for(const t of types){const m=TC.DEFAULTS[t],ni=TC.debug.neckInfo(m),over=Math.max(1.5,m.Tugma),stand=ni.half+over,drawn=TC.debug.plen(TC.debug.arcPts(stand,Math.max(.9,stand*.07),200)),arcErr=Math.abs(drawn-stand),matchErr=Math.abs((2*stand-2*over)-ni.total),ok=arcErr<.05&&matchErr<.05;if(!ok)bad(t+' seam mismatch');console.log((ok?'OK  ':'FAIL')+' | '+t+' neckline '+rd(ni.total)+' cm, stand '+rd(stand)+' cm, arc error '+rd(arcErr));}
 console.log('\n--- edge measurements ---');
-const cases=[['small',Object.assign({},TC.DEFAULTS.bola,{Boyin:9,Bilak:4.5,Sg:20})],['large',Object.assign({},TC.DEFAULTS.erkak,{Boyin:26,Bilak:13,Sg:64,Tugma:5})]];
+const cases=[['small',Object.assign({},TC.DEFAULTS.bola,{Boyin:9,Bilak:6.5,Sg:20})],['large',Object.assign({},TC.DEFAULTS.erkak,{Boyin:26,Bilak:13,Sg:64,Tugma:5})]];
 for(const [name,m] of cases)for(const p of ['yoqa','libos','yeng']){const r=TC.buildSVG(p,m),badValue=/NaN|undefined|Infinity/.test(r.svg);if(badValue)bad(name+'/'+p+' invalid values');console.log((badValue?'FAIL':'OK  ')+' | '+name+' '+p+' '+r.w.toFixed(1)+'×'+r.h.toFixed(1)+' cm');}
+console.log('\n--- yeng boshi / old-orqa qo‘l o‘mizi uzunligi ---');
+for(const t of types){
+ const fit=TC.debug.sleeveFitInfo(TC.DEFAULTS[t]);
+ const values=[fit.frontArmhole,fit.backArmhole,fit.totalArmhole,fit.sleeveCap,fit.ease];
+ const ok=values.every(Number.isFinite)&&fit.frontArmhole>0&&fit.backArmhole>0&&fit.sleeveCap>0&&fit.method.indexOf('600')>=0;
+ if(!ok)bad(t+' sleeve/armhole analysis returned invalid values');
+ console.log((ok?'OK  ':'FAIL')+' | '+t+' oldi '+rd(fit.frontArmhole)+' sm, orqa '+rd(fit.backArmhole)+' sm, qo‘l o‘mizi jami '+rd(fit.totalArmhole)+' sm, yeng boshi '+rd(fit.sleeveCap)+' sm, farq '+rd(fit.ease)+' sm');
+}
+let invalidFit=false;try{TC.debug.sleeveFitInfo(Object.assign({},TC.DEFAULTS.ayol,{Sg:0}));}catch(e){invalidFit=true;}
+if(!invalidFit)bad('invalid measurements accepted by sleeve/armhole analysis');else console.log('OK  | noto‘g‘ri o‘lchov bilan yeng mosligi hisoblanmadi');
 console.log(fail===0?'\n=== ALL TESTS PASSED ===':'\n=== FAILURES: '+fail+' ===');process.exit(fail===0?0:1);

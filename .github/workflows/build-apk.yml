@@ -1,8 +1,9 @@
 name: Build TikuvCAD APK
+# CI validates pattern geometry, CAD geometry, JS syntax, and Android packaging.
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/pro-cad-geometry-core]
   workflow_dispatch:
 
 permissions:
@@ -28,6 +29,14 @@ jobs:
 
       - name: Run pattern geometry tests
         run: node test/pattern_test.js
+
+      - name: Run professional CAD geometry tests
+        run: node test/geometry_core_test.js
+
+      - name: Check CAD JavaScript syntax
+        run: |
+          node --check app/assets/cad-workbench.js
+          node --check app/assets/geometry-core.js
 
       - name: Configure preinstalled Android SDK
         run: |
@@ -67,3 +76,13 @@ jobs:
           path: TikuvCAD.apk
           if-no-files-found: error
           retention-days: 14
+
+# Trigger validation for latest grading, seam, notch and grainline updates.
+
+# Re-run CI after seam checker syntax correction.
+
+# Validate true-scale SVG export and strict seam measurements.
+
+# Regression coverage: measurement validation, geometry transforms, CAD project import.
+
+# Re-run after correcting the edge-case measurement fixture.

@@ -108,6 +108,24 @@
     cg.path(poly([[0,0],[cLen,0],[cLen,cH],[0,cH]],true),'edge');cg.path(poly([[-1,-1],[cLen+1,-1],[cLen+1,cH+1],[-1,cH+1]],true),'seam');cg.line(0,cH/2,cLen,cH/2,'fold');cg.line(cLen-over/2-.9,cH/2,cLen-over/2+.9,cH/2,'dart');cg.path('M'+R(cLen-over)+','+R(cH/2-.55)+' L'+R(cLen-over+.55)+','+R(cH/2)+' L'+R(cLen-over)+','+R(cH/2+.55)+' L'+R(cLen-over-.55)+','+R(cH/2)+' Z','grainfill');tick(cg,cLen/2,0,1);tick(cg,cLen/2,cH,-1);cg.txt(cLen*.42,cH/2-1.2,'MANJET','panel','middle');cg.txt(cLen*.5,cH+4.6,'uzunlik '+R(cLen)+' sm · balandlik '+R(cH/2)+' sm','lbl','middle');cg.txt(cLen*.5,cH+7.6,'buklama · tugma teshigi · haq 1 sm','lbl','middle');
     s.merge(g,0,0);var y2=g.y2+16;s.merge(lg,0,y2);var xr=Math.max(g.x2,lg.x2)+22;s.merge(cg,xr,0);var bottom=Math.max(lg.y2+y2,cg.y2);calib(s,2,bottom+10);s.txt(2,bottom+26,'yoqa + manjet · boʻyin choki '+R(ni.total)+' sm · stoyka '+R(sbLen)+' · barg '+R(lfLen)+' · manjet '+R(cLen)+' sm','ttl');return{sheet:s,w:Math.max(xr+cLen,g.x2)+6,h:bottom};
   }
+  // Haqiqiy chizilgan konstruksiya egri chiziqlaridan qo'l o'mizi va yeng boshi uzunligini baholash.
+  // Uzunliklar 600 bo'lakli poliliniya yaqinlashuvi bilan santimetrda hisoblanadi.
+  function sleeveFitInfo(m){
+    var check=validateMeasurements(m);
+    if(!check.ok)throw new Error(check.errors.join('; '));
+    var chest=(m.Sg+4)/2,underY=Math.max(m.Bal,8),neckW=Math.max(3.5,m.Boyin/3+.6);
+    var slope=Math.min(3.2,Math.max(1.6,m.Shp*.19)),shoulderX=m.Shp;
+    function arm(front){
+      var shoulderY=.35+slope+(front?.35:0),armX=chest;
+      var arm1x=shoulderX+(front?3.8:2.6),arm2x=armX-(front?2.8:3.4);
+      return plen(bezPts([shoulderX,shoulderY],[arm1x,underY*.34],[arm2x,underY*.57],[armX,underY],600));
+    }
+    var front=arm(true),back=arm(false),W=m.Sg*.44+3,cap=Math.max(8,m.Bal*.8),cx=W/2;
+    var left=plen(bezPts([0,cap],[W*.07,cap*.34],[cx*.58,0],[cx,0],600));
+    var right=plen(bezPts([cx,0],[W-cx*.58,0],[W-W*.07,cap*.34],[W,cap],600));
+    var armhole=front+back,sleeve=left+right;
+    return{frontArmhole:front,backArmhole:back,totalArmhole:armhole,sleeveCap:sleeve,ease:sleeve-armhole,unit:'sm',method:'600 segmentli Bezier uzunligi yaqinlashuvi',warning:'Bu hozirgi andoza formulasining geometrik taqqoslanishi; kiyimga mosligi tikuv namunasi bilan tekshirilishi kerak.'};
+  }
   var DRAW={libos:libos,yubka:yubka,shim:shim,yeng:yeng,yoqa:yoqa};
   var NAMES={libos:'Libos asosi',yubka:'Yubka',shim:'Shim',yeng:'Yeng',yoqa:'Yoqa + manjet'};
   var NOTES={
@@ -117,11 +135,30 @@
     yeng:'Yeng boshi qoʻl oʻmizi uzunligiga mos boʻlishi shart: yigʻma miqdori 2–4 sm oraligʻida boʻlsin. Yonma-yon choklar 1 sm haq bilan.',
     yoqa:'Stoykaning pastki choki boʻyin chokining yarmiga teng (bargacha tugma haqi qoʻshilgan) — shuning uchun yoqa boʻyinga aniq oʻtiradi. Bargning pastki choki stoyka yuqori chokiga mos. Manjet uzunligi = bilak aylanasi + 2 sm erkinlik + tugma haqi. Uchala boʻlak ham CB da buklanadi, haq 1 sm.'
   };
+  function validateMeasurements(m){
+    var errors=[],required=FIELDS.map(function(f){return f[0];});
+    if(!m||typeof m!=='object')return{ok:false,errors:['O‘lchovlar kiritilmagan']};
+    required.forEach(function(k){
+      var v=m[k];
+      if(typeof v!=='number'||!isFinite(v)||v<=0||v>300)errors.push(k+': qiymat 0 dan katta va 300 sm dan oshmasligi kerak');
+    });
+    ['Sg','St','Sb','Boyin','Shp','Shg','Bilak'].forEach(function(k){
+      if(isFinite(m[k])&&m[k]>0&&m[k]<5)errors.push(k+': qiymat juda kichik, o‘lchovni tekshiring');
+    });
+    if(errors.length===0){
+      if(m.St>m.Sg*1.8)errors.push('Bel yarim aylanasi ko‘krak o‘lchoviga nisbatan juda katta');
+      if(m.Sb>m.Sg*2)errors.push('Bo‘ksa yarim aylanasi ko‘krak o‘lchoviga nisbatan juda katta');
+      if(m.Dts>m.Uzunlik+30||m.Dtp>m.Uzunlik+30)errors.push('Bel uzunligi mahsulot uzunligiga nisbatan nomuvofiq');
+      if(m.Shp>m.Sg)errors.push('Yelka kengligi ko‘krak yarim aylanasidan katta bo‘lishi mumkin emas');
+      if(m.Bal>m.Uzunlik)errors.push('Qo‘l o‘mizi chuqurligi mahsulot uzunligidan katta');
+    }
+    return{ok:errors.length===0,errors:errors};
+  }
   function buildSVG(key,m){
-    var res=(DRAW[key]||libos)(m),s=res.sheet,pad=8,x1=s.x1-pad,y1=s.y1-pad,w=Math.max(s.x2-s.x1+pad*2,20),h=Math.max(s.y2-s.y1+pad*2,20);
+    var check=validateMeasurements(m);if(!check.ok)throw new Error(check.errors.join('; '));var res=(DRAW[key]||libos)(m),s=res.sheet,pad=8,x1=s.x1-pad,y1=s.y1-pad,w=Math.max(s.x2-s.x1+pad*2,20),h=Math.max(s.y2-s.y1+pad*2,20);
     var css='.edge{fill:#fdfefd;stroke:#12211f;stroke-width:.42;stroke-linejoin:round}.dart{fill:none;stroke:#b45309;stroke-width:.34}.fold{stroke:#b45309;stroke-width:.2;stroke-dasharray:1.2 .8}.seam{fill:none;stroke:#0f766e;stroke-width:.3;stroke-dasharray:1.4 1}.grain{stroke:#0e7490;stroke-width:.28}.grainfill{fill:#0e7490}.lbl{font-family:sans-serif;font-size:1.5px;fill:#5d716d}.panel{font-family:sans-serif;font-size:2px;font-weight:700;fill:#12211f;letter-spacing:.3px}.ttl{font-family:sans-serif;font-size:1.9px;font-weight:700;fill:#0f766e}';
     var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+R(w)+'cm" height="'+R(h)+'cm" viewBox="'+R(x1)+' '+R(y1)+' '+R(w)+' '+R(h)+'"><style>'+css+'</style><rect x="'+R(x1)+'" y="'+R(y1)+'" width="'+R(w)+'" height="'+R(h)+'" fill="#fff"/>'+s.p.join('')+s.t.join('')+'</svg>';
     return{svg:svg,note:NOTES[key]||'',name:NAMES[key]||key,w:w,h:h};
   }
-  window.TC={FIELDS:FIELDS,DEFAULTS:DEFAULTS,buildSVG:buildSVG,NAMES:NAMES,NOTES:NOTES,debug:{neckInfo:neckInfo,arcPts:arcPts,plen:plen}};
+  window.TC={FIELDS:FIELDS,DEFAULTS:DEFAULTS,validateMeasurements:validateMeasurements,buildSVG:buildSVG,NAMES:NAMES,NOTES:NOTES,debug:{neckInfo:neckInfo,arcPts:arcPts,plen:plen,sleeveFitInfo:sleeveFitInfo}};
 })();
