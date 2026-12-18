@@ -142,7 +142,7 @@ function importPatternSvg(svgText,label){
    try{segments=G.parseSvgPath(d);}catch(err){throw Error('Detal '+(index+1)+' egri chizig‘i o‘qilmadi: '+err.message);}
    function transform(p){return rootPoint(path,p.x,p.y);}
    segments.forEach(function(seg){if(seg.type==='L'){seg.p0=transform(seg.p0);seg.p1=transform(seg.p1);}else{seg.p0=transform(seg.p0);seg.p1=transform(seg.p1);seg.p2=transform(seg.p2);seg.p3=transform(seg.p3);}});
-   if(segments.length)next.push({type:'bezierPath',segments:segments,closed:closed,label:(label||'Andoza')+' · detal '+(index+1)});
+   if(segments.length){var item={type:'bezierPath',segments:segments,closed:closed,label:(label||'Andoza')+' · detal '+(index+1)};if(closed){try{G.validatePolygon(pathFor(item));}catch(validationError){throw Error('Detal '+(index+1)+' konturi yaroqsiz: '+validationError.message);}}next.push(item);}
   });
   live.querySelectorAll('line.grain').forEach(function(line){
    var a=rootPoint(line,Number(line.getAttribute('x1')),Number(line.getAttribute('y1')));
