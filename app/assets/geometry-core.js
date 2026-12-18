@@ -72,7 +72,7 @@ function flattenBezierPath(segments,tolerance,maxDepth){
   var chord=sub(p3,p0),den=length(chord),d1=den<EPS?distance(p1,p0):Math.abs(cross(sub(p1,p0),chord))/den,d2=den<EPS?distance(p2,p0):Math.abs(cross(sub(p2,p0),chord))/den;
   if(depth>=maxDepth||Math.max(d1,d2)<=tolerance){if(!out.length)out.push(p0);out.push(p3);return;}
   var a=lerp(p0,p1,.5),b=lerp(p1,p2,.5),c=lerp(p2,p3,.5),d=lerp(a,b,.5),e=lerp(b,c,.5),m=lerp(d,e,.5);
-  flat(p0,a,d,m,depth+1);out.pop();flat(m,e,c,p3,depth+1);
+  flat(p0,a,d,m,depth+1);flat(m,e,c,p3,depth+1);
  }
  segments.forEach(function(s){
   if(s.type==='L'){if(!out.length||distance(out[out.length-1],s.p0)>EPS)out.push(s.p0);out.push(s.p1);}
