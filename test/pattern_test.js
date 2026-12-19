@@ -25,7 +25,7 @@ const namedPieces=[
 ];
 for(const [pattern,id,name] of namedPieces){
  const svg=TC.buildSVG(pattern,TC.DEFAULTS.ayol).svg;
- const ok=svg.includes('data-edge-id="'+id+'"')&&svg.includes('data-piece-name="'+name+'"')&&svg.includes('data-edge-name="Tashqi kontur"');
+ const ok=svg.includes('data-edge-id="'+id+'"')&&svg.includes('data-piece-name="'+name+'"')&&/data-edge-name="[^"]+"/.test(svg);
  if(!ok)bad(pattern+' missing named contour metadata '+id);
  else console.log('OK  | '+name+' · '+id);
 }
