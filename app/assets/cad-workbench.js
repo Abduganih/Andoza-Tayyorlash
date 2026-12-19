@@ -19,13 +19,29 @@ function itemColor(it,index){
 }
 function updateLayers(){
  var box=el('cadLayers');if(!box)return;
- if(!state.items.length){box.innerHTML='<div class="cad-layer-empty">Andozani CADga oling yoki detal chizing</div>';return;}
- box.innerHTML=state.items.map(function(it,index){
-  var name=it.label||({line:'Chiziq',curve:'Egri chiziq',bezierPath:'Andoza detali',polygon:'Yopiq detal',poly:'Kontur',point:'Nuqta',notch:'Kertik',grainline:'Tanda chizig‘i'}[it.type]||'Detal');
-  var hidden=!!state.hiddenItems[it.id];
-  return '<label class="cad-layer-row"><input type="checkbox" data-layer="'+it.id+'" '+(hidden?'':'checked')+'><i style="--layer-color:'+itemColor(it,index)+'"></i><span>'+name+' · '+it.id+'</span></label>';
- }).join('');
- box.querySelectorAll('[data-layer]').forEach(function(input){input.addEventListener('change',function(){state.hiddenItems[input.dataset.layer]=!input.checked;draw();});});
+ box.innerHTML='';
+ if(!state.items.length){var empty=document.createElement('div');empty.className='cad-layer-empty';empty.textContent='Andozani CADga oling yoki detal chizing';box.appendChild(empty);return;}
+ var actions=document.createElement('div');actions.className='cad-layer-actions';
+ [['Barchasini ko‘rsatish',false],['Barchasini yashirish',true]].forEach(function(action){
+  var btn=document.createElement('button');btn.type='button';btn.textContent=action[0];
+  btn.addEventListener('click',function(){state.items.forEach(function(it){state.hiddenItems[it.id]=action[1];});draw();});
+  actions.appendChild(btn);
+ });
+ box.appendChild(actions);
+ state.items.forEach(function(it,index){
+  var row=document.createElement('div');row.className='cad-layer-row'+(it.id===state.selected?' selected':'');
+  var visible=document.createElement('input');visible.type='checkbox';visible.checked=!state.hiddenItems[it.id];visible.setAttribute('aria-label','Detalni ko‘rsatish');
+  visible.addEventListener('change',function(){state.hiddenItems[it.id]=!visible.checked;draw();});
+  var swatch=document.createElement('i');swatch.style.setProperty('--layer-color',itemColor(it,index));
+  var name=document.createElement('input');name.type='text';name.maxLength=48;name.className='cad-layer-name';
+  name.value=it.label||({line:'Chiziq',curve:'Egri chiziq',bezierPath:'Andoza detali',polygon:'Yopiq detal',poly:'Kontur',point:'Nuqta',notch:'Kertik',grainline:'Tanda chizig‘i'}[it.type]||'Detal');
+  name.setAttribute('aria-label','Detal nomi');
+  name.addEventListener('change',function(){var value=name.value.trim();if(!value){name.value=it.label||'Detal';return;}snap();it.label=value;draw();});
+  var id=document.createElement('small');id.textContent=it.id;
+  row.appendChild(visible);row.appendChild(swatch);row.appendChild(name);row.appendChild(id);
+  row.addEventListener('click',function(e){if(e.target===visible||e.target===name)return;state.selected=it.id;draw();updateProps();});
+  box.appendChild(row);
+ });
 }
 function updateSeamOptions(){['cadSeamA','cadSeamB'].forEach(function(id){var s=el(id),old=s.value;s.innerHTML='';state.items.forEach(function(it){if(pathFor(it)){var o=document.createElement('option');o.value=it.id;o.textContent=it.id+' · '+({line:'Chiziq',poly:'Ochiq kontur',polygon:'Yopiq kontur',curve:'Egri chiziq'}[it.type]||'Detal');s.appendChild(o);}});if(Array.prototype.some.call(s.options,function(o){return o.value===old;}))s.value=old;});}
 function checkSeams(){var a=state.items.find(function(it){return it.id===el('cadSeamA').value;}),b=state.items.find(function(it){return it.id===el('cadSeamB').value;}),tol=Number(el('cadSeamTol').value);if(!a||!b||a.id===b.id||!Number.isFinite(tol)||tol<0){el('cadStatus').textContent='Ikki xil chokni va to‘g‘ri ruxsat qiymatini tanlang';return;}function seamLength(it){if(it.type==='curve')return G.cubicLengthAdaptive(it.p[0],it.p[1],it.p[2],it.p[3]);if(it.type==='bezierPath')return G.pathSegmentsLength(it.segments);return G.polylineLength(pathFor(it));}var r=G.compareSeams(seamLength(a),seamLength(b),tol);el('cadStatus').textContent=(r.ok?'CHOKLAR MOS':'CHOKLAR MOS EMAS')+' · 1-chok '+mm(r.lengthA)+' mm · 2-chok '+mm(r.lengthB)+' mm · farq '+mm(r.difference)+' mm · ruxsat '+mm(tol)+' mm';}
