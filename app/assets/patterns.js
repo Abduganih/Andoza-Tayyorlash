@@ -9,14 +9,15 @@
     ['Dts', 'Orqa bel uzunligi', 'Dts'], ['Dtp', 'Old bel uzunligi', 'Dtp'],
     ['Bal', 'Qoʻl oʻmiz chuqurligi', 'Vpr'], ['Otir', 'Oʻtirish balandligi', 'Vs'],
     ['Uzunlik', 'Mahsulot uzunligi', 'Di'], ['Yeng', 'Yeng uzunligi', 'Dr'],
-    ['Bilak', 'Bilak yarim aylana', 'Oz'], ['YuqoriQol', 'Yuqori qo‘l yarim aylanasi', 'Yuqori qo‘l'], ['YoqaK', 'Yoqa kengligi', 'Shq'],
+    ['Bilak', 'Bilak yarim aylana', 'Oz'], ['YuqoriQol', 'Yuqori qo‘l yarim aylanasi', 'Yuqori qo‘l'],
+    ['YuqoriQolQoshimcha', 'Yuqori qo‘l uchun erkinlik', 'sm'], ['YengYigimOld', 'Old yeng boshi yig‘imi', 'sm'], ['YengYigimOrqa', 'Orqa yeng boshi yig‘imi', 'sm'], ['YoqaK', 'Yoqa kengligi', 'Shq'],
     ['ManjB', 'Manjet balandligi', 'Vm'], ['Tugma', 'Tugma haqi (ustma-ust)', 'Th']
   ];
   var DEFAULTS = {
-    ayol:{Sg:46,St:36,Sb:50,Boyin:18,Shp:13.5,Shg:17.5,Dts:40,Dtp:43,Bal:19,Otir:28,Uzunlik:100,Yeng:58,Bilak:9,YuqoriQol:16,YoqaK:4.5,ManjB:6,Tugma:2.5},
-    erkak:{Sg:50,St:43,Sb:51,Boyin:20,Shp:15,Shg:19,Dts:44,Dtp:46,Bal:22,Otir:29,Uzunlik:105,Yeng:62,Bilak:10,YuqoriQol:18,YoqaK:5,ManjB:6.5,Tugma:3},
-    qiz:{Sg:34,St:28,Sb:37,Boyin:15,Shp:10.5,Shg:14,Dts:30,Dtp:31,Bal:14,Otir:22,Uzunlik:70,Yeng:44,Bilak:7,YuqoriQol:12,YoqaK:4,ManjB:5,Tugma:2},
-    bola:{Sg:27,St:24,Sb:30,Boyin:13,Shp:9,Shg:11.5,Dts:24,Dtp:25,Bal:11,Otir:17,Uzunlik:48,Yeng:34,Bilak:6,YuqoriQol:10.5,YoqaK:3.5,ManjB:4,Tugma:2}
+    ayol:{Sg:46,St:36,Sb:50,Boyin:18,Shp:13.5,Shg:17.5,Dts:40,Dtp:43,Bal:19,Otir:28,Uzunlik:100,Yeng:58,Bilak:9,YuqoriQol:16,YuqoriQolQoshimcha:2,YengYigimOld:0,YengYigimOrqa:0,YoqaK:4.5,ManjB:6,Tugma:2.5},
+    erkak:{Sg:50,St:43,Sb:51,Boyin:20,Shp:15,Shg:19,Dts:44,Dtp:46,Bal:22,Otir:29,Uzunlik:105,Yeng:62,Bilak:10,YuqoriQol:18,YuqoriQolQoshimcha:2,YengYigimOld:0,YengYigimOrqa:0,YoqaK:5,ManjB:6.5,Tugma:3},
+    qiz:{Sg:34,St:28,Sb:37,Boyin:15,Shp:10.5,Shg:14,Dts:30,Dtp:31,Bal:14,Otir:22,Uzunlik:70,Yeng:44,Bilak:7,YuqoriQol:12,YuqoriQolQoshimcha:1.5,YengYigimOld:0,YengYigimOrqa:0,YoqaK:4,ManjB:5,Tugma:2},
+    bola:{Sg:27,St:24,Sb:30,Boyin:13,Shp:9,Shg:11.5,Dts:24,Dtp:25,Bal:11,Otir:17,Uzunlik:48,Yeng:34,Bilak:6,YuqoriQol:10.5,YuqoriQolQoshimcha:1.5,YengYigimOld:0,YengYigimOrqa:0,YoqaK:3.5,ManjB:4,Tugma:2}
   };
   function Sheet(){this.p=[];this.t=[];this.x1=1e9;this.y1=1e9;this.x2=-1e9;this.y2=-1e9;}
   Sheet.prototype.b=function(x,y){if(x<this.x1)this.x1=x;if(x>this.x2)this.x2=x;if(y<this.y1)this.y1=y;if(y>this.y2)this.y2=y;};
@@ -115,12 +116,12 @@
     c=make((lo+hi)/2);c.length=length(c);c.target=target;c.bulge=(lo+hi)/2;return c;
   }
   function sleeveCapGeometry(m){
-    var arm=armholeLengths(m),W=m.YuqoriQol+2,cx=W/2;
+    var arm=armholeLengths(m),W=m.YuqoriQol+(m.YuqoriQolQoshimcha||0),cx=W/2;
     var requestedCap=Math.max(8,m.Bal*.8),minArm=Math.min(arm.front,arm.back);
     var maxCap=Math.sqrt(Math.max(.01,minArm*minArm-cx*cx));
     var cap=Math.min(requestedCap,maxCap*.96);
     if(!(cap>0))throw new Error('Yeng eni va qo‘l o‘mizi uzunligi mos emas; yuqori qo‘l o‘lchovini tekshiring');
-    var frontTarget=arm.front,backTarget=arm.back;
+    var frontTarget=arm.front+(m.YengYigimOld||0),backTarget=arm.back+(m.YengYigimOrqa||0);
     var front=fitCubicLength([0,cap],[cx,0],frontTarget,'front');
     var back=fitCubicLength([cx,0],[W,cap],backTarget,'back');
     return {width:W,height:cap,frontArmhole:arm.front,backArmhole:arm.back,
@@ -170,7 +171,7 @@
       frontControlPoints:[g.front.p0,g.front.p1,g.front.p2,g.front.p3],
       backControlPoints:[g.back.p0,g.back.p1,g.back.p2,g.back.p3],
       unit:'sm',method:'600 segmentli Bezier uzunligi va iterativ uzunlik moslashuvi',
-      warning:'Old va orqa yeng boshi alohida Bezier egri chiziqlari sifatida qurildi. Hozir yig‘im 0 sm; mato va modelga kerakli yig‘im andazachi tomonidan kiritilishi va maketda tekshirilishi kerak. Bu hali ishlab chiqarish uchun tasdiqlangan konstruksiya emas.'};
+      warning:'Old va orqa yeng boshi alohida Bezier egri chiziqlari sifatida qurildi. Yig‘im qiymatlari o‘lchov oynasida alohida kiritiladi; mato va modelga mosligini maketda tekshirish shart. Bu hali ishlab chiqarish uchun tasdiqlangan konstruksiya emas.'};
   }
   var DRAW={libos:libos,yubka:yubka,shim:shim,yeng:yeng,yoqa:yoqa};
   var NAMES={libos:'Libos asosi',yubka:'Yubka',shim:'Shim',yeng:'Yeng',yoqa:'Yoqa + manjet'};
@@ -185,8 +186,8 @@
     var errors=[],required=FIELDS.map(function(f){return f[0];});
     if(!m||typeof m!=='object')return{ok:false,errors:['O‘lchovlar kiritilmagan']};
     required.forEach(function(k){
-      var v=m[k];
-      if(typeof v!=='number'||!isFinite(v)||v<=0||v>300)errors.push(k+': qiymat 0 dan katta va 300 sm dan oshmasligi kerak');
+      var v=m[k],allowZero=k==='YuqoriQolQoshimcha'||k==='YengYigimOld'||k==='YengYigimOrqa';
+      if(typeof v!=='number'||!isFinite(v)||(allowZero?v<0:v<=0)||v>300)errors.push(k+': qiymat '+(allowZero?'0 dan':'0 dan katta')+' va 300 sm dan oshmasligi kerak');
     });
     ['Sg','St','Sb','Boyin','Shp','Shg','Bilak','YuqoriQol'].forEach(function(k){
       if(k==='YuqoriQol'&&isFinite(m[k])&&m[k]>0&&m[k]<6)errors.push(k+': yuqori qo‘l yarim aylanasi juda kichik');
