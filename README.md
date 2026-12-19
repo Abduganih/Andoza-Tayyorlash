@@ -58,3 +58,7 @@ Marker natijasi hozircha haqiqiy egri konturlarni joylashtiruvchi nesting emas: 
 ## Kontur marker prototipi
 
 `nesting-engine.js` ko‘pburchak konturlarni tekshiradi, miqdor va tanda yo‘nalishini hisobga oladi, panjara-qadamli joylashtirish va taxminiy mato sarfini qaytaradi. Bu hali sanoat darajasidagi optimallashtirilgan nesting emas; qidiruv qadami va cheklangan aylantirish sabab eng yaxshi yechim kafolatlanmaydi. Ishlab chiqarishdan oldin marker natijasini tekshirish zarur.
+
+
+### Andoza sifat nazorati
+CAD sifat nazorati yopiq konturlar geometriyasini, takroriy IDlarni, nol uzunlikdagi tanda chizig‘ini, tanda chizig‘ining detal ichida joylashishini va kertikning konturga yaqinligini tekshiradi. Bu avtomatik tekshiruv konstruktiv o‘lchamlar, chok haqi va tikilgan namunani andazachi tasdiqlashining o‘rnini bosmaydi.
