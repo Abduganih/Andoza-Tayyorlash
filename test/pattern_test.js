@@ -52,7 +52,7 @@ for(const t of types)for(const p of pats){
 }
 console.log('\n--- bodice front/back and dart regression ---');
 const base=TC.buildSVG('libos',TC.DEFAULTS.ayol).svg;
-const edgePaths=[...base.matchAll(/<path d="([^"]*)" class="edge"\/>/g)].map(x=>x[1]);
+const edgePaths=[...base.matchAll(/<path d="([^"]*)" class="edge"[^>]*\/>/g)].map(x=>x[1]);
 const dartPaths=[...base.matchAll(/<path d="([^"]*)" class="dart"\/>/g)].map(x=>x[1]);
 if(edgePaths.length<2||edgePaths[0]===edgePaths[1])bad('front/back bodice outlines must be distinct');
 else console.log('OK  | front and back bodice outlines are distinct');
