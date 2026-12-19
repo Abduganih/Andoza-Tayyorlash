@@ -64,6 +64,23 @@ for(const t of types){
  if(!ok)bad(t+' front/back sleeve cap length or geometry mismatch');
  console.log((ok?'OK  ':'FAIL')+' | '+t+' old yeng '+rd(fit.sleeveCapLeft)+' / '+rd(fit.frontArmhole)+' sm; orqa '+rd(fit.sleeveCapRight)+' / '+rd(fit.backArmhole)+' sm');
 }
+console.log('\n--- configurable sleeve ease and upper-arm allowance ---');
+const easeBase=Object.assign({},TC.DEFAULTS.ayol);
+const easeAdjusted=Object.assign({},easeBase,{YengYigimOld:1.2,YengYigimOrqa:2.1,YuqoriQolQoshimcha:3});
+const easeFit=TC.debug.sleeveFitInfo(easeAdjusted);
+const easeOk=Math.abs(easeFit.frontEase-1.2)<0.02&&Math.abs(easeFit.backEase-2.1)<0.02&&Math.abs(easeFit.ease-3.3)<0.03;
+if(!easeOk)bad('configured front/back sleeve ease not reflected in geometry');
+else console.log('OK  | old yig‘im '+rd(easeFit.frontEase)+' sm, orqa yig‘im '+rd(easeFit.backEase)+' sm');
+const widthBase=TC.debug.sleeveCapGeometry(easeBase).width;
+const widthAdjusted=TC.debug.sleeveCapGeometry(easeAdjusted).width;
+if(Math.abs(widthAdjusted-widthBase-1)<1e-8)console.log('OK  | yuqori qo‘l erkinligi yeng eniga qo‘shildi');
+else bad('upper-arm allowance does not change sleeve width correctly');
+const zeroEase=TC.validateMeasurements(Object.assign({},easeBase,{YengYigimOld:0,YengYigimOrqa:0}));
+if(!zeroEase.ok)bad('zero sleeve ease should be a valid configurable value');
+else console.log('OK  | 0 sm yig‘im qiymati qabul qilindi');
+const negativeEase=TC.validateMeasurements(Object.assign({},easeBase,{YengYigimOld:-1}));
+if(negativeEase.ok)bad('negative sleeve ease should be rejected');
+else console.log('OK  | manfiy yig‘im rad etildi');
 let invalidFit=false;try{TC.debug.sleeveFitInfo(Object.assign({},TC.DEFAULTS.ayol,{Sg:0}));}catch(e){invalidFit=true;}
 if(!invalidFit)bad('invalid measurements accepted by sleeve/armhole analysis');else console.log('OK  | noto‘g‘ri o‘lchov bilan yeng mosligi hisoblanmadi');
 console.log(fail===0?'\n=== ALL TESTS PASSED ===':'\n=== FAILURES: '+fail+' ===');process.exit(fail===0?0:1);
