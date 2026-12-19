@@ -33,7 +33,35 @@ function svgMarkup(){return $('canvas').querySelector('svg');}
 function svgString(){var s=svgMarkup();return s?new XMLSerializer().serializeToString(s):'';}
 function fileName(){return 'tikuvcad-'+state.pat+'-'+state.type+'.svg';}
 function saveSvg(){var str=svgString();if(!str){toast('Chizma topilmadi');return;}if(isAndroid()&&window.Android.saveSvg){var p=window.Android.saveSvg(str,fileName());toast(p?'Saqlandi: '+p:'Saqlash imkoni boʻlmadi');return;}var blob=new Blob([str],{type:'image/svg+xml'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fileName();document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500);toast('SVG yuklab olindi');}
-function printPdf(){if(isAndroid()&&window.Android.printPage){window.Android.printPage();return;}window.print();}
+function buildTiledPrint(){
+ var source=svgMarkup();if(!source)throw new Error('Avval andozani chizing');
+ var vb=(source.getAttribute('viewBox')||'').trim().split(/[ ,]+/).map(Number);
+ if(vb.length!==4||vb.some(function(v){return !Number.isFinite(v);}))throw new Error('Andoza o‘lchamlarini aniqlab bo‘lmadi');
+ var x=vb[0],y=vb[1],w=vb[2],h=vb[3],pageW=19,pageH=27.7,overlap=.5;
+ var stepX=pageW-overlap,stepY=pageH-overlap,cols=Math.max(1,Math.ceil(Math.max(0,w-overlap)/stepX)),rows=Math.max(1,Math.ceil(Math.max(0,h-overlap)/stepY));
+ var markup=new XMLSerializer().serializeToString(source),open=markup.match(/^<svg\\b[^>]*>/);
+ if(!open)throw new Error('SVG andoza formati noto‘g‘ri');
+ var inner=markup.slice(open[0].length).replace(/<\\/svg>\\s*$/,'');
+ var holder=document.createElement('div');holder.id='printPages';holder.className='print-pages';
+ for(var r=0;r<rows;r++)for(var c=0;c<cols;c++){
+  var px=x+c*stepX,py=y+r*stepY,svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('xmlns','http://www.w3.org/2000/svg');svg.setAttribute('width','190mm');svg.setAttribute('height','277mm');svg.setAttribute('viewBox',[px,py,pageW,pageH].join(' '));svg.setAttribute('preserveAspectRatio','none');
+  svg.innerHTML=inner;
+  var marks=document.createElementNS('http://www.w3.org/2000/svg','g');marks.setAttribute('fill','#555');marks.setAttribute('font-family','sans-serif');marks.setAttribute('font-size','.25');
+  var label=document.createElementNS('http://www.w3.org/2000/svg','text');label.setAttribute('x',px+.4);label.setAttribute('y',py+.7);label.textContent='TikuvCAD · '+(r+1)+'-'+(c+1)+' / '+(rows*cols);marks.appendChild(label);
+  var ruler=document.createElementNS('http://www.w3.org/2000/svg','path');ruler.setAttribute('d','M'+(px+.5)+' '+(py+pageH-.8)+'h5 m-5 -.18v.36 m5 -.18v.36');ruler.setAttribute('stroke','#555');ruler.setAttribute('stroke-width','.025');marks.appendChild(ruler);
+  var scale=document.createElementNS('http://www.w3.org/2000/svg','text');scale.setAttribute('x',px+6);scale.setAttribute('y',py+pageH-.7);scale.textContent='5 sm tekshiruv chizig‘i';marks.appendChild(scale);svg.appendChild(marks);
+  var page=document.createElement('div');page.className='print-page';page.appendChild(svg);holder.appendChild(page);
+ }
+ var oldHolder=document.getElementById('printPages');if(oldHolder)oldHolder.remove();
+ document.body.appendChild(holder);document.body.classList.add('printing');
+ return{pages:rows*cols,cols:cols,rows:rows};
+}
+function clearTiledPrint(){document.body.classList.remove('printing');var p=document.getElementById('printPages');if(p)p.remove();}
+function printPdf(){
+ try{var result=buildTiledPrint();toast('1:1 PDF: '+result.pages+' ta A4 sahifa. Chop etishda 100% masshtabni tanlang.');window.onafterprint=clearTiledPrint;if(isAndroid()&&window.Android.printPage){window.Android.printPage();return;}window.print();}
+ catch(e){toast('PDF tayyorlash xatosi: '+e.message);}
+}
 function sharePat(){var txt=renderSummary();if(isAndroid()&&window.Android.shareText){window.Android.shareText(txt);return;}if(navigator.share){navigator.share({title:'TikuvCAD andoza',text:txt}).catch(function(){});return;}copy(txt);}
 function copy(t){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Nusxalandi');}catch(e){toast('Nusxalab boʻlmadi');}ta.remove();}
 function renderAI(){var box=$('aiList');box.innerHTML=AI.map(function(a,i){return '<div class="ai"><div class="av" style="background:'+a.c+'">'+a.i+'</div><div class="txt"><b>'+a.n+'</b><span>'+a.d+'</span></div><button data-i="'+i+'">Ochish</button></div>';}).join('');box.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){openUrl(AI[+b.dataset.i].u);});});}
