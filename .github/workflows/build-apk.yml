@@ -3,7 +3,7 @@ name: Build TikuvCAD APK
 
 on:
   push:
-    branches: [main, feature/pro-cad-geometry-core, feature/measurement-driven-grading, feature/native-bezier-pattern-import]
+    branches: [main, feature/pro-cad-geometry-core, feature/measurement-driven-grading, feature/native-bezier-pattern-import, feature/front-back-sleeve-cap-fit]
   pull_request:
     branches: [main, feature/pro-cad-geometry-core]
   workflow_dispatch:
