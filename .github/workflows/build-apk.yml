@@ -35,9 +35,13 @@ jobs:
       - name: Run professional CAD geometry tests
         run: node test/geometry_core_test.js
 
-      - name: Run production planning tests\n        run: node test/production_engine_test.js\n\n      - name: Check CAD JavaScript syntax
+      - name: Run production planning tests
+        run: node test/production_engine_test.js
+
+      - name: Check CAD JavaScript syntax
         run: |
-          node --check app/assets/production-engine.js\n          node --check app/assets/cad-workbench.js
+          node --check app/assets/production-engine.js
+          node --check app/assets/cad-workbench.js
           node --check app/assets/geometry-core.js
           node --check app/assets/patterns.js
           node --check app/assets/app.js
@@ -70,9 +74,9 @@ jobs:
             echo "SIGNING_MODE=persistent" >> "$GITHUB_ENV"
             echo "Persistent TikuvCAD signing key loaded from GitHub Actions secrets."
           else
-            keytool -genkeypair -v -keystore "$RUNNER_TEMP/tikuvcad-ci.jks" \\
-              -storepass ci-only-password -keypass ci-only-password \\
-              -alias tikuvcad-ci -keyalg RSA -keysize 2048 -validity 2 \\
+            keytool -genkeypair -v -keystore "$RUNNER_TEMP/tikuvcad-ci.jks" \
+              -storepass ci-only-password -keypass ci-only-password \
+              -alias tikuvcad-ci -keyalg RSA -keysize 2048 -validity 2 \
               -dname "CN=TikuvCAD CI, OU=Build, O=TikuvCAD, L=Tashkent, C=UZ"
             echo "KEYSTORE_PATH=$RUNNER_TEMP/tikuvcad-ci.jks" >> "$GITHUB_ENV"
             echo "KEYSTORE_PASSWORD=ci-only-password" >> "$GITHUB_ENV"
