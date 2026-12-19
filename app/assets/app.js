@@ -50,7 +50,10 @@ function buildTiledPrint(){
   var marks=document.createElementNS('http://www.w3.org/2000/svg','g');marks.setAttribute('fill','#555');marks.setAttribute('font-family','sans-serif');marks.setAttribute('font-size','.25');
   var label=document.createElementNS('http://www.w3.org/2000/svg','text');label.setAttribute('x',px+.4);label.setAttribute('y',py+.7);label.textContent='TikuvCAD · '+(r+1)+'-'+(c+1)+' / '+(rows*cols);marks.appendChild(label);
   var ruler=document.createElementNS('http://www.w3.org/2000/svg','path');ruler.setAttribute('d','M'+(px+.5)+' '+(py+pageH-.8)+'h5 m-5 -.18v.36 m5 -.18v.36');ruler.setAttribute('stroke','#555');ruler.setAttribute('stroke-width','.025');marks.appendChild(ruler);
-  var scale=document.createElementNS('http://www.w3.org/2000/svg','text');scale.setAttribute('x',px+6);scale.setAttribute('y',py+pageH-.7);scale.textContent='5 sm tekshiruv chizig‘i';marks.appendChild(scale);svg.appendChild(marks);
+  var scale=document.createElementNS('http://www.w3.org/2000/svg','text');scale.setAttribute('x',px+6);scale.setAttribute('y',py+pageH-.7);scale.textContent='5 sm tekshiruv chizig‘i';marks.appendChild(scale);
+  var reg=document.createElementNS('http://www.w3.org/2000/svg','g');reg.setAttribute('stroke','#555');reg.setAttribute('stroke-width','.025');reg.setAttribute('fill','none');
+  [[px+.35,py+.35],[px+pageW-.35,py+.35],[px+.35,py+pageH-.35],[px+pageW-.35,py+pageH-.35]].forEach(function(q){var cross=document.createElementNS('http://www.w3.org/2000/svg','path');cross.setAttribute('d','M'+(q[0]-.12)+' '+q[1]+'h.24 M'+q[0]+' '+(q[1]-.12)+'v.24');reg.appendChild(cross);});
+  marks.appendChild(reg);svg.appendChild(marks);
   var page=document.createElement('div');page.className='print-page';page.appendChild(svg);holder.appendChild(page);
  }
  var oldHolder=document.getElementById('printPages');if(oldHolder)oldHolder.remove();
