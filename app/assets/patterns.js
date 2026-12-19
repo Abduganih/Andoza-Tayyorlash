@@ -206,6 +206,48 @@
     yeng:'Old va orqa yeng boshi qoʻl oʻmiziga alohida moslanadi; hozir yigʻim 0 sm. Model va matoga kerakli yigʻimni andazachi belgilaydi va maketda tekshiradi. Yonma-yon choklar 1 sm haq bilan.',
     yoqa:'Stoykaning pastki choki boʻyin chokining yarmiga teng (bargacha tugma haqi qoʻshilgan) — shuning uchun yoqa boʻyinga aniq oʻtiradi. Bargning pastki choki stoyka yuqori chokiga mos. Manjet uzunligi = bilak aylanasi + 2 sm erkinlik + tugma haqi. Uchala boʻlak ham CB da buklanadi, haq 1 sm.'
   };
+  // Yagona professional lug‘at: tana o‘lchovlari, andoza chiziqlari va tutashuv juftlari.
+  // Bu lug‘at nomlash/tekshiruv sxemasi; hali mavjud bo‘lmagan konstruksiya formulalarini uydirmaydi.
+  var MEASUREMENT_DICTIONARY=[
+    {id:'Dts',group:'Tana o‘lchovlari',uz:'Orqa uzunligi',ru:'Длина спины',unit:'sm',kind:'body',meaning:'Orqa bo‘yin asosidan bel chizig‘igacha.'},
+    {id:'Dtp',group:'Tana o‘lchovlari',uz:'Old uzunligi',ru:'Длина переда',unit:'sm',kind:'body',meaning:'Yelka-bo‘yin tutashuvidan ko‘krak ustidan belgacha.'},
+    {id:'Bal',group:'Tana o‘lchovlari',uz:'Qo‘ltiq chuqurligi',ru:'Глубина проймы',unit:'sm',kind:'body',meaning:'Yelka yuqori nuqtasidan qo‘ltiq darajasigacha; o‘lchash usuli tanlangan metodikaga bog‘liq.'},
+    {id:'Uzunlik',group:'Tana o‘lchovlari',uz:'Buyum uzunligi',ru:'Длина изделия',unit:'sm',kind:'body',meaning:'Belgilangan boshlang‘ich nuqtadan buyum etagigacha.'},
+    {id:'Yeng',group:'Tana o‘lchovlari',uz:'Yeng uzunligi',ru:'Длина рукава',unit:'sm',kind:'body',meaning:'Yelka nuqtasidan bilakgacha, qo‘l holati metodikaga muvofiq.'},
+    {id:'Bilak',group:'Tana o‘lchovlari',uz:'Bilak aylanasi (yarim)',ru:'Обхват запястья / 2',unit:'sm',kind:'body',meaning:'Dastur yarim aylana qiymatini saqlaydi; to‘liq aylana kiritilsa 2 ga bo‘ling.'},
+    {id:'ArmholeFront',group:'Andoza chiziqlari',uz:'Old qo‘ltiq o‘mizi',ru:'Передняя пройма',unit:'sm',kind:'curve',meaning:'Old bo‘lakdagi yelka nuqtasidan yon/qo‘ltiq tutashuvigacha bo‘lgan egri chok.'},
+    {id:'ArmholeBack',group:'Andoza chiziqlari',uz:'Orqa qo‘ltiq o‘mizi',ru:'Задняя пройма',unit:'sm',kind:'curve',meaning:'Orqa bo‘lakdagi yelka nuqtasidan yon/qo‘ltiq tutashuvigacha bo‘lgan egri chok.'},
+    {id:'NeckFront',group:'Andoza chiziqlari',uz:'Old bo‘yin o‘mizi',ru:'Передняя горловина',unit:'sm',kind:'curve',meaning:'Old bo‘lak bo‘yin egri chizig‘i.'},
+    {id:'NeckBack',group:'Andoza chiziqlari',uz:'Orqa bo‘yin o‘mizi',ru:'Задняя горловина',unit:'sm',kind:'curve',meaning:'Orqa bo‘lak bo‘yin egri chizig‘i.'},
+    {id:'FrontEdge',group:'Andoza chiziqlari',uz:'Old bort',ru:'Борт',unit:'sm',kind:'edge',meaning:'Old ochiq chet; qaytarma, ustma-ust va ishlov haqi alohida belgilanadi.'},
+    {id:'Placket',group:'Andoza chiziqlari',uz:'Planka',ru:'Планка',unit:'sm',kind:'piece',meaning:'Alohida detal; buklama va chok haqi qatlamlari alohida bo‘lishi kerak.'},
+    {id:'Pocket',group:'Andoza chiziqlari',uz:'Cho‘ntak',ru:'Карман',unit:'sm',kind:'piece',meaning:'Cho‘ntak xaltasi, qopqoq va joylashuv belgisi alohida nomlanadi.'},
+    {id:'Lining',group:'Andoza chiziqlari',uz:'Astarlik',ru:'Подкладка',unit:'sm',kind:'piece',meaning:'Asosiy detal bilan mos keladigan alohida astar konturi.'},
+    {id:'SleeveCapFront',group:'Tutashuv nazorati',uz:'Old yeng boshi ↔ old qo‘ltiq o‘mizi',ru:'Окат рукава ↔ передняя пройма',unit:'sm',kind:'pair',meaning:'Old yeng boshi egri chizig‘i old qo‘ltiq o‘mizi bilan solishtiriladi.'},
+    {id:'SleeveCapBack',group:'Tutashuv nazorati',uz:'Orqa yeng boshi ↔ orqa qo‘ltiq o‘mizi',ru:'Окат рукава ↔ задняя пройма',unit:'sm',kind:'pair',meaning:'Orqa yeng boshi egri chizig‘i orqa qo‘ltiq o‘mizi bilan solishtiriladi.'},
+    {id:'ShoulderPair',group:'Tutashuv nazorati',uz:'Old va orqa yelka choki',ru:'Плечевые швы переда и спинки',unit:'sm',kind:'pair',meaning:'Yelka choklari uzunligi, yelka nuqtalari va burchaklari juft tekshiriladi.'},
+    {id:'SideSeamPair',group:'Tutashuv nazorati',uz:'Old va orqa yon chok',ru:'Боковые швы переда и спинки',unit:'sm',kind:'pair',meaning:'Faqat tikiladigan mos qirralar taqqoslanadi; bel/etak balandligi farqi alohida hisobga olinadi.'},
+    {id:'SleeveSeamPair',group:'Tutashuv nazorati',uz:'Yeng ichki va tashqi choklari',ru:'Внутренний и внешний швы рукава',unit:'sm',kind:'pair',meaning:'Old/orqa yeng qirralari va tirsak/bilak belgilari mosligi tekshiriladi.'},
+    {id:'CollarPair',group:'Tutashuv nazorati',uz:'Yoqa ↔ bo‘yin o‘mizi',ru:'Воротник ↔ горловина',unit:'sm',kind:'pair',meaning:'Yoqa biriktiriladigan cheti bo‘yin o‘mizi bilan moslanadi; bort ustma-ust haqi chok uzunligiga qo‘shilmaydi.'},
+    {id:'CuffPair',group:'Tutashuv nazorati',uz:'Manjet ↔ yeng pastki kengligi',ru:'Манжета ↔ низ рукава',unit:'sm',kind:'pair',meaning:'Yeng pastki ochiq cheti va manjet biriktiriladigan cheti solishtiriladi.'},
+    {id:'HemPair',group:'Tutashuv nazorati',uz:'Old va orqa etak tutashuvi',ru:'Совмещение низа переда и спинки',unit:'sm',kind:'pair',meaning:'Yon choklarda etak balandligi va belgilangan tutashuv nuqtalari mosligi tekshiriladi.'},
+    {id:'Angle',group:'Konstruktor nazorati',uz:'Burchak',ru:'Угол',unit:'gradus',kind:'numeric',meaning:'Ikki chiziq yoki nuqta yo‘nalishi orasidagi burchak.'},
+    {id:'SeamAllowance',group:'Konstruktor nazorati',uz:'Chok haqi',ru:'Припуск на шов',unit:'mm',kind:'numeric',meaning:'Har bir qirra uchun alohida qiymat; barcha choklarga bitta qiymat majburiy emas.'},
+    {id:'GradeDelta',group:'Konstruktor nazorati',uz:'Razmer bo‘yicha farq',ru:'Приращение по размерам',unit:'mm',kind:'numeric',meaning:'Har bir nuqtaning X/Y yo‘nalishidagi o‘zgarishi; universal bir xil qo‘shimcha emas.'},
+    {id:'ControlMeasure',group:'Konstruktor nazorati',uz:'Nazorat o‘lchovi',ru:'Контрольный измерительный участок',unit:'sm',kind:'numeric',meaning:'Belgilangan ikki nuqta yoki chok oralig‘ining tekshiruv uzunligi.'}
+  ];
+  var PATTERN_POINT_DICTIONARY=[
+    {id:'P_NECK_CF',uz:'Old o‘rta bo‘yin nuqtasi',ru:'Центр передней горловины'},
+    {id:'P_NECK_CB',uz:'Orqa o‘rta bo‘yin nuqtasi',ru:'Центр задней горловины'},
+    {id:'P_SHOULDER',uz:'Yelka uchi',ru:'Конец плеча'},
+    {id:'P_ARMHOLE_FRONT',uz:'Old qo‘ltiq o‘mizi nazorat nuqtasi',ru:'Контрольная точка передней проймы'},
+    {id:'P_ARMHOLE_BACK',uz:'Orqa qo‘ltiq o‘mizi nazorat nuqtasi',ru:'Контрольная точка задней проймы'},
+    {id:'P_SIDE_WAIST',uz:'Yon chok bel nuqtasi',ru:'Точка талии бокового шва'},
+    {id:'P_SIDE_HEM',uz:'Yon chok etak nuqtasi',ru:'Точка низа бокового шва'},
+    {id:'P_SLEEVE_CAP_FRONT',uz:'Old yeng boshi nazorat nuqtasi',ru:'Контрольная точка переднего оката'},
+    {id:'P_SLEEVE_CAP_BACK',uz:'Orqa yeng boshi nazorat nuqtasi',ru:'Контрольная точка заднего оката'},
+    {id:'P_SLEEVE_WRIST',uz:'Yeng bilak nuqtasi',ru:'Точка низа рукава'}
+  ];
   function validateMeasurements(m){
     var errors=[],required=FIELDS.map(function(f){return f[0];});
     if(!m||typeof m!=='object')return{ok:false,errors:['O‘lchovlar kiritilmagan']};
@@ -232,5 +274,5 @@
     var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+R(w)+'cm" height="'+R(h)+'cm" viewBox="'+R(x1)+' '+R(y1)+' '+R(w)+' '+R(h)+'"><style>'+css+'</style><rect x="'+R(x1)+'" y="'+R(y1)+'" width="'+R(w)+'" height="'+R(h)+'" fill="#fff"/>'+s.p.join('')+s.t.join('')+'</svg>';
     return{svg:svg,note:NOTES[key]||'',name:NAMES[key]||key,w:w,h:h};
   }
-  window.TC={FIELDS:FIELDS,DEFAULTS:DEFAULTS,validateMeasurements:validateMeasurements,buildSVG:buildSVG,NAMES:NAMES,NOTES:NOTES,debug:{neckInfo:neckInfo,neckFitInfo:neckFitInfo,bodiceSideSeamLengths:bodiceSideSeamLengths,armholeLengths:armholeLengths,arcPts:arcPts,plen:plen,sleeveFitInfo:sleeveFitInfo,sleeveCapGeometry:sleeveCapGeometry}};
+  window.TC={FIELDS:FIELDS,DEFAULTS:DEFAULTS,MEASUREMENT_DICTIONARY:MEASUREMENT_DICTIONARY,PATTERN_POINT_DICTIONARY:PATTERN_POINT_DICTIONARY,validateMeasurements:validateMeasurements,buildSVG:buildSVG,NAMES:NAMES,NOTES:NOTES,debug:{neckInfo:neckInfo,neckFitInfo:neckFitInfo,bodiceSideSeamLengths:bodiceSideSeamLengths,armholeLengths:armholeLengths,arcPts:arcPts,plen:plen,sleeveFitInfo:sleeveFitInfo,sleeveCapGeometry:sleeveCapGeometry}};
 })();
