@@ -3,7 +3,7 @@ name: Build TikuvCAD APK
 
 on:
   push:
-    branches: [main, feature/pro-cad-geometry-core, feature/measurement-driven-grading, feature/native-bezier-pattern-import]
+    branches: [main, feature/pro-cad-geometry-core, feature/measurement-driven-grading, feature/native-bezier-pattern-import, feature/front-back-sleeve-cap-fit]
   pull_request:
     branches: [main, feature/pro-cad-geometry-core]
   workflow_dispatch:
@@ -35,8 +35,12 @@ jobs:
       - name: Run professional CAD geometry tests
         run: node test/geometry_core_test.js
 
+      - name: Run production planning tests
+        run: node test/production_engine_test.js
+
       - name: Check CAD JavaScript syntax
         run: |
+          node --check app/assets/production-engine.js
           node --check app/assets/cad-workbench.js
           node --check app/assets/geometry-core.js
           node --check app/assets/patterns.js
@@ -54,21 +58,38 @@ jobs:
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Create temporary CI signing key
+      - name: Prepare persistent signing key (or temporary CI key)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.TIKUVCAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.TIKUVCAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.TIKUVCAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.TIKUVCAD_KEY_PASSWORD }}
         run: |
-          keytool -genkeypair -v -keystore "$RUNNER_TEMP/tikuvcad-ci.jks" \
-            -storepass ci-only-password -keypass ci-only-password \
-            -alias tikuvcad-ci -keyalg RSA -keysize 2048 -validity 2 \
-            -dname "CN=TikuvCAD CI, OU=Build, O=TikuvCAD, L=Tashkent, C=UZ"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/tikuvcad-release.jks"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/tikuvcad-release.jks" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "SIGNING_MODE=persistent" >> "$GITHUB_ENV"
+            echo "Persistent TikuvCAD signing key loaded from GitHub Actions secrets."
+          else
+            keytool -genkeypair -v -keystore "$RUNNER_TEMP/tikuvcad-ci.jks" \
+              -storepass ci-only-password -keypass ci-only-password \
+              -alias tikuvcad-ci -keyalg RSA -keysize 2048 -validity 2 \
+              -dname "CN=TikuvCAD CI, OU=Build, O=TikuvCAD, L=Tashkent, C=UZ"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/tikuvcad-ci.jks" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=ci-only-password" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=tikuvcad-ci" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=ci-only-password" >> "$GITHUB_ENV"
+            echo "SIGNING_MODE=temporary-ci-only" >> "$GITHUB_ENV"
+            echo "::warning::This APK uses a temporary CI key and cannot update an APK signed with another key."
+          fi
 
       - name: Build and sign APK
         env:
           ANDROID_API_LEVEL: "34"
           ANDROID_BUILD_TOOLS_VERSION: "34.0.0"
-          KEYSTORE_PATH: ${{ runner.temp }}/tikuvcad-ci.jks
-          KEYSTORE_PASSWORD: ci-only-password
-          KEY_ALIAS: tikuvcad-ci
-          KEY_PASSWORD: ci-only-password
         run: |
           chmod +x ./build_apk.sh
           ./build_apk.sh
@@ -76,7 +97,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TikuvCAD-debug-apk
+          name: TikuvCAD-apk
           path: TikuvCAD.apk
           if-no-files-found: error
           retention-days: 14

@@ -4,6 +4,32 @@ const src=fs.readFileSync(path.join(__dirname,'..','app','assets','patterns.js')
 const TC=new Function('window',src+'\nreturn window.TC;')({});
 const rd=v=>Math.round(v*100)/100;let fail=0;const bad=m=>{console.log('FAIL | '+m);fail++;};
 const types=Object.keys(TC.DEFAULTS),pats=Object.keys(TC.NAMES);
+const requiredTerms=['Dts','Dtp','Bal','Uzunlik','Yeng','Bilak','ArmholeFront','ArmholeBack','NeckFront','NeckBack','FrontEdge','Placket','Pocket','Lining','SleeveCapFront','SleeveCapBack','ShoulderPair','SideSeamPair','SleeveSeamPair','CollarPair','CuffPair','HemPair','Angle','SeamAllowance','GradeDelta','ControlMeasure'];
+const termIds=TC.MEASUREMENT_DICTIONARY.map(x=>x.id);
+requiredTerms.forEach(id=>{if(!termIds.includes(id))bad('professional dictionary missing '+id);});
+if(TC.PATTERN_POINT_DICTIONARY.length<10)bad('named pattern point dictionary incomplete');
+if(TC.MEASUREMENT_DICTIONARY.some(x=>!x.uz||!x.ru||!x.unit||!x.meaning))bad('dictionary entry missing bilingual label/unit/meaning');
+console.log('OK  | professional glossary: '+termIds.length+' terms, '+TC.PATTERN_POINT_DICTIONARY.length+' named pattern points');
+console.log('\\n--- named pattern-piece contours ---');
+const namedPieces=[
+ ['libos','BODICE_FRONT_OUTER','Old bo‘lak'],
+ ['libos','BODICE_BACK_OUTER','Orqa bo‘lak'],
+ ['yubka','SKIRT_FRONT_OUTER','Yubka old bo‘lak'],
+ ['yubka','SKIRT_BACK_OUTER','Yubka orqa bo‘lak'],
+ ['shim','TROUSER_FRONT_OUTER','Shim old bo‘lak'],
+ ['shim','TROUSER_BACK_OUTER','Shim orqa bo‘lak'],
+ ['yeng','SLEEVE_OUTER','Yeng'],
+ ['yoqa','COLLAR_STAND_OUTER','Yoqa stoyka'],
+ ['yoqa','COLLAR_FALL_OUTER','Yoqa bargi'],
+ ['yoqa','CUFF_OUTER','Manjet']
+];
+for(const [pattern,id,name] of namedPieces){
+ const svg=TC.buildSVG(pattern,TC.DEFAULTS.ayol).svg;
+ const ok=svg.includes('data-edge-id="'+id+'"')&&svg.includes('data-piece-name="'+name+'"')&&/data-edge-name="[^"]+"/.test(svg);
+ if(!ok)bad(pattern+' missing named contour metadata '+id);
+ else console.log('OK  | '+name+' · '+id);
+}
+
 console.log('\\n--- o‘lchovlarni tekshirish ---');
 for(const type of types){const r=TC.validateMeasurements(Object.assign({},TC.DEFAULTS[type]));if(!r.ok)bad(type+' default o‘lchovlari rad etildi: '+r.errors.join(','));else console.log('OK  | '+type+' standart o‘lchovlari qabul qilindi');}
 const invalidZero=TC.validateMeasurements(Object.assign({},TC.DEFAULTS.ayol,{Sg:0}));
@@ -26,7 +52,7 @@ for(const t of types)for(const p of pats){
 }
 console.log('\n--- bodice front/back and dart regression ---');
 const base=TC.buildSVG('libos',TC.DEFAULTS.ayol).svg;
-const edgePaths=[...base.matchAll(/<path d="([^"]*)" class="edge"\/>/g)].map(x=>x[1]);
+const edgePaths=[...base.matchAll(/<path d="([^"]*)" class="edge"[^>]*\/>/g)].map(x=>x[1]);
 const dartPaths=[...base.matchAll(/<path d="([^"]*)" class="dart"\/>/g)].map(x=>x[1]);
 if(edgePaths.length<2||edgePaths[0]===edgePaths[1])bad('front/back bodice outlines must be distinct');
 else console.log('OK  | front and back bodice outlines are distinct');
@@ -47,10 +73,53 @@ console.log('\n--- yeng boshi / old-orqa qo‘l o‘mizi uzunligi ---');
 for(const t of types){
  const fit=TC.debug.sleeveFitInfo(TC.DEFAULTS[t]);
  const values=[fit.frontArmhole,fit.backArmhole,fit.totalArmhole,fit.sleeveCap,fit.sleeveCapLeft,fit.sleeveCapRight,fit.frontEase,fit.backEase,fit.ease];
- const ok=values.every(Number.isFinite)&&fit.frontArmhole>0&&fit.backArmhole>0&&fit.sleeveCap>0&&fit.sleeveCapLeft>0&&fit.sleeveCapRight>0&&Math.abs(fit.sleeveCap-fit.sleeveCapLeft-fit.sleeveCapRight)<1e-8&&Math.abs(fit.ease-fit.frontEase-fit.backEase)<1e-8&&fit.method.indexOf('600')>=0&&fit.warning.indexOf('simmetrik')>=0;
+ const ok=values.every(Number.isFinite)&&fit.frontArmhole>0&&fit.backArmhole>0&&fit.sleeveCap>0&&fit.sleeveCapLeft>0&&fit.sleeveCapRight>0&&Math.abs(fit.sleeveCap-fit.sleeveCapLeft-fit.sleeveCapRight)<1e-8&&Math.abs(fit.ease-fit.frontEase-fit.backEase)<1e-8&&fit.method.indexOf('600')>=0&&fit.method.indexOf('iterativ')>=0&&fit.warning.indexOf('alohida Bezier')>=0;
  if(!ok)bad(t+' sleeve/armhole analysis returned invalid values');
  console.log((ok?'OK  ':'FAIL')+' | '+t+' old qo‘l o‘mizi '+rd(fit.frontArmhole)+' sm, orqa '+rd(fit.backArmhole)+' sm, yeng 1-yarmi '+rd(fit.sleeveCapLeft)+' sm, 2-yarmi '+rd(fit.sleeveCapRight)+' sm, jami farq '+rd(fit.ease)+' sm');
 }
+console.log('\n--- separate front/back sleeve cap construction ---');
+for(const t of types){
+ const fit=TC.debug.sleeveFitInfo(TC.DEFAULTS[t]);
+ const frontError=Math.abs(fit.sleeveCapLeft-fit.frontArmhole);
+ const backError=Math.abs(fit.sleeveCapRight-fit.backArmhole);
+ const shape=TC.debug.sleeveCapGeometry(TC.DEFAULTS[t]);
+ const distinct=JSON.stringify(shape.front.p1)!==JSON.stringify(shape.back.p2);
+ const svg=TC.buildSVG('yeng',TC.DEFAULTS[t]).svg;
+ const cubic=(svg.match(/ C/g)||[]).length;
+ const ok=frontError<0.02&&backError<0.02&&distinct&&cubic>=2&&fit.warning.indexOf('alohida Bezier')>=0;
+ if(!ok)bad(t+' front/back sleeve cap length or geometry mismatch');
+ console.log((ok?'OK  ':'FAIL')+' | '+t+' old yeng '+rd(fit.sleeveCapLeft)+' / '+rd(fit.frontArmhole)+' sm; orqa '+rd(fit.sleeveCapRight)+' / '+rd(fit.backArmhole)+' sm');
+}
+console.log('\n--- configurable sleeve ease and upper-arm allowance ---');
+const easeBase=Object.assign({},TC.DEFAULTS.ayol);
+const easeAdjusted=Object.assign({},easeBase,{YengYigimOld:1.2,YengYigimOrqa:2.1,YuqoriQolQoshimcha:3});
+const easeFit=TC.debug.sleeveFitInfo(easeAdjusted);
+const easeOk=Math.abs(easeFit.frontEase-1.2)<0.02&&Math.abs(easeFit.backEase-2.1)<0.02&&Math.abs(easeFit.ease-3.3)<0.03;
+if(!easeOk)bad('configured front/back sleeve ease not reflected in geometry');
+else console.log('OK  | old yig‘im '+rd(easeFit.frontEase)+' sm, orqa yig‘im '+rd(easeFit.backEase)+' sm');
+const widthBase=TC.debug.sleeveCapGeometry(easeBase).width;
+const widthAdjusted=TC.debug.sleeveCapGeometry(easeAdjusted).width;
+if(Math.abs(widthAdjusted-widthBase-1)<1e-8)console.log('OK  | yuqori qo‘l erkinligi yeng eniga qo‘shildi');
+else bad('upper-arm allowance does not change sleeve width correctly');
+const zeroEase=TC.validateMeasurements(Object.assign({},easeBase,{YengYigimOld:0,YengYigimOrqa:0}));
+if(!zeroEase.ok)bad('zero sleeve ease should be a valid configurable value');
+else console.log('OK  | 0 sm yig‘im qiymati qabul qilindi');
+const negativeEase=TC.validateMeasurements(Object.assign({},easeBase,{YengYigimOld:-1}));
+if(negativeEase.ok)bad('negative sleeve ease should be rejected');
+else console.log('OK  | manfiy yig‘im rad etildi');
 let invalidFit=false;try{TC.debug.sleeveFitInfo(Object.assign({},TC.DEFAULTS.ayol,{Sg:0}));}catch(e){invalidFit=true;}
 if(!invalidFit)bad('invalid measurements accepted by sleeve/armhole analysis');else console.log('OK  | noto‘g‘ri o‘lchov bilan yeng mosligi hisoblanmadi');
+console.log('\n--- old/orqa chok, yoqa va yeng o‘mizi nazorati ---');
+for(const t of types){
+ const m=Object.assign({},TC.DEFAULTS[t]);
+ const neck=TC.debug.neckFitInfo(m);
+ const arm=TC.debug.sleeveFitInfo(m);
+ if(!(neck.frontHalf>0&&neck.backHalf>0&&neck.fullNeckline>neck.halfPatternTotal))bad(t+' bo‘yin o‘mizi uzunligi noto‘g‘ri');
+ else console.log('OK  | '+t+' bo‘yin: old '+rd(neck.frontHalf)+' sm, orqa '+rd(neck.backHalf)+' sm, to‘liq '+rd(neck.fullNeckline)+' sm');
+ if(!(arm.frontArmhole>0&&arm.backArmhole>0&&arm.sleeveCap>0))bad(t+' yeng o‘mizi/yeng boshi uzunligi noto‘g‘ri');
+ else console.log('OK  | '+t+' yeng o‘mizi: old '+rd(arm.frontArmhole)+' sm, orqa '+rd(arm.backArmhole)+' sm');
+}
+const side=TC.debug.bodiceSideSeamLengths(Object.assign({},TC.DEFAULTS.ayol));
+if(!(side.front.total>0&&side.back.total>0&&side.difference>=0))bad('old/orqa yon chok nazorati noto‘g‘ri');
+else console.log('OK  | libos yon choklari: old '+rd(side.front.total)+' sm, orqa '+rd(side.back.total)+' sm, farq '+rd(side.difference)+' sm');
 console.log(fail===0?'\n=== ALL TESTS PASSED ===':'\n=== FAILURES: '+fail+' ===');process.exit(fail===0?0:1);
