@@ -268,11 +268,44 @@
     }
     return{ok:errors.length===0,errors:errors};
   }
+  // Tana o‘lchovlari va chizilgan konstruksiya uchun yagona nazorat hisoboti.
+  // Hisobot yarim aylanalarni to‘liq aylana ko‘rinishida ko‘rsatadi; konstruksiya natijalari
+  // mavjud soddalashtirilgan formulalarga asoslanadi va ishlab chiqarish tasdig‘i emas.
+  function measurementReport(m){
+    var check=validateMeasurements(m);
+    if(!check.ok)throw new Error(check.errors.join('; '));
+    var neck=neckFitInfo(m),sleeve=sleeveFitInfo(m),side=bodiceSideSeamLengths(m);
+    var rows=[
+      {id:'Sg',label:'Ko‘krak to‘liq aylanasi',value:m.Sg*2,unit:'sm'},
+      {id:'St',label:'Bel to‘liq aylanasi',value:m.St*2,unit:'sm'},
+      {id:'Sb',label:'Bo‘ksa to‘liq aylanasi',value:m.Sb*2,unit:'sm'},
+      {id:'Boyin',label:'Bo‘yin to‘liq aylanasi',value:m.Boyin*2,unit:'sm'},
+      {id:'YuqoriQol',label:'Yuqori qo‘l to‘liq aylanasi',value:m.YuqoriQol*2,unit:'sm'},
+      {id:'Bilak',label:'Bilak to‘liq aylanasi',value:m.Bilak*2,unit:'sm'}
+    ];
+    var checks=[
+      {id:'neck',label:'Bo‘yin o‘mizi',front:neck.frontHalf,back:neck.backHalf,total:neck.fullNeckline,unit:'sm'},
+      {id:'armhole',label:'Qo‘l o‘mizi',front:sleeve.frontArmhole,back:sleeve.backArmhole,total:sleeve.totalArmhole,unit:'sm'},
+      {id:'sleeve',label:'Yeng boshi',front:sleeve.sleeveCapLeft,back:sleeve.sleeveCapRight,total:sleeve.sleeveCap,unit:'sm'},
+      {id:'side',label:'Yon chok',front:side.front.total,back:side.back.total,difference:side.difference,unit:'sm'}
+    ];
+    var warnings=[];
+    if(Math.abs(sleeve.frontEase-m.YengYigimOld)>.05||Math.abs(sleeve.backEase-m.YengYigimOrqa)>.05)
+      warnings.push('Yeng boshi yig‘imi kiritilgan qiymat bilan mos kelmadi; egri chiziqni qayta tekshiring.');
+    if(Math.abs(side.difference)>2)
+      warnings.push('Old va orqa yon chok uzunliklari orasida 2 sm dan katta farq bor. Mos tikiladigan qirralarni CADda alohida solishtiring.');
+    if(Math.abs(neck.frontHalf-neck.backHalf)>3)
+      warnings.push('Old va orqa bo‘yin o‘mizi uzunligi farqi katta; tanlangan yoqa turini konstruktor tekshirsin.');
+    warnings.push('Bu hisobot mavjud bazaviy konstruksiya formulalaridan olingan. O‘lchov olish metodikasi, erkinlik, chok haqi va maket tikib ko‘rish alohida tasdiqlanishi shart.');
+    return {ok:true,unit:'sm',body:rows,checks:checks,warnings:warnings,
+      method:'Tana o‘lchovlari: kiritilgan yarim aylana × 2. Egri choklar: 600 segmentli Bezier yaqinlashuvi.',
+      limitation:'Hisobot o‘lchov va choklarni ko‘rsatadi; universal razmer jadvali yoki ishlab chiqarishga tayyorlik sertifikati emas.'};
+  }
   function buildSVG(key,m){
     var check=validateMeasurements(m);if(!check.ok)throw new Error(check.errors.join('; '));var res=(DRAW[key]||libos)(m),s=res.sheet,pad=8,x1=s.x1-pad,y1=s.y1-pad,w=Math.max(s.x2-s.x1+pad*2,20),h=Math.max(s.y2-s.y1+pad*2,20);
     var css='.edge{fill:#fdfefd;stroke:#12211f;stroke-width:.42;stroke-linejoin:round}.dart{fill:none;stroke:#b45309;stroke-width:.34}.fold{stroke:#b45309;stroke-width:.2;stroke-dasharray:1.2 .8}.seam{fill:none;stroke:#0f766e;stroke-width:.3;stroke-dasharray:1.4 1}.grain{stroke:#0e7490;stroke-width:.28}.grainfill{fill:#0e7490}.lbl{font-family:sans-serif;font-size:1.5px;fill:#5d716d}.panel{font-family:sans-serif;font-size:2px;font-weight:700;fill:#12211f;letter-spacing:.3px}.ttl{font-family:sans-serif;font-size:1.9px;font-weight:700;fill:#0f766e}';
     var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+R(w)+'cm" height="'+R(h)+'cm" viewBox="'+R(x1)+' '+R(y1)+' '+R(w)+' '+R(h)+'"><style>'+css+'</style><rect x="'+R(x1)+'" y="'+R(y1)+'" width="'+R(w)+'" height="'+R(h)+'" fill="#fff"/>'+s.p.join('')+s.t.join('')+'</svg>';
     return{svg:svg,note:NOTES[key]||'',name:NAMES[key]||key,w:w,h:h};
   }
-  window.TC={FIELDS:FIELDS,DEFAULTS:DEFAULTS,MEASUREMENT_DICTIONARY:MEASUREMENT_DICTIONARY,PATTERN_POINT_DICTIONARY:PATTERN_POINT_DICTIONARY,validateMeasurements:validateMeasurements,buildSVG:buildSVG,NAMES:NAMES,NOTES:NOTES,debug:{neckInfo:neckInfo,neckFitInfo:neckFitInfo,bodiceSideSeamLengths:bodiceSideSeamLengths,armholeLengths:armholeLengths,arcPts:arcPts,plen:plen,sleeveFitInfo:sleeveFitInfo,sleeveCapGeometry:sleeveCapGeometry}};
+  window.TC={FIELDS:FIELDS,DEFAULTS:DEFAULTS,MEASUREMENT_DICTIONARY:MEASUREMENT_DICTIONARY,PATTERN_POINT_DICTIONARY:PATTERN_POINT_DICTIONARY,validateMeasurements:validateMeasurements,measurementReport:measurementReport,buildSVG:buildSVG,NAMES:NAMES,NOTES:NOTES,debug:{neckInfo:neckInfo,neckFitInfo:neckFitInfo,bodiceSideSeamLengths:bodiceSideSeamLengths,armholeLengths:armholeLengths,arcPts:arcPts,plen:plen,sleeveFitInfo:sleeveFitInfo,sleeveCapGeometry:sleeveCapGeometry}};
 })();

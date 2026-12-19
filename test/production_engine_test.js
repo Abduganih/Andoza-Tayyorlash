@@ -14,4 +14,11 @@ test('BOM rejects blank and negative stock but permits omitted stock',()=>{const
 test('grade series rejects nonnumeric steps',()=>{let ok=false;try{P.gradeSeries([{x:0,y:0}],[{dx:1,dy:1}],['x']);}catch(e){ok=true;}if(!ok)throw Error('invalid size step accepted');});
 test('operation card totals labor time and sorts by sequence',()=>{const r=P.operationCard([{name:'Tikish',machine:'Overlok',minutes:1.5,sequence:2},{name:'Tayyorlash',machine:'Stol',minutes:.5,sequence:1}],20);if(r.minutesPerPiece!==2||r.totalMinutes!==40||r.operations[0].name!=='Tayyorlash')throw Error('operation routing totals/order incorrect');});
 test('operation card rejects duplicate sequence and invalid time',()=>{let a=false,b=false;try{P.operationCard([{name:'A',machine:'M',minutes:1,sequence:1},{name:'B',machine:'M',minutes:1,sequence:1}],10);}catch(e){a=true;}try{P.operationCard([{name:'A',machine:'M',minutes:0}],10);}catch(e){b=true;}if(!a||!b)throw Error('invalid operation card accepted');});
+
+test('seam comparison rejects invalid and zero-length segments',()=>{
+ let nan=false,zero=false;
+ try{P.compareSeams([{x:0,y:0},{x:NaN,y:1}],[{x:0,y:0},{x:1,y:0}],1);}catch(e){nan=true;}
+ try{P.compareSeams([{x:0,y:0},{x:0,y:0}],[{x:0,y:0},{x:1,y:0}],1);}catch(e){zero=true;}
+ if(!nan||!zero)throw Error('invalid seam geometry accepted');
+});
 console.log('ALL '+n+' PRODUCTION TESTS PASSED');

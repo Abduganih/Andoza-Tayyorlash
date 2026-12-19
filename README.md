@@ -53,3 +53,12 @@ Loyiha egasi litsenziyani alohida belgilamaguncha barcha huquqlar saqlanadi.
 - buyurtma miqdori va chiqit foizi bo‘yicha materiallar ro‘yxatini (BOM) hisoblash.
 
 Marker natijasi hozircha haqiqiy egri konturlarni joylashtiruvchi nesting emas: u kiritilgan en/bo‘y chegaralaridan foydalanadi. Tanda yo‘nalishi va mato naqshini to‘liq hisobga olish, avtomatik kontur nesting, barcha kiyim konstruktori formulalari, professional 3D draping va AI rasm tahlili alohida ishlab chiqish hamda haqiqiy namuna sinovini talab qiladi. Bu funksiyalar mavjud deb ko‘rsatilmaydi.
+
+
+## Kontur marker prototipi
+
+`nesting-engine.js` ko‘pburchak konturlarni tekshiradi, miqdor va tanda yo‘nalishini hisobga oladi, panjara-qadamli joylashtirish va taxminiy mato sarfini qaytaradi. Bu hali sanoat darajasidagi optimallashtirilgan nesting emas; qidiruv qadami va cheklangan aylantirish sabab eng yaxshi yechim kafolatlanmaydi. Ishlab chiqarishdan oldin marker natijasini tekshirish zarur.
+
+
+### Andoza sifat nazorati
+CAD sifat nazorati yopiq konturlar geometriyasini, takroriy IDlarni, nol uzunlikdagi tanda chizig‘ini, tanda chizig‘ining detal ichida joylashishini va kertikning konturga yaqinligini tekshiradi. Bu avtomatik tekshiruv konstruktiv o‘lchamlar, chok haqi va tikilgan namunani andazachi tasdiqlashining o‘rnini bosmaydi.

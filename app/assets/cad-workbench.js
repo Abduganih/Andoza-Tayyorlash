@@ -127,10 +127,10 @@ function onDown(e){if(e.button!==0)return;var p=screenPoint(e);p=G.point((p.x-st
   var best=null;
   for(var k=0;k<pts.length;k++){var a=pts[k],b=pts[(k+1)%pts.length],pr=G.projectPoint(p,a,b,true);if(!best||pr.distance<best.distance)best={distance:pr.distance,point:pr.point,edge:k,a:a,b:b};}
   if(!best||best.distance>8){el('cadStatus').textContent='Kontur chetiga yaqinroq bosing';return;}
-  add({type:'notch',p:best.point,angle:Math.atan2(best.b.y-best.a.y,best.b.x-best.a.x)});
+  add({type:'notch',p:best.point,angle:Math.atan2(best.b.y-best.a.y,best.b.x-best.a.x),parentPieceId:it.id});
   el('cadStatus').textContent='Kertik egri konturga joylashtirildi';return;
  }
- if(state.tool==='grainline'){state.pending.push(p);if(state.pending.length===2){add({type:'grainline',a:state.pending[0],b:state.pending[1]});state.pending=[];}draw();return;}
+ if(state.tool==='grainline'){state.pending.push(p);if(state.pending.length===2){var owner=state.items.find(function(x){return x.id===state.selected&&(x.type==='polygon'||(x.type==='bezierPath'&&x.closed));});add({type:'grainline',a:state.pending[0],b:state.pending[1],parentPieceId:owner?owner.id:null});state.pending=[];}draw();return;}
  if(state.tool==='measure'){state.pending.push(p);if(state.pending.length===2){var d=G.distance(state.pending[0],state.pending[1]);el('cadStatus').textContent='Masofa: '+mm(d)+' mm ('+mm(d/10)+' sm)';state.pending=[];}draw();return;}
 }
 function onMove(e){if(state.tool!=='select')return;if(state.dragStart&&state.selected){var p=screenPoint(e);p=G.point((p.x-state.pan.x)/state.zoom,(p.y-state.pan.y)/state.zoom);var dx=p.x-state.dragStart.x,dy=p.y-state.dragStart.y,it=state.items.find(function(x){return x.id===state.selected;});if(it){if(!state.dragChanged&&(Math.abs(dx)+Math.abs(dy)>.15)){state.undo.push(JSON.stringify(state.items.map(function(x){return x.id===it.id?state.dragOriginal:x;})));if(state.undo.length>80)state.undo.shift();state.redo=[];state.dragChanged=true;}if(state.dragChanged){if(it.type==='point')it.p=G.add(state.dragOriginal.p,G.point(dx,dy));else if(it.type==='line'||it.type==='grainline'){it.a=G.add(state.dragOriginal.a,G.point(dx,dy));it.b=G.add(state.dragOriginal.b,G.point(dx,dy));}else if(it.type==='notch')it.p=G.add(state.dragOriginal.p,G.point(dx,dy));else if(it.type==='bezierPath')mapBezierPath(it,function(q){return G.add(q,G.point(dx,dy));});else it.p=state.dragOriginal.p.map(function(q){return G.add(q,G.point(dx,dy));});draw();updateProps();}}}else if(state.dragPan){state.pan.x=state.dragPan.pan.x+(e.clientX-state.dragPan.x);state.pan.y=state.dragPan.pan.y+(e.clientY-state.dragPan.y);draw();}}
@@ -214,7 +214,9 @@ function importPatternSvg(svgText,label){
  snap();next.forEach(function(it){it.id='D'+state.seq++;state.items.push(it);});
  state.selected=next.find(function(x){return x.type==='bezierPath';}).id;
  draw();updateProps();el('cadStatus').textContent=next.filter(function(x){return x.type==='bezierPath';}).length+' ta andoza detali CADga olindi · har detal alohida rangda · o‘lchov cm → mm (×10)';
-}root.TikuvCADCAD={importPatternSvg:importPatternSvg};
+}
+function getClosedContours(){var out=[];state.items.forEach(function(it){if((it.type==='bezierPath'&&it.closed)||it.type==='polygon'){var pts=pathFor(it);if(!pts||pts.length<3)return;var clean=G.cleanContourPoints(pts,.01);G.validatePolygon(clean);out.push({name:String(it.pieceName||it.label||it.id||('Detal '+(out.length+1))),quantity:1,grainline:'fixed',allowRotate:false,contour:clean.map(function(p){return{x:Number(p.x.toFixed(3)),y:Number(p.y.toFixed(3))};})});}});return out;}
+root.TikuvCADCAD={importPatternSvg:importPatternSvg,getClosedContours:getClosedContours,getItems:function(){return clone(state.items);}};
 
 function save(){var data=JSON.stringify({version:1,units:'mm',items:state.items,seq:state.seq,referenceImage:state.referenceImage},null,2);localStorage.setItem('tikuvcad.cad.v1',data);el('cadStatus').textContent='Loyiha qurilmada saqlandi';}
 function exportDxf(){
