@@ -22,7 +22,7 @@ function draw(){
  var bg=svgEl('rect',{x:-5000,y:-5000,width:10000,height:10000,fill:'url(#cadBigGrid)'});s.appendChild(bg);
  var group=svgEl('g',{transform:'translate('+state.pan.x+' '+state.pan.y+') scale('+state.zoom+')'});s.appendChild(group);
  state.items.forEach(function(it){
-  var a={fill:'none',stroke:it.id===state.selected?'#e05252':'#142f35','stroke-width':it.id===state.selected?1.8:1.15,'vector-effect':'non-scaling-stroke','data-id':it.id};
+  var palette=['#25d9c5','#f4bd50','#83aaff','#e58bd5','#a4e66e','#ff9876','#65c8f2','#d6a4ff'];var pieceColor=palette[Number.isInteger(it.pieceIndex)?it.pieceIndex%palette.length:0];var a={fill:'none',stroke:it.id===state.selected?'#ffffff':pieceColor,'stroke-width':it.id===state.selected?2.2:1.35,'vector-effect':'non-scaling-stroke','data-id':it.id};
   var n;
   if(it.type==='point'){n=svgEl('circle',{cx:it.p.x,cy:it.p.y,r:1.5,fill:'#0f766e',stroke:'#fff','stroke-width':'.5','data-id':it.id});}
   else if(it.type==='line'){n=svgEl('line',Object.assign(a,{x1:it.a.x,y1:it.a.y,x2:it.b.x,y2:it.b.y}));}
@@ -154,7 +154,7 @@ function importPatternSvg(svgText,label){
    try{segments=G.parseSvgPath(d);}catch(err){throw Error('Detal '+(index+1)+' egri chizig‘i o‘qilmadi: '+err.message);}
    function transform(p){return rootPoint(path,p.x,p.y);}
    segments.forEach(function(seg){if(seg.type==='L'){seg.p0=transform(seg.p0);seg.p1=transform(seg.p1);}else{seg.p0=transform(seg.p0);seg.p1=transform(seg.p1);seg.p2=transform(seg.p2);seg.p3=transform(seg.p3);}});
-   if(segments.length){var item={type:'bezierPath',segments:segments,closed:closed,label:(label||'Andoza')+' · detal '+(index+1)};if(closed){try{G.validatePolygon(pathFor(item));}catch(validationError){throw Error('Detal '+(index+1)+' konturi yaroqsiz: '+validationError.message);}}next.push(item);}
+   if(segments.length){var item={type:'bezierPath',segments:segments,closed:closed,label:(label||'Andoza')+' · detal '+(index+1),pieceIndex:index,pieceName:(path.closest('[data-piece-name]')&&path.closest('[data-piece-name]').getAttribute('data-piece-name'))||('Detal '+(index+1))};if(closed){try{G.validatePolygon(pathFor(item));}catch(validationError){throw Error('Detal '+(index+1)+' konturi yaroqsiz: '+validationError.message);}}next.push(item);}
   });
   live.querySelectorAll('line.grain').forEach(function(line){
    var a=rootPoint(line,Number(line.getAttribute('x1')),Number(line.getAttribute('y1')));
@@ -166,7 +166,7 @@ function importPatternSvg(svgText,label){
  }finally{live.remove();}
  snap();next.forEach(function(it){it.id='D'+state.seq++;state.items.push(it);});
  state.selected=next.find(function(x){return x.type==='bezierPath';}).id;
- draw();updateProps();el('cadStatus').textContent=next.filter(function(x){return x.type==='bezierPath';}).length+' ta detal CADga olindi · aniq cm → mm (×10)';
+ draw();updateProps();el('cadStatus').textContent=next.filter(function(x){return x.type==='bezierPath';}).length+' ta andoza detali CADga olindi · har detal alohida rangda · o‘lchov cm → mm (×10)';
 }root.TikuvCADCAD={importPatternSvg:importPatternSvg};
 
 function save(){var data=JSON.stringify({version:1,units:'mm',items:state.items,seq:state.seq},null,2);localStorage.setItem('tikuvcad.cad.v1',data);el('cadStatus').textContent='Loyiha qurilmada saqlandi';}
