@@ -178,7 +178,7 @@
     libos:'Old va orqa boʻlaklar alohida chiziladi. Koʻkrak erkinligi +4 sm, bel +1 sm, boʻksa +3 sm qoʻshilgan. Yelka va yon choklar 1 sm, boʻyin va qoʻl oʻmizi 0,7–1 sm haq qoldirib kesiladi.',
     yubka:'Bel ichlari (dart) yon chok bilan birga belning ortiqchasini yopadi. Yon chok uchun 1,5 sm, bel uchun 1 sm, etak uchun 3–4 sm haq qoldiriladi.',
     shim:'Oldi va orqa boʻlaklar alohida. Qadam kengaytmasi va oʻtirish chuqurligi boʻyicha nazorat chizigʻini tekshiring. Bel bogʻich uchun 3–4 sm qoʻshimcha kerak boʻladi.',
-    yeng:'Yeng boshi qoʻl oʻmizi uzunligiga mos boʻlishi shart: yigʻma miqdori 2–4 sm oraligʻida boʻlsin. Yonma-yon choklar 1 sm haq bilan.',
+    yeng:'Old va orqa yeng boshi qoʻl oʻmiziga alohida moslanadi; hozir yigʻim 0 sm. Model va matoga kerakli yigʻimni andazachi belgilaydi va maketda tekshiradi. Yonma-yon choklar 1 sm haq bilan.',
     yoqa:'Stoykaning pastki choki boʻyin chokining yarmiga teng (bargacha tugma haqi qoʻshilgan) — shuning uchun yoqa boʻyinga aniq oʻtiradi. Bargning pastki choki stoyka yuqori chokiga mos. Manjet uzunligi = bilak aylanasi + 2 sm erkinlik + tugma haqi. Uchala boʻlak ham CB da buklanadi, haq 1 sm.'
   };
   function validateMeasurements(m){
