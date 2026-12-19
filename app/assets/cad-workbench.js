@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 var G=root.TikuvCADGeometry;if(!G)return;
-var state={tool:'select',items:[],selected:null,pending:[],undo:[],redo:[],zoom:1,pan:{x:0,y:0},seq:1,snap:true,hiddenItems:{}};
+var state={tool:'select',items:[],selected:null,pending:[],undo:[],redo:[],zoom:1,pan:{x:0,y:0},seq:1,snap:true,hiddenItems:{},referenceImage:null};
 var el=function(id){return document.getElementById(id);},NS='http://www.w3.org/2000/svg';
 function clone(v){return JSON.parse(JSON.stringify(v));}
 function snap(){state.undo.push(JSON.stringify(state.items));if(state.undo.length>80)state.undo.shift();state.redo=[];}
@@ -51,6 +51,11 @@ function draw(){
  var defs=svgEl('defs');var pat=svgEl('pattern',{id:'cadGrid',width:'10',height:'10',patternUnits:'userSpaceOnUse'});pat.appendChild(svgEl('path',{d:'M 10 0 L 0 0 0 10',fill:'none',stroke:'#263c50','stroke-width':'.35'}));defs.appendChild(pat);
  var big=svgEl('pattern',{id:'cadBigGrid',width:'100',height:'100',patternUnits:'userSpaceOnUse'});big.appendChild(svgEl('rect',{width:'100',height:'100',fill:'url(#cadGrid)'}));big.appendChild(svgEl('path',{d:'M 100 0 L 0 0 0 100',fill:'none',stroke:'#3b566b','stroke-width':'1'}));defs.appendChild(big);s.appendChild(defs);
  var bg=svgEl('rect',{x:-5000,y:-5000,width:10000,height:10000,fill:'url(#cadBigGrid)'});s.appendChild(bg);
+ if(state.referenceImage){
+ var iw=state.referenceImage.widthMm,ih=iw*state.referenceImage.height/state.referenceImage.width;
+ var image=svgEl('image',{x:0,y:0,width:iw,height:ih,href:state.referenceImage.data,'xlink:href':state.referenceImage.data,opacity:state.referenceImage.opacity||.35,preserveAspectRatio:'none'});
+ image.style.pointerEvents='none';s.appendChild(image);
+ }
  var group=svgEl('g',{transform:'translate('+state.pan.x+' '+state.pan.y+') scale('+state.zoom+')'});s.appendChild(group);
  state.items.forEach(function(it,index){
   if(state.hiddenItems[it.id])return;
@@ -201,7 +206,7 @@ function importPatternSvg(svgText,label){
  draw();updateProps();el('cadStatus').textContent=next.filter(function(x){return x.type==='bezierPath';}).length+' ta andoza detali CADga olindi · har detal alohida rangda · o‘lchov cm → mm (×10)';
 }root.TikuvCADCAD={importPatternSvg:importPatternSvg};
 
-function save(){var data=JSON.stringify({version:1,units:'mm',items:state.items,seq:state.seq},null,2);localStorage.setItem('tikuvcad.cad.v1',data);el('cadStatus').textContent='Loyiha qurilmada saqlandi';}
+function save(){var data=JSON.stringify({version:1,units:'mm',items:state.items,seq:state.seq,referenceImage:state.referenceImage},null,2);localStorage.setItem('tikuvcad.cad.v1',data);el('cadStatus').textContent='Loyiha qurilmada saqlandi';}
 function exportDxf(){
  if(!state.items.length){el('cadStatus').textContent='DXF eksporti uchun chizma yo‘q';return;}
  try{
@@ -210,10 +215,25 @@ function exportDxf(){
   el('cadStatus').textContent='DXF R2000 eksport qilindi · birlik millimetr · Bezier egri chiziqlar SPLINE sifatida saqlandi';
  }catch(e){el('cadStatus').textContent='DXF eksport xatosi: '+e.message;}
 }
-function exportProject(){var data=JSON.stringify({version:1,units:'mm',items:state.items,seq:state.seq},null,2),blob=new Blob([data],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tikuvcad-loyiha.json';a.click();URL.revokeObjectURL(a.href);}
-function openFile(file){var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!validProject(d))throw Error('Loyiha formati, detal raqamlari yoki geometriya qiymatlari noto‘g‘ri');snap();state.items=d.items;state.hiddenItems={};state.seq=d.seq||state.items.length+1;state.selected=null;draw();updateProps();el('cadStatus').textContent='Loyiha ochildi';}catch(e){el('cadStatus').textContent='Fayl ochilmadi: '+e.message;}};r.readAsText(file);}
+function exportProject(){var data=JSON.stringify({version:1,units:'mm',items:state.items,seq:state.seq,referenceImage:state.referenceImage},null,2),blob=new Blob([data],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tikuvcad-loyiha.json';a.click();URL.revokeObjectURL(a.href);}
+function openFile(file){var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!validProject(d))throw Error('Loyiha formati, detal raqamlari yoki geometriya qiymatlari noto‘g‘ri');snap();state.items=d.items;state.hiddenItems={};state.referenceImage=d.referenceImage||null;state.seq=d.seq||state.items.length+1;state.selected=null;draw();updateProps();el('cadStatus').textContent='Loyiha ochildi';}catch(e){el('cadStatus').textContent='Fayl ochilmadi: '+e.message;}};r.readAsText(file);}
 function init(){if(!el('cadSvg'))return;var saved;try{saved=JSON.parse(localStorage.getItem('tikuvcad.cad.v1')||'null');if(validProject(saved)){state.items=saved.items;state.seq=saved.seq||1;}}catch(e){}
  document.querySelectorAll('[data-cad-tool]').forEach(function(b){b.addEventListener('click',function(){setTool(b.dataset.cadTool);});});
+ el('cadImageFile').onchange=function(e){
+ var file=e.target.files&&e.target.files[0];if(!file)return;
+ if(!/^image\\/(png|jpeg|webp)$/.test(file.type)){el('cadStatus').textContent='PNG, JPG yoki WEBP rasm tanlang';e.target.value='';return;}
+ var reader=new FileReader();reader.onload=function(){
+  var img=new Image();img.onload=function(){
+   var width=Number(el('cadImageWidth').value);
+   if(!Number.isFinite(width)||width<10||width>2000){el('cadStatus').textContent='Rasm eni 10–2000 mm oralig‘ida bo‘lsin';return;}
+   state.referenceImage={data:reader.result,width:img.naturalWidth,height:img.naturalHeight,widthMm:width,opacity:Number(el('cadImageOpacity').value)/100};
+   draw();el('cadStatus').textContent='Andoza rasmi fon sifatida qo‘shildi · eni '+mm(width)+' mm. Ustidan CAD chiziqlarini chizing; DXFga fon rasmi kirmaydi.';
+  };img.onerror=function(){el('cadStatus').textContent='Rasm ochilmadi';};img.src=reader.result;
+ };reader.readAsDataURL(file);e.target.value='';
+ };
+ el('cadImportImage').onclick=function(){el('cadImageFile').click();};
+ el('cadImageOpacity').oninput=function(){if(state.referenceImage){state.referenceImage.opacity=Number(this.value)/100;draw();}};
+ el('cadImageRemove').onclick=function(){state.referenceImage=null;draw();el('cadStatus').textContent='Fon rasmi olib tashlandi';};
  el('cadSvg').addEventListener('pointerdown',onDown);el('cadSvg').addEventListener('pointermove',onMove);window.addEventListener('pointerup',onUp);
  el('cadSeamCheck').onclick=checkSeams;el('cadFinishPoly').onclick=finishPolygon;el('cadSnap').onclick=function(){state.snap=!state.snap;el('cadSnap').classList.toggle('active',state.snap);el('cadStatus').textContent=state.snap?'Snap yoqilgan · 1 mm panjara':'Snap o‘chirilgan';};el('cadUndo').onclick=undo;el('cadRedo').onclick=redo;el('cadOffsetBtn').onclick=offset;el('cadRotate').onclick=function(){transformSelected('rotate',el('cadRotateAngle').value);};el('cadMirrorX').onclick=function(){transformSelected('mirrorX');};el('cadMirrorY').onclick=function(){transformSelected('mirrorY');};el('cadSave').onclick=save;el('cadExport').onclick=exportSvg;el('cadExportDxf').onclick=exportDxf;el('cadProject').onclick=exportProject;el('cadOpen').onclick=function(){el('cadFile').click();};el('cadFile').onchange=function(e){if(e.target.files[0])openFile(e.target.files[0]);e.target.value='';};
  el('cadZoomIn').onclick=function(){state.zoom=Math.min(8,state.zoom*1.2);draw();};el('cadZoomOut').onclick=function(){state.zoom=Math.max(.2,state.zoom/1.2);draw();};el('cadFit').onclick=function(){state.zoom=1;state.pan={x:0,y:0};draw();};
