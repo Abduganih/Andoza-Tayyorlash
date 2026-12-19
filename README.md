@@ -42,3 +42,14 @@ Lokal yigʻish uchun Android SDK, JDK va zip utilitasi kerak. `ANDROID_HOME` yok
 
 ## Litsenziya
 Loyiha egasi litsenziyani alohida belgilamaguncha barcha huquqlar saqlanadi.
+
+## Ishlab chiqarish rejalashtirish (yangi modul)
+
+`production-engine.js` quyidagilarni bajaradi:
+- andoza nuqtalariga o‘lchov farqi bo‘yicha X/Y gradatsiya qoidalarini qo‘llash;
+- ikki chokning uzunligini solishtirish va ruxsat etilgan farqni tekshirish;
+- detal o‘lchamlari bo‘yicha qatorli, to‘g‘ri-to‘rtburchak taxminiy marker joylashtirish;
+- buyurtmani bichish partiyalariga bo‘lish;
+- buyurtma miqdori va chiqit foizi bo‘yicha materiallar ro‘yxatini (BOM) hisoblash.
+
+Marker natijasi hozircha haqiqiy egri konturlarni joylashtiruvchi nesting emas: u kiritilgan en/bo‘y chegaralaridan foydalanadi. Tanda yo‘nalishi va mato naqshini to‘liq hisobga olish, avtomatik kontur nesting, barcha kiyim konstruktori formulalari, professional 3D draping va AI rasm tahlili alohida ishlab chiqish hamda haqiqiy namuna sinovini talab qiladi. Bu funksiyalar mavjud deb ko‘rsatilmaydi.
