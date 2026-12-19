@@ -23,7 +23,7 @@ function renderSleeveFit(){
  if(state.pat!=='libos'&&state.pat!=='yeng'){box.textContent='Bu nazorat Libos asosi yoki Yeng tanlanganda ko‘rsatiladi.';return;}
  try{
   var f=TC.debug.sleeveFitInfo(state.m),rd=function(v){return Math.round(v*100)/100;};
-  var status='Old va orqa yeng boshi qo‘l o‘miziga alohida moslandi. Hozirgi yig‘im '+rd(f.ease)+' sm; kerakli yig‘imni model va matoga qarab andazachi belgilashi kerak.';
+  var status='Sozlangan yig‘im: old '+rd(f.frontEase)+' sm, orqa '+rd(f.backEase)+' sm. Yuqori qo‘l erkinligi: '+rd(state.m.YuqoriQolQoshimcha)+' sm. Qiymatlarni mato va modelga qarab kiriting; maketda tekshiring.';
   box.innerHTML='<div class="grid"><div><b>Old qo‘l o‘mizi</b><br>'+rd(f.frontArmhole)+' sm</div><div><b>Orqa qo‘l o‘mizi</b><br>'+rd(f.backArmhole)+' sm</div><div><b>Old yeng boshi</b><br>'+rd(f.sleeveCapLeft)+' sm</div><div><b>Orqa yeng boshi</b><br>'+rd(f.sleeveCapRight)+' sm</div><div><b>Jami qo‘l o‘mizi</b><br>'+rd(f.totalArmhole)+' sm</div><div><b>Jami yeng boshi</b><br>'+rd(f.sleeveCap)+' sm</div></div><p><b>Old yeng boshi va old qo‘l o‘mizi farqi:</b> '+(f.frontEase>=0?'+':'')+rd(f.frontEase)+' sm</p><p><b>Orqa yeng boshi va orqa qo‘l o‘mizi farqi:</b> '+(f.backEase>=0?'+':'')+rd(f.backEase)+' sm</p><p><b>Jami farq:</b> '+(f.ease>=0?'+':'')+rd(f.ease)+' sm</p><p>'+status+'</p><p><b>Eslatma:</b> '+f.warning+'</p>';
  }catch(e){box.textContent='Hisoblash xatosi: '+e.message;}
 }
