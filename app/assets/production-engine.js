@@ -26,6 +26,22 @@ function markerLayout(pieces,fabricWidth,options){
 }
 function cuttingBatches(orderQty,batchSize){var q=whole(orderQty,'Buyurtma miqdori',1),b=whole(batchSize,'Partiya miqdori',1);var out=[];for(var left=q,index=1;left>0;left-=b,index++)out.push({batch:index,quantity:Math.min(left,b)});return out;}
 function billOfMaterials(items,orderQty){var q=whole(orderQty,'Buyurtma miqdori',1);if(!Array.isArray(items))throw new Error('Materiallar ro‘yxati kerak');return items.map(function(x){var per=num(x.perUnit,'Bir dona sarfi',0);var waste=num(x.waste===undefined?0:x.waste,'Chiqit foizi',0),required=per*q*(1+waste/100),unitCost=num(x.unitCost===undefined?0:x.unitCost,'Birlik narxi',0),stock=x.stock===undefined||x.stock===''?null:num(x.stock,'Ombordagi qoldiq',0);return{name:String(x.name||'Material'),unit:String(x.unit||'dona'),perUnit:per,total:per*q,waste:waste,required:required,unitCost:unitCost,estimatedCost:required*unitCost,stock:stock,shortage:stock===null?null:Math.max(0,required-stock)};});}
-root.TikuvCADProduction={gradePoints:gradePoints,gradeSeries:gradeSeries,compareSeams:compareSeams,markerLayout:markerLayout,cuttingBatches:cuttingBatches,billOfMaterials:billOfMaterials,polyLength:polyLength};
+function operationCard(operations,orderQty){
+ var quantity=whole(orderQty,'Buyurtma miqdori',1);
+ if(!Array.isArray(operations)||!operations.length)throw new Error('Tikuv operatsiyalari ro‘yxati bo‘sh');
+ var seen={},items=operations.map(function(op,index){
+  var name=String(op.name||'').trim(),machine=String(op.machine||'').trim();
+  if(!name)throw new Error((index+1)+'-operatsiya nomi kiritilmagan');
+  if(!machine)throw new Error((index+1)+'-operatsiya mashinasi kiritilmagan');
+  var minutes=num(op.minutes,'Operatsiya daqiqasi',0.001);
+  var seq=op.sequence===undefined?index+1:whole(op.sequence,'Operatsiya tartibi',1);
+  if(seen[seq])throw new Error('Operatsiya tartib raqami takrorlangan: '+seq);
+  seen[seq]=true;
+  return{sequence:seq,name:name,machine:machine,minutesPerPiece:minutes,totalMinutes:minutes*quantity};
+ }).sort(function(a,b){return a.sequence-b.sequence;});
+ var perPiece=items.reduce(function(s,x){return s+x.minutesPerPiece;},0);
+ return{operations:items,orderQuantity:quantity,minutesPerPiece:perPiece,totalMinutes:perPiece*quantity,totalHours:perPiece*quantity/60,estimatedPiecesPerHour:perPiece?60/perPiece:0};
+}
+root.TikuvCADProduction={gradePoints:gradePoints,gradeSeries:gradeSeries,compareSeams:compareSeams,markerLayout:markerLayout,cuttingBatches:cuttingBatches,billOfMaterials:billOfMaterials,operationCard:operationCard,polyLength:polyLength};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.TikuvCADProduction;
 })(typeof window!=='undefined'?window:globalThis);
