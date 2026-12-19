@@ -1,0 +1,28 @@
+/* TikuvCAD production engine: deterministic planning helpers. Units: mm unless noted. */
+(function(root){
+'use strict';
+function num(v,name,min){var n=Number(v);if(!Number.isFinite(n)||n<(min||0))throw new Error(name+' qiymati noto‘g‘ri');return n;}
+function gradePoints(points,rules,delta){if(!Array.isArray(points)||!Array.isArray(rules))throw new TypeError('Gradatsiya nuqtalari va qoidalari kerak');delta=Number(delta);if(!Number.isFinite(delta))throw new Error('Razmer farqi son bo‘lishi kerak');return points.map(function(p,i){var r=rules[i]||{};return{x:p.x+Number(r.dx||0)*delta,y:p.y+Number(r.dy||0)*delta};});}
+function compareSeams(a,b,tolerance){if(!Array.isArray(a)||!Array.isArray(b)||a.length<2||b.length<2)throw new Error('Har bir chok kamida 2 nuqtadan iborat bo‘lsin');var la=polyLength(a),lb=polyLength(b),diff=Math.abs(la-lb),tol=num(tolerance,'Ruxsat',0);return{first:la,second:lb,difference:diff,tolerance:tol,match:diff<=tol};}
+function polyLength(p){var n=0;for(var i=1;i<p.length;i++)n+=Math.hypot(p[i].x-p[i-1].x,p[i].y-p[i-1].y);return n;}
+function markerLayout(pieces,fabricWidth,options){
+ options=options||{};var width=num(fabricWidth,'Mato eni',1),gap=num(options.gap===undefined?5:options.gap,'Detal oralig‘i',0),allowRotate=options.allowRotate!==false;
+ if(!Array.isArray(pieces)||!pieces.length)throw new Error('Marker uchun detallar ro‘yxati bo‘sh');
+ var expanded=[];pieces.forEach(function(p){var w=num(p.width,'Detal eni',.01),h=num(p.height,'Detal bo‘yi',.01),q=Math.floor(num(p.quantity===undefined?1:p.quantity,'Miqdor',1));for(var i=0;i<q;i++)expanded.push({name:String(p.name||'Detal'),w:w,h:h,rotate:allowRotate&&p.grainline!=='fixed'});});
+ expanded.sort(function(a,b){return Math.max(b.w,b.h)-Math.max(a.w,a.h);});
+ var rows=[],placed=[],row=null;
+ expanded.forEach(function(p){var opts=[{w:p.w,h:p.h,rot:false}];if(p.rotate&&p.w!==p.h)opts.push({w:p.h,h:p.w,rot:true});var choice=null;
+ opts.forEach(function(o){if(o.w>width)return;var need=o.w+(row&&row.items.length?gap:0);if(row&&row.used+need<=width){var score=Math.max(row.h,o.h)*width-(row.h*row.used+o.h*need);if(!choice||score<choice.score)choice={row:row,o:o,score:score};}});
+ if(!choice){opts.forEach(function(o){if(o.w<=width&&(!choice||o.h<choice.o.h))choice={row:null,o:o,score:0};});}
+ if(!choice)throw new Error(p.name+' detal mato eniga sig‘maydi');
+ if(!choice.row){row={y:rows.reduce(function(s,r){return s+r.h+gap;},0),h:0,used:0,items:[]};rows.push(row);}
+ var x=row.used+(row.items.length?gap:0);row.items.push({name:p.name,x:x,y:row.y,width:choice.o.w,height:choice.o.h,rotated:choice.o.rot});row.used=x+choice.o.w;row.h=Math.max(row.h,choice.o.h);
+ });
+ var length=rows.reduce(function(s,r){return Math.max(s,r.y+r.h);},0),area=expanded.reduce(function(s,p){return s+p.w*p.h;},0),util=length?area/(width*length)*100:0;
+ rows.forEach(function(r){placed=placed.concat(r.items);});
+ return{fabricWidth:width,length:length,area:area,fabricArea:width*length,utilization:util,waste:Math.max(0,100-util),rows:rows,placements:placed,quantity:expanded.length,method:'Qatorli taxminiy joylashtirish · haqiqiy kontur nesting emas'};
+}
+function cuttingBatches(orderQty,batchSize){var q=Math.floor(num(orderQty,'Buyurtma miqdori',1)),b=Math.floor(num(batchSize,'Partiya miqdori',1));var out=[];for(var left=q,index=1;left>0;left-=b,index++)out.push({batch:index,quantity:Math.min(left,b)});return out;}
+function billOfMaterials(items,orderQty){var q=num(orderQty,'Buyurtma miqdori',1);if(!Array.isArray(items))throw new Error('Materiallar ro‘yxati kerak');return items.map(function(x){var per=num(x.perUnit,'Bir dona sarfi',0);return{name:String(x.name||'Material'),unit:String(x.unit||'dona'),perUnit:per,total:per*q,waste:Number(x.waste||0),required:per*q*(1+Number(x.waste||0)/100)};});}
+root.TikuvCADProduction={gradePoints:gradePoints,compareSeams:compareSeams,markerLayout:markerLayout,cuttingBatches:cuttingBatches,billOfMaterials:billOfMaterials,polyLength:polyLength};
+})(typeof window!=='undefined'?window:globalThis);
