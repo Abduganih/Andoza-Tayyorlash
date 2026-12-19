@@ -47,7 +47,7 @@ console.log('\n--- yeng boshi / old-orqa qo‘l o‘mizi uzunligi ---');
 for(const t of types){
  const fit=TC.debug.sleeveFitInfo(TC.DEFAULTS[t]);
  const values=[fit.frontArmhole,fit.backArmhole,fit.totalArmhole,fit.sleeveCap,fit.sleeveCapLeft,fit.sleeveCapRight,fit.frontEase,fit.backEase,fit.ease];
- const ok=values.every(Number.isFinite)&&fit.frontArmhole>0&&fit.backArmhole>0&&fit.sleeveCap>0&&fit.sleeveCapLeft>0&&fit.sleeveCapRight>0&&Math.abs(fit.sleeveCap-fit.sleeveCapLeft-fit.sleeveCapRight)<1e-8&&Math.abs(fit.ease-fit.frontEase-fit.backEase)<1e-8&&fit.method.indexOf('600')>=0&&fit.warning.indexOf('simmetrik')>=0;
+ const ok=values.every(Number.isFinite)&&fit.frontArmhole>0&&fit.backArmhole>0&&fit.sleeveCap>0&&fit.sleeveCapLeft>0&&fit.sleeveCapRight>0&&Math.abs(fit.sleeveCap-fit.sleeveCapLeft-fit.sleeveCapRight)<1e-8&&Math.abs(fit.ease-fit.frontEase-fit.backEase)<1e-8&&fit.method.indexOf('600')>=0&&fit.method.indexOf('iterativ')>=0&&fit.warning.indexOf('alohida Bezier')>=0;
  if(!ok)bad(t+' sleeve/armhole analysis returned invalid values');
  console.log((ok?'OK  ':'FAIL')+' | '+t+' old qo‘l o‘mizi '+rd(fit.frontArmhole)+' sm, orqa '+rd(fit.backArmhole)+' sm, yeng 1-yarmi '+rd(fit.sleeveCapLeft)+' sm, 2-yarmi '+rd(fit.sleeveCapRight)+' sm, jami farq '+rd(fit.ease)+' sm');
 }
