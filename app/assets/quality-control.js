@@ -20,7 +20,7 @@ function audit(items,G){
     var pts=it.type==='polygon'?it.p:G.flattenBezierPath(it.segments,.05);
     var clean=G.cleanContourPoints(pts,.01),v=G.validatePolygon(clean),area=Math.abs(G.polygonArea(clean));
     if(!Number.isFinite(area)||area<G.EPS)throw Error('maydon nol yoki aniqlanmagan');
-    totalArea+=area;contours.push({name:label,points:clean});
+    totalArea+=area;contours.push({id:it.id,name:label,points:clean});
     add('ok',label+': yopiq kontur to‘g‘ri · '+v.perimeter.toFixed(1)+' mm perimetr · '+area.toFixed(1)+' mm² maydon');
     if(clean.length<4)add('warning',label+': kontur juda sodda; modelga mosligini tekshiring');
    }catch(e){add('error',label+': kontur xatosi — '+e.message);}
@@ -30,8 +30,8 @@ function audit(items,G){
  if(!closed)add('error','Markerga yuborish uchun yopiq andoza konturi topilmadi');
   if(closed&&!grainlines)add('warning','Tanda chizig‘i belgilanmagan. Markerga chiqarishdan oldin tanda yo‘nalishini kiriting.');
  if(closed&&!notches)add('warning','Kertik belgilanmagan. Yig‘iladigan choklar va nazorat nuqtalarini tekshiring.');
- valid.filter(function(it){return it.type==='grainline'&&it.a&&it.b&&Number.isFinite(it.a.x)&&Number.isFinite(it.a.y)&&Number.isFinite(it.b.x)&&Number.isFinite(it.b.y)&&G.distance(it.a,it.b)>=G.EPS;}).forEach(function(it){var mid={x:(it.a.x+it.b.x)/2,y:(it.a.y+it.b.y)/2};if(!contours.some(function(c){return inside(mid,c.points);}))add('warning','Tanda chizig‘i hech bir yopiq detal ichida topilmadi: '+String(it.label||it.id||'tanda'));});
- valid.filter(function(it){return it.type==='notch'&&it.p&&Number.isFinite(it.p.x)&&Number.isFinite(it.p.y);}).forEach(function(it){var nearest=Infinity;contours.forEach(function(c){nearest=Math.min(nearest,edgeDistance(it.p,c.points));});if(nearest>3)add('warning','Kertik kontur chetidan uzoq ('+nearest.toFixed(1)+' mm): '+String(it.label||it.id||'kertik'));});
+ valid.filter(function(it){return it.type==='grainline'&&it.a&&it.b&&Number.isFinite(it.a.x)&&Number.isFinite(it.a.y)&&Number.isFinite(it.b.x)&&Number.isFinite(it.b.y)&&G.distance(it.a,it.b)>=G.EPS;}).forEach(function(it){var mid={x:(it.a.x+it.b.x)/2,y:(it.a.y+it.b.y)/2};var owners=it.parentPieceId?contours.filter(function(c){return c.id===it.parentPieceId;}):contours;if(!owners.length||!owners.some(function(c){return inside(mid,c.points);}))add('warning','Tanda chizig‘i biriktirilgan detal ichida topilmadi: '+String(it.label||it.id||'tanda'));});
+ valid.filter(function(it){return it.type==='notch'&&it.p&&Number.isFinite(it.p.x)&&Number.isFinite(it.p.y);}).forEach(function(it){var owners=it.parentPieceId?contours.filter(function(c){return c.id===it.parentPieceId;}):contours,nearest=Infinity;owners.forEach(function(c){nearest=Math.min(nearest,edgeDistance(it.p,c.points));});if(!owners.length||nearest>3)add('warning','Kertik biriktirilgan detal konturiga mos emas'+(Number.isFinite(nearest)?' ('+nearest.toFixed(1)+' mm)':'')+': '+String(it.label||it.id||'kertik'));});
 
  if(closed&&checks.every(function(c){return c.level!=='error';}))add('ok','Yopiq konturlar geometrik tekshiruvdan o‘tdi');
  add('warning','Bu avtomatik geometriya tekshiruvi. O‘lcham, chok haqi, tanda yo‘nalishi, kertik joyi va kiyib ko‘rish natijasini andazachi alohida tasdiqlashi kerak.');
