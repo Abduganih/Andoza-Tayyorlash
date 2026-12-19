@@ -86,10 +86,6 @@ jobs:
         env:
           ANDROID_API_LEVEL: "34"
           ANDROID_BUILD_TOOLS_VERSION: "34.0.0"
-          KEYSTORE_PATH: ${{ runner.temp }}/tikuvcad-ci.jks
-          KEYSTORE_PASSWORD: ci-only-password
-          KEY_ALIAS: tikuvcad-ci
-          KEY_PASSWORD: ci-only-password
         run: |
           chmod +x ./build_apk.sh
           ./build_apk.sh
@@ -97,7 +93,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TikuvCAD-debug-apk
+          name: TikuvCAD-apk
           path: TikuvCAD.apk
           if-no-files-found: error
           retention-days: 14
