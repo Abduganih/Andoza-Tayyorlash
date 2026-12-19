@@ -51,6 +51,19 @@ for(const t of types){
  if(!ok)bad(t+' sleeve/armhole analysis returned invalid values');
  console.log((ok?'OK  ':'FAIL')+' | '+t+' old qo‘l o‘mizi '+rd(fit.frontArmhole)+' sm, orqa '+rd(fit.backArmhole)+' sm, yeng 1-yarmi '+rd(fit.sleeveCapLeft)+' sm, 2-yarmi '+rd(fit.sleeveCapRight)+' sm, jami farq '+rd(fit.ease)+' sm');
 }
+console.log('\n--- separate front/back sleeve cap construction ---');
+for(const t of types){
+ const fit=TC.debug.sleeveFitInfo(TC.DEFAULTS[t]);
+ const frontError=Math.abs(fit.sleeveCapLeft-fit.frontArmhole);
+ const backError=Math.abs(fit.sleeveCapRight-fit.backArmhole);
+ const shape=TC.debug.sleeveCapGeometry(TC.DEFAULTS[t]);
+ const distinct=JSON.stringify(shape.front.p1)!==JSON.stringify(shape.back.p2);
+ const svg=TC.buildSVG('yeng',TC.DEFAULTS[t]).svg;
+ const cubic=(svg.match(/ C/g)||[]).length;
+ const ok=frontError<0.02&&backError<0.02&&distinct&&cubic>=2&&fit.warning.indexOf('alohida Bezier')>=0;
+ if(!ok)bad(t+' front/back sleeve cap length or geometry mismatch');
+ console.log((ok?'OK  ':'FAIL')+' | '+t+' old yeng '+rd(fit.sleeveCapLeft)+' / '+rd(fit.frontArmhole)+' sm; orqa '+rd(fit.sleeveCapRight)+' / '+rd(fit.backArmhole)+' sm');
+}
 let invalidFit=false;try{TC.debug.sleeveFitInfo(Object.assign({},TC.DEFAULTS.ayol,{Sg:0}));}catch(e){invalidFit=true;}
 if(!invalidFit)bad('invalid measurements accepted by sleeve/armhole analysis');else console.log('OK  | noto‘g‘ri o‘lchov bilan yeng mosligi hisoblanmadi');
 console.log(fail===0?'\n=== ALL TESTS PASSED ===':'\n=== FAILURES: '+fail+' ===');process.exit(fail===0?0:1);
