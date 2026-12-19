@@ -53,7 +53,7 @@
         ' C'+R(armX-.7)+','+R(underY+(waistY-underY)*.48)+' '+R(side1)+','+R(waistY-3)+' '+R(waistX)+','+R(waistY)+
         ' C'+R(waistX+.8)+','+R(waistY+6)+' '+R(side2)+','+R(hipY-5)+' '+R(hip)+','+R(hipY)+
         ' L'+R(hip)+','+R(hemY)+' L0,'+R(hemY)+' Z';
-      g.path(d,'edge');
+      g.path(d,'edge',{pieceName:front?'Old bo‘lak':'Orqa bo‘lak',edgeId:front?'BODICE_FRONT_OUTER':'BODICE_BACK_OUTER',edgeName:'Tashqi kontur'});
       var dartX=clamp(waistX*(front?.46:.43),waistX*.3,waistX*.68);
       var dartLen=front?14:12;
       dart(g,dartX,waistY,dartIntake,dartLen);
@@ -75,17 +75,17 @@
   }
   function yubka(m){
     var s=new Sheet(),hw=(m.Sb+2)/2,ww=(m.St+1)/2,hipY=Math.min(20,Math.max(14,m.Dts*.45)),L=Math.max(m.Uzunlik*.6,hipY+25),take=Math.max(.5,hw-ww),side=Math.min(take*.45,3.5),dt=Math.max(0,take-side),dEach=dt/2;
-    function panel(kind){var g=new Sheet(),wu=ww+dt,p='M0,'+R(kind==='old'?1.5:0)+' L'+R(wu)+','+R(kind==='old'?1.2:0)+' C'+R(wu+side*.4)+','+R(hipY*.45)+' '+R(hw-.6)+','+R(hipY*.6)+' '+R(hw)+','+R(hipY)+' L'+R(hw)+','+R(L)+' L0,'+R(L)+' Z';g.path(p,'edge');var d1=wu*.30,d2=wu*.68;if(dEach>1.2){dart(g,d1,kind==='old'?1.5:0,Math.min(dEach,3),kind==='old'?11:14);dart(g,d2,kind==='old'?1.5:0,Math.min(dEach,3),kind==='old'?9:12);}g.line(1.6,hipY+3,1.6,L-10,'grain');g.path('M1.6,'+R(L-10)+' l-1,2.6 l2,0 Z','grainfill');g.txt(wu*.5,L-3,kind==='old'?'OLD':'ORQA','panel','middle');g.txt(.6,L+4,'oʻrta chiziq','lbl');return g;}
+    function panel(kind){var g=new Sheet(),wu=ww+dt,p='M0,'+R(kind==='old'?1.5:0)+' L'+R(wu)+','+R(kind==='old'?1.2:0)+' C'+R(wu+side*.4)+','+R(hipY*.45)+' '+R(hw-.6)+','+R(hipY*.6)+' '+R(hw)+','+R(hipY)+' L'+R(hw)+','+R(L)+' L0,'+R(L)+' Z';g.path(p,'edge',{pieceName:kind==='old'?'Yubka old bo‘lak':'Yubka orqa bo‘lak',edgeId:kind==='old'?'SKIRT_FRONT_OUTER':'SKIRT_BACK_OUTER',edgeName:'Tashqi kontur'});var d1=wu*.30,d2=wu*.68;if(dEach>1.2){dart(g,d1,kind==='old'?1.5:0,Math.min(dEach,3),kind==='old'?11:14);dart(g,d2,kind==='old'?1.5:0,Math.min(dEach,3),kind==='old'?9:12);}g.line(1.6,hipY+3,1.6,L-10,'grain');g.path('M1.6,'+R(L-10)+' l-1,2.6 l2,0 Z','grainfill');g.txt(wu*.5,L-3,kind==='old'?'OLD':'ORQA','panel','middle');g.txt(.6,L+4,'oʻrta chiziq','lbl');return g;}
     s.merge(panel('orqa'),0,0);s.merge(panel('old'),hw+14,0);calib(s,2,L+12);s.txt(2,L+26,'yubka · bel '+m.St+' · boʻksa '+m.Sb,'ttl');return{sheet:s,w:hw*2+14,h:L};
   }
   function shim(m){
     var s=new Sheet(),e=4,hip=(m.Sb+e)/4,waist=(m.St+2)/4,S=Math.max(m.Otir,16),L=Math.max(m.Uzunlik*.95,S+30),stepF=hip*.22+1,stepB=stepF+hip*.14+2,hemF=Math.max(10,hip*.62),hemB=hemF+3;
     var f=new Sheet(),cf=waist+1.5,crotchX=cf+stepF,hemIn=.6+hemF;
     var p='M0,0 L'+R(cf)+',0 L'+R(cf)+','+R(S*.55)+' C'+R(cf+stepF*.45)+','+R(S*.78)+' '+R(crotchX-.8)+','+R(S*.9)+' '+R(crotchX)+','+R(S)+' C'+R(crotchX-.4)+','+R(S+(L-S)*.45)+' '+R(hemIn+1.2)+','+R(L-8)+' '+R(hemIn)+','+R(L)+' L.6,'+R(L)+' L0,0 Z';
-    f.path(p,'edge');f.line(cf*.5,4,cf*.5,L-12,'grain');f.path('M'+R(cf*.5)+','+R(L-12)+' l-1,2.6 l2,0 Z','grainfill');f.txt(cf*.55,L-3,'OLD','panel','middle');f.txt(.4,S+4,'yon','lbl');f.txt(crotchX-8,S-1.5,'qadam','lbl');s.merge(f,0,0);
+    f.path(p,'edge',{pieceName:'Shim old bo‘lak',edgeId:'TROUSER_FRONT_OUTER',edgeName:'Tashqi kontur'});f.line(cf*.5,4,cf*.5,L-12,'grain');f.path('M'+R(cf*.5)+','+R(L-12)+' l-1,2.6 l2,0 Z','grainfill');f.txt(cf*.55,L-3,'OLD','panel','middle');f.txt(.4,S+4,'yon','lbl');f.txt(crotchX-8,S-1.5,'qadam','lbl');s.merge(f,0,0);
     var bk=new Sheet(),cfB=waist+3.5,crotchXB=cfB+stepB,hemInB=2.5+hemB;
     var q='M0,0 L'+R(cfB)+',0 L'+R(cfB)+','+R(S*.5)+' C'+R(cfB+stepB*.5)+','+R(S*.8)+' '+R(crotchXB-1)+','+R(S*.9)+' '+R(crotchXB)+','+R(S)+' C'+R(crotchXB-.5)+','+R(S+(L-S)*.45)+' '+R(hemInB+1.4)+','+R(L-8)+' '+R(hemInB)+','+R(L)+' L2.5,'+R(L)+' L0,0 Z';
-    bk.path(q,'edge');dart(bk,cfB*.5,0,2.4,12);bk.line(cfB*.72,4,cfB*.72,L-12,'grain');bk.path('M'+R(cfB*.72)+','+R(L-12)+' l-1,2.6 l2,0 Z','grainfill');bk.txt(cfB*.6,L-3,'ORQA','panel','middle');bk.txt(.4,S+4,'yon','lbl');s.merge(bk,crotchXB+14,0);calib(s,2,L+12);s.txt(2,L+26,'shim · bel '+m.St+' · oʻtirish '+m.Otir,'ttl');return{sheet:s,w:crotchXB*2+14,h:L};
+    bk.path(q,'edge',{pieceName:'Shim orqa bo‘lak',edgeId:'TROUSER_BACK_OUTER',edgeName:'Tashqi kontur'});dart(bk,cfB*.5,0,2.4,12);bk.line(cfB*.72,4,cfB*.72,L-12,'grain');bk.path('M'+R(cfB*.72)+','+R(L-12)+' l-1,2.6 l2,0 Z','grainfill');bk.txt(cfB*.6,L-3,'ORQA','panel','middle');bk.txt(.4,S+4,'yon','lbl');s.merge(bk,crotchXB+14,0);calib(s,2,L+12);s.txt(2,L+26,'shim · bel '+m.St+' · oʻtirish '+m.Otir,'ttl');return{sheet:s,w:crotchXB*2+14,h:L};
   }
   // Old va orqa qo'l o'mizi alohida o'lchanadi; har bir yeng boshi egri chizig'i
   // o'zining chok uzunligiga moslab kubik Bezier sifatida quriladi.
@@ -134,7 +134,7 @@
     var p='M0,'+R(cap)+' C'+R(f.p1[0])+','+R(f.p1[1])+' '+R(f.p2[0])+','+R(f.p2[1])+' '+R(cx)+',0'+
       ' C'+R(b.p1[0])+','+R(b.p1[1])+' '+R(b.p2[0])+','+R(b.p2[1])+' '+R(W)+','+R(cap)+
       ' L'+R(cx+wr/2)+','+R(L)+' L'+R(cx-wr/2)+','+R(L)+' Z';
-    g.path(p,'edge');g.line(cx,3,cx,L-12,'grain');g.path('M'+R(cx)+','+R(L-12)+' l-1,2.6 l2,0 Z','grainfill');
+    g.path(p,'edge',{pieceName:'Yeng',edgeId:'SLEEVE_OUTER',edgeName:'Yeng tashqi konturi'});g.line(cx,3,cx,L-12,'grain');g.path('M'+R(cx)+','+R(L-12)+' l-1,2.6 l2,0 Z','grainfill');
     g.txt(cx*.5,cap*.55,'OLD yeng boshi','lbl','middle');g.txt(cx+(W-cx)*.5,cap*.55,'ORQA yeng boshi','lbl','middle');g.txt(cx,L-3,'YENG','panel','middle');
     s.merge(g,0,0);calib(s,2,L+12);s.txt(2,L+26,'yeng · eni '+R(W)+' sm · uzunligi '+m.Yeng+' sm','ttl');
     return{sheet:s,w:W,h:L};
@@ -174,10 +174,10 @@
   function yoqa(m){
     var s=new Sheet(),ni=neckInfo(m),over=Math.max(1.5,m.Tugma||2.5),cw=Math.max(2.5,m.YoqaK||4.5),sbLen=ni.half+over,sbSag=Math.max(.9,sbLen*.07),hs=Math.max(2.2,Math.min(cw*.85,4.2)),stLen=Math.max(4,sbLen-1.2),lfLen=stLen+.6;
     var g=new Sheet(),bot=arcPts(sbLen,sbSag,40),top=arcPts(stLen,sbSag*.98,40);
-    g.path(poly(bandPts(bot,top,-hs),true),'edge');g.path(poly(bandPts(shift(bot,0,1),top,-hs-1),true),'seam');tick(g,0,0,1);tick(g,bot[bot.length-1][0],bot[bot.length-1][1],1);tick(g,bot[Math.round(bot.length/2)][0],bot[Math.round(bot.length/2)][1],1);g.txt(.5,-hs-2.4,'buklama (CB)','lbl');g.txt(sbLen*.5,-hs*.42,'STOYKA','panel','middle');g.txt(sbLen*.5,sbSag+4.4,'pastki chok '+R(sbLen)+' sm','lbl','middle');g.txt(sbLen*.5,sbSag+7.4,'balandligi '+R(hs)+' sm · haq 1 sm','lbl','middle');
-    var lg=new Sheet(),lb=arcPts(lfLen,sbSag*1.25,40),lt=arcPts(lfLen*.97,sbSag*1.4,40),rb=lb[lb.length-1],pts=lb.slice(0);pts.push([rb[0]+cw*.38,rb[1]-cw*.55]);for(var i=lt.length-1;i>=0;i--)pts.push([lt[i][0],lt[i][1]-cw]);lg.path(poly(pts,true),'edge');lg.line(lb[0][0],lb[0][1]-cw*.56,rb[0],rb[1]-cw*.56,'fold');tick(lg,lb[0][0],lb[0][1],1);tick(lg,rb[0],rb[1],1);tick(lg,lb[Math.round(lb.length/2)][0],lb[Math.round(lb.length/2)][1],1);lg.txt(lfLen*.42,-cw*.34,'YOQA','panel','middle');lg.txt(lfLen*.5,lb[Math.round(lb.length/2)][1]+5,'chok '+R(lfLen)+' sm · kenglik '+R(cw)+' sm','lbl','middle');
+    g.path(poly(bandPts(bot,top,-hs),true),'edge',{pieceName:'Yoqa stoyka',edgeId:'COLLAR_STAND_OUTER',edgeName:'Tashqi kontur'});g.path(poly(bandPts(shift(bot,0,1),top,-hs-1),true),'seam');tick(g,0,0,1);tick(g,bot[bot.length-1][0],bot[bot.length-1][1],1);tick(g,bot[Math.round(bot.length/2)][0],bot[Math.round(bot.length/2)][1],1);g.txt(.5,-hs-2.4,'buklama (CB)','lbl');g.txt(sbLen*.5,-hs*.42,'STOYKA','panel','middle');g.txt(sbLen*.5,sbSag+4.4,'pastki chok '+R(sbLen)+' sm','lbl','middle');g.txt(sbLen*.5,sbSag+7.4,'balandligi '+R(hs)+' sm · haq 1 sm','lbl','middle');
+    var lg=new Sheet(),lb=arcPts(lfLen,sbSag*1.25,40),lt=arcPts(lfLen*.97,sbSag*1.4,40),rb=lb[lb.length-1],pts=lb.slice(0);pts.push([rb[0]+cw*.38,rb[1]-cw*.55]);for(var i=lt.length-1;i>=0;i--)pts.push([lt[i][0],lt[i][1]-cw]);lg.path(poly(pts,true),'edge',{pieceName:'Yoqa bargi',edgeId:'COLLAR_FALL_OUTER',edgeName:'Tashqi kontur'});lg.line(lb[0][0],lb[0][1]-cw*.56,rb[0],rb[1]-cw*.56,'fold');tick(lg,lb[0][0],lb[0][1],1);tick(lg,rb[0],rb[1],1);tick(lg,lb[Math.round(lb.length/2)][0],lb[Math.round(lb.length/2)][1],1);lg.txt(lfLen*.42,-cw*.34,'YOQA','panel','middle');lg.txt(lfLen*.5,lb[Math.round(lb.length/2)][1]+5,'chok '+R(lfLen)+' sm · kenglik '+R(cw)+' sm','lbl','middle');
     var cg=new Sheet(),cLen=2*m.Bilak+2+over,cH=2*Math.max(2.5,m.ManjB||6);
-    cg.path(poly([[0,0],[cLen,0],[cLen,cH],[0,cH]],true),'edge');cg.path(poly([[-1,-1],[cLen+1,-1],[cLen+1,cH+1],[-1,cH+1]],true),'seam');cg.line(0,cH/2,cLen,cH/2,'fold');cg.line(cLen-over/2-.9,cH/2,cLen-over/2+.9,cH/2,'dart');cg.path('M'+R(cLen-over)+','+R(cH/2-.55)+' L'+R(cLen-over+.55)+','+R(cH/2)+' L'+R(cLen-over)+','+R(cH/2+.55)+' L'+R(cLen-over-.55)+','+R(cH/2)+' Z','grainfill');tick(cg,cLen/2,0,1);tick(cg,cLen/2,cH,-1);cg.txt(cLen*.42,cH/2-1.2,'MANJET','panel','middle');cg.txt(cLen*.5,cH+4.6,'uzunlik '+R(cLen)+' sm · balandlik '+R(cH/2)+' sm','lbl','middle');cg.txt(cLen*.5,cH+7.6,'buklama · tugma teshigi · haq 1 sm','lbl','middle');
+    cg.path(poly([[0,0],[cLen,0],[cLen,cH],[0,cH]],true),'edge',{pieceName:'Manjet',edgeId:'CUFF_OUTER',edgeName:'Tashqi kontur'});cg.path(poly([[-1,-1],[cLen+1,-1],[cLen+1,cH+1],[-1,cH+1]],true),'seam');cg.line(0,cH/2,cLen,cH/2,'fold');cg.line(cLen-over/2-.9,cH/2,cLen-over/2+.9,cH/2,'dart');cg.path('M'+R(cLen-over)+','+R(cH/2-.55)+' L'+R(cLen-over+.55)+','+R(cH/2)+' L'+R(cLen-over)+','+R(cH/2+.55)+' L'+R(cLen-over-.55)+','+R(cH/2)+' Z','grainfill');tick(cg,cLen/2,0,1);tick(cg,cLen/2,cH,-1);cg.txt(cLen*.42,cH/2-1.2,'MANJET','panel','middle');cg.txt(cLen*.5,cH+4.6,'uzunlik '+R(cLen)+' sm · balandlik '+R(cH/2)+' sm','lbl','middle');cg.txt(cLen*.5,cH+7.6,'buklama · tugma teshigi · haq 1 sm','lbl','middle');
     s.merge(g,0,0);var y2=g.y2+16;s.merge(lg,0,y2);var xr=Math.max(g.x2,lg.x2)+22;s.merge(cg,xr,0);var bottom=Math.max(lg.y2+y2,cg.y2);calib(s,2,bottom+10);s.txt(2,bottom+26,'yoqa + manjet · boʻyin choki '+R(ni.total)+' sm · stoyka '+R(sbLen)+' · barg '+R(lfLen)+' · manjet '+R(cLen)+' sm','ttl');return{sheet:s,w:Math.max(xr+cLen,g.x2)+6,h:bottom};
   }
   // Haqiqiy chizilgan konstruksiya egri chiziqlaridan qo'l o'mizi va yeng boshi uzunligini baholash.
