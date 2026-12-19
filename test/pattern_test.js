@@ -134,4 +134,4 @@ const badReport=Object.assign({},TC.DEFAULTS.ayol,{Sg:0});
 let reportRejected=false;try{TC.measurementReport(badReport);}catch(e){reportRejected=true;}
 if(!reportRejected)bad('measurement report must reject invalid body measurements');
 else console.log('OK  | invalid measurements blocked from report');
-\nconsole.log(fail===0?'\n=== ALL TESTS PASSED ===':'\n=== FAILURES: '+fail+' ===');process.exit(fail===0?0:1);
+console.log(fail===0?'\n=== ALL TESTS PASSED ===':'\n=== FAILURES: '+fail+' ===');process.exit(fail===0?0:1);
