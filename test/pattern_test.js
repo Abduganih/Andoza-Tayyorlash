@@ -4,6 +4,12 @@ const src=fs.readFileSync(path.join(__dirname,'..','app','assets','patterns.js')
 const TC=new Function('window',src+'\nreturn window.TC;')({});
 const rd=v=>Math.round(v*100)/100;let fail=0;const bad=m=>{console.log('FAIL | '+m);fail++;};
 const types=Object.keys(TC.DEFAULTS),pats=Object.keys(TC.NAMES);
+const requiredTerms=['Dts','Dtp','Bal','Uzunlik','Yeng','Bilak','ArmholeFront','ArmholeBack','NeckFront','NeckBack','FrontEdge','Placket','Pocket','Lining','SleeveCapFront','SleeveCapBack','ShoulderPair','SideSeamPair','SleeveSeamPair','CollarPair','CuffPair','HemPair','Angle','SeamAllowance','GradeDelta','ControlMeasure'];
+const termIds=TC.MEASUREMENT_DICTIONARY.map(x=>x.id);
+requiredTerms.forEach(id=>{if(!termIds.includes(id))bad('professional dictionary missing '+id);});
+if(TC.PATTERN_POINT_DICTIONARY.length<10)bad('named pattern point dictionary incomplete');
+if(TC.MEASUREMENT_DICTIONARY.some(x=>!x.uz||!x.ru||!x.unit||!x.meaning))bad('dictionary entry missing bilingual label/unit/meaning');
+console.log('OK  | professional glossary: '+termIds.length+' terms, '+TC.PATTERN_POINT_DICTIONARY.length+' named pattern points');
 console.log('\\n--- o‘lchovlarni tekshirish ---');
 for(const type of types){const r=TC.validateMeasurements(Object.assign({},TC.DEFAULTS[type]));if(!r.ok)bad(type+' default o‘lchovlari rad etildi: '+r.errors.join(','));else console.log('OK  | '+type+' standart o‘lchovlari qabul qilindi');}
 const invalidZero=TC.validateMeasurements(Object.assign({},TC.DEFAULTS.ayol,{Sg:0}));
