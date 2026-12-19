@@ -214,7 +214,9 @@ function importPatternSvg(svgText,label){
  snap();next.forEach(function(it){it.id='D'+state.seq++;state.items.push(it);});
  state.selected=next.find(function(x){return x.type==='bezierPath';}).id;
  draw();updateProps();el('cadStatus').textContent=next.filter(function(x){return x.type==='bezierPath';}).length+' ta andoza detali CADga olindi · har detal alohida rangda · o‘lchov cm → mm (×10)';
-}root.TikuvCADCAD={importPatternSvg:importPatternSvg};
+}
+function getClosedContours(){var out=[];state.items.forEach(function(it){if((it.type==='bezierPath'&&it.closed)||it.type==='polygon'){var pts=pathFor(it);if(!pts||pts.length<3)return;var clean=G.cleanContourPoints(pts,.01);G.validatePolygon(clean);out.push({name:String(it.pieceName||it.label||it.id||('Detal '+(out.length+1))),quantity:1,grainline:'fixed',allowRotate:false,contour:clean.map(function(p){return{x:Number(p.x.toFixed(3)),y:Number(p.y.toFixed(3))};})});}});return out;}
+root.TikuvCADCAD={importPatternSvg:importPatternSvg,getClosedContours:getClosedContours};
 
 function save(){var data=JSON.stringify({version:1,units:'mm',items:state.items,seq:state.seq,referenceImage:state.referenceImage},null,2);localStorage.setItem('tikuvcad.cad.v1',data);el('cadStatus').textContent='Loyiha qurilmada saqlandi';}
 function exportDxf(){
