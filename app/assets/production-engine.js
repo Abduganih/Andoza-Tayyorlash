@@ -1,15 +1,16 @@
 /* TikuvCAD production engine: deterministic planning helpers. Units: mm unless noted. */
 (function(root){
 'use strict';
-function num(v,name,min){var n=Number(v);if(!Number.isFinite(n)||n<(min||0))throw new Error(name+' qiymati noto‘g‘ri');return n;}
+function num(v,name,min){if(v===null||v===undefined||String(v).trim()==='')throw new Error(name+' qiymati kiritilmagan');var n=Number(String(v).trim());if(!Number.isFinite(n)||n<(min===undefined?0:min))throw new Error(name+' qiymati noto‘g‘ri');return n;}
+function whole(v,name,min){var n=num(v,name,min===undefined?1:min);if(!Number.isInteger(n))throw new Error(name+' butun son bo‘lishi kerak');return n;}
 function gradePoints(points,rules,delta){if(!Array.isArray(points)||!Array.isArray(rules))throw new TypeError('Gradatsiya nuqtalari va qoidalari kerak');delta=Number(delta);if(!Number.isFinite(delta))throw new Error('Razmer farqi son bo‘lishi kerak');return points.map(function(p,i){var r=rules[i]||{};return{x:p.x+Number(r.dx||0)*delta,y:p.y+Number(r.dy||0)*delta};});}
-function gradeSeries(basePoints,rules,sizeSteps){if(!Array.isArray(sizeSteps)||!sizeSteps.length)throw new Error('Razmer qadamlarini kiriting');var seen={};return sizeSteps.map(function(step){var key=String(step);if(seen[key])throw new Error('Razmer qadamlarida takror bor');seen[key]=true;return{step:Number(step),points:gradePoints(basePoints,rules,Number(step))};});}
+function gradeSeries(basePoints,rules,sizeSteps){if(!Array.isArray(sizeSteps)||!sizeSteps.length)throw new Error('Razmer qadamlarini kiriting');var seen={};return sizeSteps.map(function(step){var value=Number(step);if(!Number.isFinite(value))throw new Error('Razmer qadami son bo‘lishi kerak');var key=String(value);if(seen[key])throw new Error('Razmer qadamlarida takror bor');seen[key]=true;return{step:value,points:gradePoints(basePoints,rules,value)};});}
 function compareSeams(a,b,tolerance){if(!Array.isArray(a)||!Array.isArray(b)||a.length<2||b.length<2)throw new Error('Har bir chok kamida 2 nuqtadan iborat bo‘lsin');var la=polyLength(a),lb=polyLength(b),diff=Math.abs(la-lb),tol=num(tolerance,'Ruxsat',0);return{first:la,second:lb,difference:diff,tolerance:tol,match:diff<=tol};}
 function polyLength(p){var n=0;for(var i=1;i<p.length;i++)n+=Math.hypot(p[i].x-p[i-1].x,p[i].y-p[i-1].y);return n;}
 function markerLayout(pieces,fabricWidth,options){
  options=options||{};var width=num(fabricWidth,'Mato eni',1),gap=num(options.gap===undefined?5:options.gap,'Detal oralig‘i',0),allowRotate=options.allowRotate!==false;
  if(!Array.isArray(pieces)||!pieces.length)throw new Error('Marker uchun detallar ro‘yxati bo‘sh');
- var expanded=[];pieces.forEach(function(p){var w=num(p.width,'Detal eni',.01),h=num(p.height,'Detal bo‘yi',.01),q=Math.floor(num(p.quantity===undefined?1:p.quantity,'Miqdor',1));for(var i=0;i<q;i++)expanded.push({name:String(p.name||'Detal'),w:w,h:h,rotate:allowRotate&&p.grainline!=='fixed'});});
+ var expanded=[];pieces.forEach(function(p){var w=num(p.width,'Detal eni',.01),h=num(p.height,'Detal bo‘yi',.01),q=whole(p.quantity===undefined?1:p.quantity,'Miqdor',1);for(var i=0;i<q;i++)expanded.push({name:String(p.name||'Detal'),w:w,h:h,rotate:allowRotate&&p.grainline!=='fixed'});});
  expanded.sort(function(a,b){return Math.max(b.w,b.h)-Math.max(a.w,a.h);});
  var rows=[],placed=[],row=null;
  expanded.forEach(function(p){var opts=[{w:p.w,h:p.h,rot:false}];if(p.rotate&&p.w!==p.h)opts.push({w:p.h,h:p.w,rot:true});var choice=null;
@@ -23,8 +24,8 @@ function markerLayout(pieces,fabricWidth,options){
  rows.forEach(function(r){placed=placed.concat(r.items);});
  return{fabricWidth:width,length:length,area:area,fabricArea:width*length,utilization:util,waste:Math.max(0,100-util),rows:rows,placements:placed,quantity:expanded.length,method:'Qatorli taxminiy joylashtirish · haqiqiy kontur nesting emas'};
 }
-function cuttingBatches(orderQty,batchSize){var q=Math.floor(num(orderQty,'Buyurtma miqdori',1)),b=Math.floor(num(batchSize,'Partiya miqdori',1));var out=[];for(var left=q,index=1;left>0;left-=b,index++)out.push({batch:index,quantity:Math.min(left,b)});return out;}
-function billOfMaterials(items,orderQty){var q=num(orderQty,'Buyurtma miqdori',1);if(!Array.isArray(items))throw new Error('Materiallar ro‘yxati kerak');return items.map(function(x){var per=num(x.perUnit,'Bir dona sarfi',0);var waste=num(x.waste===undefined?0:x.waste,'Chiqit foizi',0),required=per*q*(1+waste/100),unitCost=num(x.unitCost===undefined?0:x.unitCost,'Birlik narxi',0),stock=x.stock===undefined||x.stock===''?null:num(x.stock,'Ombordagi qoldiq',0);return{name:String(x.name||'Material'),unit:String(x.unit||'dona'),perUnit:per,total:per*q,waste:waste,required:required,unitCost:unitCost,estimatedCost:required*unitCost,stock:stock,shortage:stock===null?null:Math.max(0,required-stock)};});}
+function cuttingBatches(orderQty,batchSize){var q=whole(orderQty,'Buyurtma miqdori',1),b=whole(batchSize,'Partiya miqdori',1);var out=[];for(var left=q,index=1;left>0;left-=b,index++)out.push({batch:index,quantity:Math.min(left,b)});return out;}
+function billOfMaterials(items,orderQty){var q=whole(orderQty,'Buyurtma miqdori',1);if(!Array.isArray(items))throw new Error('Materiallar ro‘yxati kerak');return items.map(function(x){var per=num(x.perUnit,'Bir dona sarfi',0);var waste=num(x.waste===undefined?0:x.waste,'Chiqit foizi',0),required=per*q*(1+waste/100),unitCost=num(x.unitCost===undefined?0:x.unitCost,'Birlik narxi',0),stock=x.stock===undefined||x.stock===''?null:num(x.stock,'Ombordagi qoldiq',0);return{name:String(x.name||'Material'),unit:String(x.unit||'dona'),perUnit:per,total:per*q,waste:waste,required:required,unitCost:unitCost,estimatedCost:required*unitCost,stock:stock,shortage:stock===null?null:Math.max(0,required-stock)};});}
 root.TikuvCADProduction={gradePoints:gradePoints,gradeSeries:gradeSeries,compareSeams:compareSeams,markerLayout:markerLayout,cuttingBatches:cuttingBatches,billOfMaterials:billOfMaterials,polyLength:polyLength};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.TikuvCADProduction;
 })(typeof window!=='undefined'?window:globalThis);
