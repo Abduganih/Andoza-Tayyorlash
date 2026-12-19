@@ -9,14 +9,14 @@
     ['Dts', 'Orqa bel uzunligi', 'Dts'], ['Dtp', 'Old bel uzunligi', 'Dtp'],
     ['Bal', 'Qoʻl oʻmiz chuqurligi', 'Vpr'], ['Otir', 'Oʻtirish balandligi', 'Vs'],
     ['Uzunlik', 'Mahsulot uzunligi', 'Di'], ['Yeng', 'Yeng uzunligi', 'Dr'],
-    ['Bilak', 'Bilak yarim aylana', 'Oz'], ['YoqaK', 'Yoqa kengligi', 'Shq'],
+    ['Bilak', 'Bilak yarim aylana', 'Oz'], ['YuqoriQol', 'Yuqori qo‘l yarim aylanasi', 'Yuqori qo‘l'], ['YoqaK', 'Yoqa kengligi', 'Shq'],
     ['ManjB', 'Manjet balandligi', 'Vm'], ['Tugma', 'Tugma haqi (ustma-ust)', 'Th']
   ];
   var DEFAULTS = {
-    ayol:{Sg:46,St:36,Sb:50,Boyin:18,Shp:13.5,Shg:17.5,Dts:40,Dtp:43,Bal:19,Otir:28,Uzunlik:100,Yeng:58,Bilak:9,YoqaK:4.5,ManjB:6,Tugma:2.5},
-    erkak:{Sg:50,St:43,Sb:51,Boyin:20,Shp:15,Shg:19,Dts:44,Dtp:46,Bal:22,Otir:29,Uzunlik:105,Yeng:62,Bilak:10,YoqaK:5,ManjB:6.5,Tugma:3},
-    qiz:{Sg:34,St:28,Sb:37,Boyin:15,Shp:10.5,Shg:14,Dts:30,Dtp:31,Bal:14,Otir:22,Uzunlik:70,Yeng:44,Bilak:7,YoqaK:4,ManjB:5,Tugma:2},
-    bola:{Sg:27,St:24,Sb:30,Boyin:13,Shp:9,Shg:11.5,Dts:24,Dtp:25,Bal:11,Otir:17,Uzunlik:48,Yeng:34,Bilak:6,YoqaK:3.5,ManjB:4,Tugma:2}
+    ayol:{Sg:46,St:36,Sb:50,Boyin:18,Shp:13.5,Shg:17.5,Dts:40,Dtp:43,Bal:19,Otir:28,Uzunlik:100,Yeng:58,Bilak:9,YuqoriQol:16,YoqaK:4.5,ManjB:6,Tugma:2.5},
+    erkak:{Sg:50,St:43,Sb:51,Boyin:20,Shp:15,Shg:19,Dts:44,Dtp:46,Bal:22,Otir:29,Uzunlik:105,Yeng:62,Bilak:10,YuqoriQol:18,YoqaK:5,ManjB:6.5,Tugma:3},
+    qiz:{Sg:34,St:28,Sb:37,Boyin:15,Shp:10.5,Shg:14,Dts:30,Dtp:31,Bal:14,Otir:22,Uzunlik:70,Yeng:44,Bilak:7,YuqoriQol:12,YoqaK:4,ManjB:5,Tugma:2},
+    bola:{Sg:27,St:24,Sb:30,Boyin:13,Shp:9,Shg:11.5,Dts:24,Dtp:25,Bal:11,Otir:17,Uzunlik:48,Yeng:34,Bilak:6,YuqoriQol:10.5,YoqaK:3.5,ManjB:4,Tugma:2}
   };
   function Sheet(){this.p=[];this.t=[];this.x1=1e9;this.y1=1e9;this.x2=-1e9;this.y2=-1e9;}
   Sheet.prototype.b=function(x,y){if(x<this.x1)this.x1=x;if(x>this.x2)this.x2=x;if(y<this.y1)this.y1=y;if(y>this.y2)this.y2=y;};
@@ -115,7 +115,11 @@
     c=make((lo+hi)/2);c.length=length(c);c.target=target;c.bulge=(lo+hi)/2;return c;
   }
   function sleeveCapGeometry(m){
-    var arm=armholeLengths(m),W=m.Sg*.44+3,cap=Math.max(8,m.Bal*.8),cx=W/2;
+    var arm=armholeLengths(m),W=m.YuqoriQol+2,cx=W/2;
+    var requestedCap=Math.max(8,m.Bal*.8),minArm=Math.min(arm.front,arm.back);
+    var maxCap=Math.sqrt(Math.max(.01,minArm*minArm-cx*cx));
+    var cap=Math.min(requestedCap,maxCap*.96);
+    if(!(cap>0))throw new Error('Yeng eni va qo‘l o‘mizi uzunligi mos emas; yuqori qo‘l o‘lchovini tekshiring');
     var frontTarget=arm.front,backTarget=arm.back;
     var front=fitCubicLength([0,cap],[cx,0],frontTarget,'front');
     var back=fitCubicLength([cx,0],[W,cap],backTarget,'back');
@@ -184,7 +188,8 @@
       var v=m[k];
       if(typeof v!=='number'||!isFinite(v)||v<=0||v>300)errors.push(k+': qiymat 0 dan katta va 300 sm dan oshmasligi kerak');
     });
-    ['Sg','St','Sb','Boyin','Shp','Shg','Bilak'].forEach(function(k){
+    ['Sg','St','Sb','Boyin','Shp','Shg','Bilak','YuqoriQol'].forEach(function(k){
+      if(k==='YuqoriQol'&&isFinite(m[k])&&m[k]>0&&m[k]<6)errors.push(k+': yuqori qo‘l yarim aylanasi juda kichik');
       if(isFinite(m[k])&&m[k]>0&&m[k]<5)errors.push(k+': qiymat juda kichik, o‘lchovni tekshiring');
     });
     if(errors.length===0){
