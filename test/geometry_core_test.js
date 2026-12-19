@@ -1,7 +1,7 @@
 /* Professional geometry core regression tests */
 'use strict';
-const G=require('../app/assets/geometry-core.js');let failures=0;
-function test(name,fn){try{fn();console.log('OK | '+name);}catch(e){failures++;console.error('FAIL | '+name+' | '+e.message);}}
+const G=require('../app/assets/geometry-core.js');let failures=0,passed=0;
+function test(name,fn){try{fn();passed++;console.log('OK | '+name);}catch(e){failures++;console.error('FAIL | '+name+' | '+e.message);}}
 function near(a,b,e){if(Math.abs(a-b)>(e||1e-6))throw Error(a+' != '+b);}
 test('DXF rejects empty exports instead of creating an unusable file',()=>{let ok=false;try{G.toDxf([]);}catch(e){ok=true;}if(!ok)throw Error('empty DXF accepted');});
 test('DXF rejects non-finite CAD coordinates before export',()=>{let ok=false;try{G.toDxf([{type:'line',a:G.point(0,0),b:{x:NaN,y:2}}]);}catch(e){ok=true;}if(!ok)throw Error('NaN coordinate accepted');});
@@ -56,4 +56,7 @@ test('Bezier seam comparison rejects invalid controls',()=>{let ok=false;try{G.c
 test('size grading is relative to base size',()=>{const r=G.gradeSizes({A:G.point(10,20)},{A:{dx:1.5,dy:-.5}},46,[42,44,46,48,50,52,54]);near(r['42'].A.x,4);near(r['46'].A.x,10);near(r['54'].A.x,22);near(r['54'].A.y,16);});
 test('size grading rejects duplicate sizes',()=>{let ok=false;try{G.gradeSizes({A:G.point(1,1)},{A:{dx:1,dy:0}},46,[44,44]);}catch(e){ok=true;}if(!ok)throw Error('duplicate size accepted');});
 test('bounds',()=>{const r=G.bounds([G.point(-2,1),G.point(4,8)]);near(r.x,-2);near(r.width,6);near(r.height,7);});
-if(failures){console.error('FAILED '+failures+' tests');process.exit(1);}console.log('ALL 51 GEOMETRY TESTS PASSED');
+test('clean contour removes repeated adjacent samples without changing shape',()=>{const p=G.cleanContourPoints([G.point(0,0),G.point(10,0),G.point(10,0),G.point(10,10),G.point(0,10),G.point(0,0)]);if(p.length!==4)throw Error('duplicate samples were not removed');near(G.polygonArea(p),100);G.validatePolygon(p);});
+test('clean contour preserves non-adjacent repeated points for invalid-contour detection',()=>{const p=G.cleanContourPoints([G.point(0,0),G.point(10,0),G.point(10,10),G.point(0,10),G.point(10,0)]);let ok=false;try{G.validatePolygon(p);}catch(e){ok=true;}if(!ok)throw Error('self-touching contour was silently repaired');});
+test('clean contour rejects non-finite coordinates',()=>{let ok=false;try{G.cleanContourPoints([G.point(0,0),{x:NaN,y:1}]);}catch(e){ok=true;}if(!ok)throw Error('invalid point accepted');});
+if(failures){console.error('FAILED '+failures+' tests');process.exit(1);}console.log('ALL '+passed+' GEOMETRY TESTS PASSED');
