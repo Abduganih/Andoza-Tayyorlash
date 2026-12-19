@@ -106,7 +106,7 @@ function load(){try{var raw=localStorage.getItem('tc.v1');if(!raw)return false;v
 
 function initProductionPanel(){
  var P=window.TikuvCADProduction;if(!P)return;
- function rows(id){return $(id).value.split(/\\r?\\n/).map(function(s){return s.trim();}).filter(Boolean);}
+ function rows(id){return $(id).value.split(/\r?\n/).map(function(s){return s.trim();}).filter(Boolean);}
  $('prodMarker').addEventListener('click',function(){try{
   var pieces=rows('prodPieces').map(function(line){var a=line.split(',').map(function(x){return x.trim();});if(a.length<4)throw Error('Detal qatori 4 ta qiymat bo‘lsin');return{name:a[0],width:Number(a[1]),height:Number(a[2]),quantity:Number(a[3])};});
   var r=P.markerLayout(pieces,Number($('prodFabricWidth').value),{gap:Number($('prodGap').value)});
@@ -115,7 +115,8 @@ function initProductionPanel(){
  $('prodBatchCalc').addEventListener('click',function(){try{var r=P.cuttingBatches(Number($('prodOrder').value),Number($('prodBatch').value));$('prodBatchResult').innerHTML=r.map(function(x){return x.batch+'-partiya: '+x.quantity+' dona';}).join('<br>')+'<p>Jami: '+r.reduce(function(s,x){return s+x.quantity;},0)+' dona</p>';}catch(e){$('prodBatchResult').textContent=e.message;}});
  $('prodBomCalc').addEventListener('click',function(){try{var items=rows('prodMaterials').map(function(line){var a=line.split(',').map(function(x){return x.trim();});if(a.length<4)throw Error('Material qatori 4 ta qiymat bo‘lsin');return{name:a[0],perUnit:Number(a[1]),unit:a[2],waste:Number(a[3])};});var r=P.billOfMaterials(items,Number($('prodOrder').value));$('prodBomResult').innerHTML=r.map(function(x){return '<b>'+x.name+'</b>: '+x.total.toFixed(2)+' '+x.unit+' + '+x.waste+'% chiqit = '+x.required.toFixed(2)+' '+x.unit;}).join('<br>');}catch(e){$('prodBomResult').textContent='Hisoblash xatosi: '+e.message;}});
 }
-\nfunction init(){
+
+function init(){
 if(!load())state.m=Object.assign({},TC.DEFAULTS.ayol);
 document.querySelectorAll('#typeChips .chip').forEach(function(c){c.addEventListener('click',function(){setType(c.dataset.type);});c.classList.toggle('active',c.dataset.type===state.type);});
 document.querySelectorAll('#patternChips .chip').forEach(function(c){c.classList.toggle('active',c.dataset.pat===state.pat);c.addEventListener('click',function(){state.pat=c.dataset.pat;document.querySelectorAll('#patternChips .chip').forEach(function(x){x.classList.toggle('active',x===c);});draw();save();});});
