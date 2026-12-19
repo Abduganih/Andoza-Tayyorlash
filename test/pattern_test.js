@@ -122,4 +122,16 @@ for(const t of types){
 const side=TC.debug.bodiceSideSeamLengths(Object.assign({},TC.DEFAULTS.ayol));
 if(!(side.front.total>0&&side.back.total>0&&side.difference>=0))bad('old/orqa yon chok nazorati noto‘g‘ri');
 else console.log('OK  | libos yon choklari: old '+rd(side.front.total)+' sm, orqa '+rd(side.back.total)+' sm, farq '+rd(side.difference)+' sm');
-console.log(fail===0?'\n=== ALL TESTS PASSED ===':'\n=== FAILURES: '+fail+' ===');process.exit(fail===0?0:1);
+
+console.log('\\n--- professional measurement report ---');
+const report=TC.measurementReport(Object.assign({},TC.DEFAULTS.ayol));
+if(!report.ok||report.body.length!==6||report.checks.length!==4||!report.warnings.length)bad('measurement report structure or safety warning missing');
+else console.log('OK  | measurement report: '+report.body.length+' body circumferences, '+report.checks.length+' seam groups');
+const bustRow=report.body.find(x=>x.id==='Sg');
+if(!bustRow||Math.abs(bustRow.value-TC.DEFAULTS.ayol.Sg*2)>1e-8)bad('full bust circumference must be twice entered half circumference');
+else console.log('OK  | full circumference conversion');
+const badReport=Object.assign({},TC.DEFAULTS.ayol,{Sg:0});
+let reportRejected=false;try{TC.measurementReport(badReport);}catch(e){reportRejected=true;}
+if(!reportRejected)bad('measurement report must reject invalid body measurements');
+else console.log('OK  | invalid measurements blocked from report');
+\nconsole.log(fail===0?'\n=== ALL TESTS PASSED ===':'\n=== FAILURES: '+fail+' ===');process.exit(fail===0?0:1);
