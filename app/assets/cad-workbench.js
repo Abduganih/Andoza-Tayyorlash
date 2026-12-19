@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 var G=root.TikuvCADGeometry;if(!G)return;
-var state={tool:'select',items:[],selected:null,pending:[],undo:[],redo:[],zoom:1,pan:{x:0,y:0},seq:1,snap:true,hiddenItems:{},referenceImage:null};
+var state={tool:'select',items:[],selected:null,pending:[],undo:[],redo:[],zoom:1,pan:{x:0,y:0},seq:1,snap:true,hiddenItems:{},referenceImage:null,calibrationPoints:null};
 var el=function(id){return document.getElementById(id);},NS='http://www.w3.org/2000/svg';
 function clone(v){return JSON.parse(JSON.stringify(v));}
 function snap(){state.undo.push(JSON.stringify(state.items));if(state.undo.length>80)state.undo.shift();state.redo=[];}
@@ -101,6 +101,16 @@ function snapped(p){
 }
 function hit(e){var t=e.target.closest('[data-id]');return t?t.getAttribute('data-id'):null;}
 function onDown(e){if(e.button!==0)return;var p=screenPoint(e);p=G.point((p.x-state.pan.x)/state.zoom,(p.y-state.pan.y)/state.zoom);
+ if(state.calibrationPoints){
+  state.calibrationPoints.push(p);
+  if(state.calibrationPoints.length===2){
+   var measured=G.distance(state.calibrationPoints[0],state.calibrationPoints[1]),known=Number(el('cadCalibrationLength').value);
+   if(!Number.isFinite(known)||known<=0||measured<1e-6){el('cadStatus').textContent='Kalibrlash uchun uzunlik va ikki nuqtani tekshiring';}
+   else{state.referenceImage.widthMm=state.referenceImage.widthMm*known/measured;el('cadImageWidth').value=mm(state.referenceImage.widthMm);el('cadStatus').textContent='Masshtab kalibrlanib saqlandi · '+mm(known)+' mm haqiqiy uzunlik';}
+   state.calibrationPoints=null;draw();
+  }else el('cadStatus').textContent='Birinchi nuqta belgilandi. Endi ikkinchi uchini bosing.';
+  return;
+ }
  if(state.tool==='select'){var id=hit(e);if(id){state.selected=id;state.dragStart=p;state.dragOriginal=clone(state.items.find(function(x){return x.id===id;}));state.dragChanged=false;}else{state.selected=null;state.dragPan={x:e.clientX,y:e.clientY,pan:clone(state.pan)};}draw();updateProps();return;}
  p=snapped(p);
  if(state.tool==='point'){add({type:'point',p:p});return;}
@@ -232,6 +242,12 @@ function init(){if(!el('cadSvg'))return;var saved;try{saved=JSON.parse(localStor
  };reader.readAsDataURL(file);e.target.value='';
  };
  el('cadImportImage').onclick=function(){el('cadImageFile').click();};
+ el('cadCalibrateImage').onclick=function(){
+  if(!state.referenceImage){el('cadStatus').textContent='Avval andoza rasmini yuklang';return;}
+  var known=Number(el('cadCalibrationLength').value);
+  if(!Number.isFinite(known)||known<=0||known>2000){el('cadStatus').textContent='Haqiqiy uzunlikni 1–2000 mm oralig‘ida kiriting';return;}
+  state.calibrationPoints=[];el('cadStatus').textContent='Rasmda uzunligi ma’lum bo‘lgan masofaning birinchi uchini bosing.';
+ };
  el('cadImageOpacity').oninput=function(){if(state.referenceImage){state.referenceImage.opacity=Number(this.value)/100;draw();}};
  el('cadImageRemove').onclick=function(){state.referenceImage=null;draw();el('cadStatus').textContent='Fon rasmi olib tashlandi';};
  el('cadSvg').addEventListener('pointerdown',onDown);el('cadSvg').addEventListener('pointermove',onMove);window.addEventListener('pointerup',onUp);
