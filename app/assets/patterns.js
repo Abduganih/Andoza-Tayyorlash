@@ -102,7 +102,7 @@
   function fitCubicLength(p0,p3,target,side){
     var dx=p3[0]-p0[0],dy=p3[1]-p0[1],dist=Math.hypot(dx,dy);
     if(!(target>=dist))throw new Error('Yeng boshi uchun kerakli chok uzunligi geometrik jihatdan juda qisqa');
-    var nx=(side==='front'?-dy:dy)/dist,ny=(side==='front'?dx:-dx)/dist;
+    var nx=dy/dist,ny=-dx/dist;
     function make(h){
       return {p0:p0,p1:[p0[0]+dx/3+nx*h,p0[1]+dy/3+ny*h],
         p2:[p0[0]+2*dx/3+nx*h,p0[1]+2*dy/3+ny*h],p3:p3};
