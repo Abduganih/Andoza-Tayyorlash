@@ -36,8 +36,9 @@ function draw(){
  var big=svgEl('pattern',{id:'cadBigGrid',width:'100',height:'100',patternUnits:'userSpaceOnUse'});big.appendChild(svgEl('rect',{width:'100',height:'100',fill:'url(#cadGrid)'}));big.appendChild(svgEl('path',{d:'M 100 0 L 0 0 0 100',fill:'none',stroke:'#3b566b','stroke-width':'1'}));defs.appendChild(big);s.appendChild(defs);
  var bg=svgEl('rect',{x:-5000,y:-5000,width:10000,height:10000,fill:'url(#cadBigGrid)'});s.appendChild(bg);
  var group=svgEl('g',{transform:'translate('+state.pan.x+' '+state.pan.y+') scale('+state.zoom+')'});s.appendChild(group);
- state.items.forEach(function(it){
-  var palette=['#25d9c5','#f4bd50','#83aaff','#e58bd5','#a4e66e','#ff9876','#65c8f2','#d6a4ff'];var pieceColor=palette[Number.isInteger(it.pieceIndex)?it.pieceIndex%palette.length:0];var a={fill:'none',stroke:it.id===state.selected?'#ffffff':pieceColor,'stroke-width':it.id===state.selected?2.2:1.35,'vector-effect':'non-scaling-stroke','data-id':it.id};
+ state.items.forEach(function(it,index){
+  if(state.hiddenItems[it.id])return;
+  var a={fill:'none',stroke:itemColor(it,index),'stroke-width':it.id===state.selected?2.2:1.35,'vector-effect':'non-scaling-stroke','data-id':it.id};
   var n;
   if(it.type==='point'){n=svgEl('circle',{cx:it.p.x,cy:it.p.y,r:1.5,fill:'#0f766e',stroke:'#fff','stroke-width':'.5','data-id':it.id});}
   else if(it.type==='line'){n=svgEl('line',Object.assign(a,{x1:it.a.x,y1:it.a.y,x2:it.b.x,y2:it.b.y}));}
