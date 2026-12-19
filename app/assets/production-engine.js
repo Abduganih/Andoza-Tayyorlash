@@ -25,5 +25,6 @@ function markerLayout(pieces,fabricWidth,options){
 }
 function cuttingBatches(orderQty,batchSize){var q=Math.floor(num(orderQty,'Buyurtma miqdori',1)),b=Math.floor(num(batchSize,'Partiya miqdori',1));var out=[];for(var left=q,index=1;left>0;left-=b,index++)out.push({batch:index,quantity:Math.min(left,b)});return out;}
 function billOfMaterials(items,orderQty){var q=num(orderQty,'Buyurtma miqdori',1);if(!Array.isArray(items))throw new Error('Materiallar ro‘yxati kerak');return items.map(function(x){var per=num(x.perUnit,'Bir dona sarfi',0);return{name:String(x.name||'Material'),unit:String(x.unit||'dona'),perUnit:per,total:per*q,waste:Number(x.waste||0),required:per*q*(1+Number(x.waste||0)/100)};});}
-root.TikuvCADProduction={gradePoints:gradePoints,gradeSeries:gradeSeries,compareSeams:compareSeams,markerLayout:markerLayout,cuttingBatches:cuttingBatches,billOfMaterials:billOfMaterials,polyLength:polyLength};\nif(typeof module!=='undefined'&&module.exports)module.exports=root.TikuvCADProduction;
+root.TikuvCADProduction={gradePoints:gradePoints,gradeSeries:gradeSeries,compareSeams:compareSeams,markerLayout:markerLayout,cuttingBatches:cuttingBatches,billOfMaterials:billOfMaterials,polyLength:polyLength};
+if(typeof module!=='undefined'&&module.exports)module.exports=root.TikuvCADProduction;
 })(typeof window!=='undefined'?window:globalThis);
