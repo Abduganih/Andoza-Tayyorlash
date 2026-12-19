@@ -179,7 +179,17 @@ function rotatePoint(p,origin,degrees){if(!finite(degrees))throw new TypeError('
 function mirrorPoint(p,origin,axis){if(axis==='x')return point(p.x,2*origin.y-p.y);if(axis==='y')return point(2*origin.x-p.x,p.y);throw new TypeError('Akslantirish o‘qi x yoki y bo‘lishi kerak');}
 function bounds(points){if(!points.length)return null;var x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;points.forEach(function(p){x1=Math.min(x1,p.x);y1=Math.min(y1,p.y);x2=Math.max(x2,p.x);y2=Math.max(y2,p.y);});return{x:x1,y:y1,width:x2-x1,height:y2-y1};}
 function toDxf(items){
- if(!Array.isArray(items))throw new TypeError('DXF uchun detallar ro‘yxati kerak');
+ if(!Array.isArray(items)||!items.length)throw new TypeError('DXF uchun kamida bitta detal kerak');
+ function validPoint(p){return p&&finite(p.x)&&finite(p.y);}
+ items.forEach(function(it,index){
+  if(!it||typeof it.type!=='string')throw new TypeError('DXF '+(index+1)+'-detal turi noto‘g‘ri');
+  if(it.type==='point'||it.type==='notch'){if(!validPoint(it.p))throw new TypeError('DXF '+(index+1)+'-detal koordinatasi noto‘g‘ri');if(it.type==='notch'&&it.angle!=null&&!finite(it.angle))throw new TypeError('Kertik burchagi son bo‘lishi kerak');}
+  else if(it.type==='line'||it.type==='grainline'){if(!validPoint(it.a)||!validPoint(it.b)||distance(it.a,it.b)<EPS)throw new TypeError('DXF '+(index+1)+'-chiziq koordinatasi noto‘g‘ri yoki uzunligi nol');}
+  else if(it.type==='curve'){if(!Array.isArray(it.p)||it.p.length!==4||!it.p.every(validPoint))throw new TypeError('DXF '+(index+1)+'-Bezier nazorat nuqtalari noto‘g‘ri');}
+  else if(it.type==='poly'||it.type==='polygon'){if(!Array.isArray(it.p)||it.p.length<(it.type==='polygon'?3:2)||!it.p.every(validPoint))throw new TypeError('DXF '+(index+1)+'-kontur nuqtalari noto‘g‘ri');if(it.type==='polygon')validatePolygon(it.p);}
+  else if(it.type==='bezierPath'){if(!Array.isArray(it.segments)||!it.segments.length||!it.segments.every(function(seg){return seg.type==='L'?validPoint(seg.p0)&&validPoint(seg.p1):seg.type==='C'&&validPoint(seg.p0)&&validPoint(seg.p1)&&validPoint(seg.p2)&&validPoint(seg.p3);}))throw new TypeError('DXF '+(index+1)+'-Bezier yo‘li noto‘g‘ri');}
+  else throw new TypeError('DXF eksportida qo‘llanmaydigan detal turi: '+it.type);
+ });
  var out=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1015','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','TABLES','0','TABLE','2','LAYER','70','5'];
  [['KONTUR',7],['TANDA',4],['KERTIK',30],['NUQTA',3],['YORDAMCHI',8]].forEach(function(x){out.push('0','LAYER','2',x[0],'70','0','62',String(x[1]),'6','CONTINUOUS');});
  out.push('0','ENDTAB','0','ENDSEC','0','SECTION','2','ENTITIES');
