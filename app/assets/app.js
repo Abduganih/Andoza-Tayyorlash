@@ -39,9 +39,9 @@ function buildTiledPrint(){
  if(vb.length!==4||vb.some(function(v){return !Number.isFinite(v);}))throw new Error('Andoza o‘lchamlarini aniqlab bo‘lmadi');
  var x=vb[0],y=vb[1],w=vb[2],h=vb[3],pageW=19,pageH=27.7,overlap=.5;
  var stepX=pageW-overlap,stepY=pageH-overlap,cols=Math.max(1,Math.ceil(Math.max(0,w-overlap)/stepX)),rows=Math.max(1,Math.ceil(Math.max(0,h-overlap)/stepY));
- var markup=new XMLSerializer().serializeToString(source),open=markup.match(/^<svg\\b[^>]*>/);
- if(!open)throw new Error('SVG andoza formati noto‘g‘ri');
- var inner=markup.slice(open[0].length).replace(/<\\/svg>\\s*$/,'');
+ var markup=new XMLSerializer().serializeToString(source),openEnd=markup.indexOf('>'),closeStart=markup.lastIndexOf('</svg>');
+ if(openEnd<0||closeStart<openEnd)throw new Error('SVG andoza formati noto‘g‘ri');
+ var inner=markup.slice(openEnd+1,closeStart);
  var holder=document.createElement('div');holder.id='printPages';holder.className='print-pages';
  for(var r=0;r<rows;r++)for(var c=0;c<cols;c++){
   var px=x+c*stepX,py=y+r*stepY,svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
