@@ -3,6 +3,7 @@
 const P=require('../app/assets/production-engine.js');let n=0;
 function test(name,fn){fn();n++;console.log('OK | '+name);}
 test('measurement-rule grading transforms each point independently',()=>{const r=P.gradePoints([{x:0,y:0},{x:10,y:5}],[{dx:1,dy:0},{dx:0,dy:-.5}],2);if(r[0].x!==2||r[1].y!==4)throw Error('point grading incorrect');});
+test('multi-size grading creates independent point sets',()=>{const r=P.gradeSeries([{x:0,y:0}],[{dx:2,dy:-1}],[-1,0,1]);if(r.length!==3||r[0].points[0].x!==-2||r[2].points[0].y!==-1)throw Error('size series incorrect');});
 test('seam comparison reports tolerance pass and fail',()=>{if(!P.compareSeams([{x:0,y:0},{x:10,y:0}],[{x:0,y:0},{x:11,y:0}],1.1).match)throw Error('expected pass');if(P.compareSeams([{x:0,y:0},{x:10,y:0}],[{x:0,y:0},{x:12,y:0}],1).match)throw Error('expected fail');});
 test('marker planner respects width, quantities and rotation metadata',()=>{const r=P.markerLayout([{name:'Old',width:500,height:800,quantity:2},{name:'Yeng',width:300,height:400,quantity:2}],1000,{gap:10});if(r.quantity!==4||r.length<=0||r.placements.some(x=>x.x+x.width>1000))throw Error('marker placement invalid');});
 test('marker planner rejects piece wider than fabric',()=>{let ok=false;try{P.markerLayout([{name:'Katta detal',width:1200,height:500}],1000);}catch(e){ok=true;}if(!ok)throw Error('oversize piece accepted');});
