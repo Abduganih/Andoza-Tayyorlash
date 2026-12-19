@@ -61,3 +61,9 @@ main{padding:12px;max-width:820px;margin:0 auto}.view{display:none;animation:fad
 .cad-layer-row i{width:10px;height:10px;border-radius:50%;background:var(--layer-color);display:inline-block;flex:0 0 auto}
 .cad-layer-row .cad-layer-name{min-width:0;flex:1;width:100%;padding:4px 5px;background:#102536;color:#e8f1f5;border:1px solid #38566b;border-radius:4px;font-size:10px}
 .cad-layer-row small{color:#9fb4c1;font-size:9px;flex:0 0 auto}
+
+
+.cad-image-width,.cad-image-opacity{display:flex;align-items:center;gap:5px;color:#dbe8ee;font-size:10px;white-space:nowrap}
+.cad-image-width input{width:72px!important;min-width:0;padding:5px!important}
+.cad-image-opacity input{width:72px;accent-color:#45d6c5}
+@media(max-width:600px){.cad-actions .cad-image-width,.cad-actions .cad-image-opacity{width:auto;flex:1 1 42%;}.cad-actions .cad-image-width input{width:60px!important}}
