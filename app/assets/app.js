@@ -103,7 +103,19 @@ function wa(phone){return phone?'https://wa.me/'+phone:'https://web.whatsapp.com
 function tg(phone){return phone?'https://t.me/+'+phone:'https://web.telegram.org';}
 function save(){try{localStorage.setItem('tc.v1',JSON.stringify({t:state.type,m:state.m,p:state.pat}));}catch(e){}}
 function load(){try{var raw=localStorage.getItem('tc.v1');if(!raw)return false;var o=JSON.parse(raw);if(!o||!o.m||!TC.DEFAULTS[o.t||'ayol']||!TC.validateMeasurements(Object.assign({},TC.DEFAULTS[o.t||'ayol'],o.m)).ok)return false;state.type=o.t||'ayol';state.pat=TC.NAMES[o.p]?o.p:'libos';state.m=Object.assign({},TC.DEFAULTS[state.type],o.m);return true;}catch(e){return false;}}
-function init(){
+
+function initProductionPanel(){
+ var P=window.TikuvCADProduction;if(!P)return;
+ function rows(id){return $(id).value.split(/\\r?\\n/).map(function(s){return s.trim();}).filter(Boolean);}
+ $('prodMarker').addEventListener('click',function(){try{
+  var pieces=rows('prodPieces').map(function(line){var a=line.split(',').map(function(x){return x.trim();});if(a.length<4)throw Error('Detal qatori 4 ta qiymat bo‘lsin');return{name:a[0],width:Number(a[1]),height:Number(a[2]),quantity:Number(a[3])};});
+  var r=P.markerLayout(pieces,Number($('prodFabricWidth').value),{gap:Number($('prodGap').value)});
+  $('prodMarkerResult').innerHTML='<b>Taxminiy natija</b><p>Mato uzunligi: '+(r.length/1000).toFixed(2)+' m · Foydalanish: '+r.utilization.toFixed(1)+'% · Chiqit: '+r.waste.toFixed(1)+'% · Detallar: '+r.quantity+'</p><p>'+r.method+'</p>'+r.placements.map(function(p){return p.name+': X '+p.x+' mm, Y '+p.y+' mm, '+p.width+'×'+p.height+' mm'+(p.rotated?' (aylantirilgan)':'');}).join('<br>');
+ }catch(e){$('prodMarkerResult').textContent='Hisoblash xatosi: '+e.message;}});
+ $('prodBatchCalc').addEventListener('click',function(){try{var r=P.cuttingBatches(Number($('prodOrder').value),Number($('prodBatch').value));$('prodBatchResult').innerHTML=r.map(function(x){return x.batch+'-partiya: '+x.quantity+' dona';}).join('<br>')+'<p>Jami: '+r.reduce(function(s,x){return s+x.quantity;},0)+' dona</p>';}catch(e){$('prodBatchResult').textContent=e.message;}});
+ $('prodBomCalc').addEventListener('click',function(){try{var items=rows('prodMaterials').map(function(line){var a=line.split(',').map(function(x){return x.trim();});if(a.length<4)throw Error('Material qatori 4 ta qiymat bo‘lsin');return{name:a[0],perUnit:Number(a[1]),unit:a[2],waste:Number(a[3])};});var r=P.billOfMaterials(items,Number($('prodOrder').value));$('prodBomResult').innerHTML=r.map(function(x){return '<b>'+x.name+'</b>: '+x.total.toFixed(2)+' '+x.unit+' + '+x.waste+'% chiqit = '+x.required.toFixed(2)+' '+x.unit;}).join('<br>');}catch(e){$('prodBomResult').textContent='Hisoblash xatosi: '+e.message;}});
+}
+\nfunction init(){
 if(!load())state.m=Object.assign({},TC.DEFAULTS.ayol);
 document.querySelectorAll('#typeChips .chip').forEach(function(c){c.addEventListener('click',function(){setType(c.dataset.type);});c.classList.toggle('active',c.dataset.type===state.type);});
 document.querySelectorAll('#patternChips .chip').forEach(function(c){c.classList.toggle('active',c.dataset.pat===state.pat);c.addEventListener('click',function(){state.pat=c.dataset.pat;document.querySelectorAll('#patternChips .chip').forEach(function(x){x.classList.toggle('active',x===c);});draw();save();});});
@@ -116,7 +128,7 @@ $('btnTg').addEventListener('click',function(){openUrl(tg(digits()));});$('btnWa
 $('btnWaPhone').addEventListener('click',function(){if(!digits()){toast('Avval telefon raqamini kiriting');return;}openUrl(wa(digits()));});
 $('btnTgPhone').addEventListener('click',function(){if(!digits()){toast('Avval telefon raqamini kiriting');return;}openUrl(tg(digits()));});
 $('btnCopy').addEventListener('click',function(){copy(renderSummary());});$('btnHelp').addEventListener('click',function(){$('modal').classList.add('on');});$('btnCloseModal').addEventListener('click',function(){$('modal').classList.remove('on');});$('modal').addEventListener('click',function(e){if(e.target===$('modal'))$('modal').classList.remove('on');});
-renderAI();renderFields();renderMeasurementDictionary();draw();$('typeHint').textContent='Ayollar uchun namuna o‘lchovlari. Ishlatishdan oldin tanadan o‘lchab, qiymatlarni kiriting.';
+renderAI();renderFields();renderMeasurementDictionary();initProductionPanel();draw();$('typeHint').textContent='Ayollar uchun namuna o‘lchovlari. Ishlatishdan oldin tanadan o‘lchab, qiymatlarni kiriting.';
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
