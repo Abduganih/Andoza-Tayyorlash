@@ -1,0 +1,9 @@
+'use strict';
+const Q=require('../app/assets/quality-control.js'),G=require('../app/assets/geometry-core.js');let n=0;
+function test(name,fn){fn();n++;console.log('OK | '+name);}
+test('valid polygon passes and reports area',()=>{const r=Q.audit([{id:'A',type:'polygon',p:[{x:0,y:0},{x:100,y:0},{x:100,y:50},{x:0,y:50}]}],G);if(!r.ready||r.closed!==1||Math.abs(r.totalArea-5000)>1e-6)throw Error('valid polygon rejected');});
+test('self-intersecting polygon is rejected',()=>{const r=Q.audit([{id:'X',type:'polygon',p:[{x:0,y:0},{x:20,y:20},{x:0,y:20},{x:20,y:0}]}],G);if(r.ready||!r.checks.some(x=>x.level==='error'))throw Error('bad polygon passed');});
+test('open geometry warns and cannot be marker-ready alone',()=>{const r=Q.audit([{id:'L',type:'line',a:{x:0,y:0},b:{x:10,y:0}}],G);if(r.ready||!r.checks.some(x=>x.level==='warning'))throw Error('open geometry not flagged');});
+test('empty CAD drawing fails',()=>{const r=Q.audit([],G);if(r.ready||r.pieces!==0)throw Error('empty drawing passed');});
+test('closed Bezier path is audited',()=>{const s=[{type:'L',p0:{x:0,y:0},p1:{x:10,y:0}},{type:'L',p0:{x:10,y:0},p1:{x:10,y:10}},{type:'L',p0:{x:10,y:10},p1:{x:0,y:10}},{type:'L',p0:{x:0,y:10},p1:{x:0,y:0}}];const r=Q.audit([{id:'B',type:'bezierPath',closed:true,segments:s}],G);if(!r.ready||r.closed!==1)throw Error('closed path failed');});
+console.log('ALL '+n+' QUALITY CONTROL TESTS PASSED');
