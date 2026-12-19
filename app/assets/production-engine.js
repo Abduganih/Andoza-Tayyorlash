@@ -3,6 +3,7 @@
 'use strict';
 function num(v,name,min){var n=Number(v);if(!Number.isFinite(n)||n<(min||0))throw new Error(name+' qiymati noto‘g‘ri');return n;}
 function gradePoints(points,rules,delta){if(!Array.isArray(points)||!Array.isArray(rules))throw new TypeError('Gradatsiya nuqtalari va qoidalari kerak');delta=Number(delta);if(!Number.isFinite(delta))throw new Error('Razmer farqi son bo‘lishi kerak');return points.map(function(p,i){var r=rules[i]||{};return{x:p.x+Number(r.dx||0)*delta,y:p.y+Number(r.dy||0)*delta};});}
+function gradeSeries(basePoints,rules,sizeSteps){if(!Array.isArray(sizeSteps)||!sizeSteps.length)throw new Error('Razmer qadamlarini kiriting');var seen={};return sizeSteps.map(function(step){var key=String(step);if(seen[key])throw new Error('Razmer qadamlarida takror bor');seen[key]=true;return{step:Number(step),points:gradePoints(basePoints,rules,Number(step))};});}
 function compareSeams(a,b,tolerance){if(!Array.isArray(a)||!Array.isArray(b)||a.length<2||b.length<2)throw new Error('Har bir chok kamida 2 nuqtadan iborat bo‘lsin');var la=polyLength(a),lb=polyLength(b),diff=Math.abs(la-lb),tol=num(tolerance,'Ruxsat',0);return{first:la,second:lb,difference:diff,tolerance:tol,match:diff<=tol};}
 function polyLength(p){var n=0;for(var i=1;i<p.length;i++)n+=Math.hypot(p[i].x-p[i-1].x,p[i].y-p[i-1].y);return n;}
 function markerLayout(pieces,fabricWidth,options){
@@ -24,5 +25,5 @@ function markerLayout(pieces,fabricWidth,options){
 }
 function cuttingBatches(orderQty,batchSize){var q=Math.floor(num(orderQty,'Buyurtma miqdori',1)),b=Math.floor(num(batchSize,'Partiya miqdori',1));var out=[];for(var left=q,index=1;left>0;left-=b,index++)out.push({batch:index,quantity:Math.min(left,b)});return out;}
 function billOfMaterials(items,orderQty){var q=num(orderQty,'Buyurtma miqdori',1);if(!Array.isArray(items))throw new Error('Materiallar ro‘yxati kerak');return items.map(function(x){var per=num(x.perUnit,'Bir dona sarfi',0);return{name:String(x.name||'Material'),unit:String(x.unit||'dona'),perUnit:per,total:per*q,waste:Number(x.waste||0),required:per*q*(1+Number(x.waste||0)/100)};});}
-root.TikuvCADProduction={gradePoints:gradePoints,compareSeams:compareSeams,markerLayout:markerLayout,cuttingBatches:cuttingBatches,billOfMaterials:billOfMaterials,polyLength:polyLength};
+root.TikuvCADProduction={gradePoints:gradePoints,gradeSeries:gradeSeries,compareSeams:compareSeams,markerLayout:markerLayout,cuttingBatches:cuttingBatches,billOfMaterials:billOfMaterials,polyLength:polyLength};
 })(typeof window!=='undefined'?window:globalThis);
