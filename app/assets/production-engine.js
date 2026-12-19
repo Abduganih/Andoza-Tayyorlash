@@ -5,7 +5,20 @@ function num(v,name,min){if(v===null||v===undefined||String(v).trim()==='')throw
 function whole(v,name,min){var n=num(v,name,min===undefined?1:min);if(!Number.isInteger(n))throw new Error(name+' butun son bo‘lishi kerak');return n;}
 function gradePoints(points,rules,delta){if(!Array.isArray(points)||!Array.isArray(rules))throw new TypeError('Gradatsiya nuqtalari va qoidalari kerak');delta=Number(delta);if(!Number.isFinite(delta))throw new Error('Razmer farqi son bo‘lishi kerak');return points.map(function(p,i){var r=rules[i]||{};return{x:p.x+Number(r.dx||0)*delta,y:p.y+Number(r.dy||0)*delta};});}
 function gradeSeries(basePoints,rules,sizeSteps){if(!Array.isArray(sizeSteps)||!sizeSteps.length)throw new Error('Razmer qadamlarini kiriting');var seen={};return sizeSteps.map(function(step){var value=Number(step);if(!Number.isFinite(value))throw new Error('Razmer qadami son bo‘lishi kerak');var key=String(value);if(seen[key])throw new Error('Razmer qadamlarida takror bor');seen[key]=true;return{step:value,points:gradePoints(basePoints,rules,value)};});}
-function compareSeams(a,b,tolerance){if(!Array.isArray(a)||!Array.isArray(b)||a.length<2||b.length<2)throw new Error('Har bir chok kamida 2 nuqtadan iborat bo‘lsin');var la=polyLength(a),lb=polyLength(b),diff=Math.abs(la-lb),tol=num(tolerance,'Ruxsat',0);return{first:la,second:lb,difference:diff,tolerance:tol,match:diff<=tol};}
+function compareSeams(a,b,tolerance){
+ function checked(points,label){
+  if(!Array.isArray(points)||points.length<2)throw new Error(label+' chok kamida 2 nuqtadan iborat bo‘lsin');
+  points.forEach(function(p,i){
+   if(!p||!Number.isFinite(Number(p.x))||!Number.isFinite(Number(p.y)))throw new Error(label+' chok '+(i+1)+'-nuqtasida X/Y noto‘g‘ri');
+   if(i&&Math.hypot(Number(p.x)-Number(points[i-1].x),Number(p.y)-Number(points[i-1].y))<1e-8)throw new Error(label+' chokda uzunligi nol bo‘lgan kesma bor');
+  });
+  return points.map(function(p){return{x:Number(p.x),y:Number(p.y)};});
+ }
+ var first=checked(a,'1-'),second=checked(b,'2-'),la=polyLength(first),lb=polyLength(second),diff=Math.abs(la-lb),tol=num(tolerance,'Ruxsat',0);
+ return{first:la,second:lb,difference:diff,tolerance:tol,match:diff<=tol,unit:'mm',
+  status:diff<=tol?'MOS':'MOS EMAS',
+  recommendation:diff<=tol?'Uzunlik farqi belgilangan ruxsat ichida. Tutashuv nuqtalari va shaklini ham tekshiring.':'Chok uzunliklari farqi ruxsatdan katta. Andozadagi nazorat nuqtalarini tekshiring.'};
+}
 function polyLength(p){var n=0;for(var i=1;i<p.length;i++)n+=Math.hypot(p[i].x-p[i-1].x,p[i].y-p[i-1].y);return n;}
 function markerLayout(pieces,fabricWidth,options){
  options=options||{};var width=num(fabricWidth,'Mato eni',1),gap=num(options.gap===undefined?5:options.gap,'Detal oralig‘i',0),allowRotate=options.allowRotate!==false;
