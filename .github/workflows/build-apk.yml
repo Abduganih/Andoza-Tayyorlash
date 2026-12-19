@@ -3,7 +3,7 @@ name: Build TikuvCAD APK
 
 on:
   push:
-    branches: [main, feature/pro-cad-geometry-core]
+    branches: [main, feature/pro-cad-geometry-core, feature/measurement-driven-grading, feature/native-bezier-pattern-import]
   pull_request:
     branches: [main, feature/pro-cad-geometry-core]
   workflow_dispatch:
@@ -39,6 +39,8 @@ jobs:
         run: |
           node --check app/assets/cad-workbench.js
           node --check app/assets/geometry-core.js
+          node --check app/assets/patterns.js
+          node --check app/assets/app.js
 
       - name: Configure preinstalled Android SDK
         run: |

@@ -30,6 +30,66 @@ function cubicLengthAdaptive(p0,p1,p2,p3,tolerance,maxDepth){
  var fa=cubicSpeed(p0,p1,p2,p3,0),fm=cubicSpeed(p0,p1,p2,p3,.5),fb=cubicSpeed(p0,p1,p2,p3,1);return integrate(0,1,fa,fm,fb,simpson(0,1,fa,fm,fb),tolerance,maxDepth);
 }
 
+function parseSvgPath(d){
+ if(typeof d!=='string'||!d.trim())throw new TypeError('SVG path bo‘sh');
+ var tokens=d.match(/[a-zA-Z]|[-+]?(?:\d*\.)?\d+(?:[eE][-+]?\d+)?/g)||[],i=0,cmd=null,x=0,y=0,sx=0,sy=0,last='',lastC=null,lastQ=null,out=[];
+ function number(){if(i>=tokens.length||/[a-zA-Z]/.test(tokens[i]))throw new TypeError('SVG path koordinatasi yetishmaydi');var n=Number(tokens[i++]);if(!finite(n))throw new TypeError('SVG path koordinatasi noto‘g‘ri');return n;}
+ function isCommand(){return i<tokens.length&&/[a-zA-Z]/.test(tokens[i]);}
+ function emitLine(nx,ny){out.push({type:'L',p0:point(x,y),p1:point(nx,ny)});x=nx;y=ny;last='L';lastC=lastQ=null;}
+ function emitCubic(c1x,c1y,c2x,c2y,nx,ny){out.push({type:'C',p0:point(x,y),p1:point(c1x,c1y),p2:point(c2x,c2y),p3:point(nx,ny)});x=nx;y=ny;last='C';lastC={x:c2x,y:c2y};lastQ=null;}
+ function emitQuadratic(qx,qy,nx,ny){var c1x=x+2*(qx-x)/3,c1y=y+2*(qy-y)/3,c2x=nx+2*(qx-nx)/3,c2y=ny+2*(qy-ny)/3;emitCubic(c1x,c1y,c2x,c2y,nx,ny);last='Q';lastQ={x:qx,y:qy};lastC=null;}
+ while(i<tokens.length){
+  if(isCommand())cmd=tokens[i++];
+  if(!cmd)throw new TypeError('SVG path buyrug‘i topilmadi');
+  var rel=cmd===cmd.toLowerCase(),u=cmd.toUpperCase(),nx,ny,x1,y1,x2,y2;
+  if(u==='Z'){if(x!==sx||y!==sy)emitLine(sx,sy);x=sx;y=sy;last='Z';lastC=lastQ=null;cmd=null;continue;}
+  if(u==='M'){nx=number();ny=number();if(rel){nx+=x;ny+=y;}x=nx;y=ny;sx=x;sy=y;last='M';lastC=lastQ=null;cmd=rel?'l':'L';continue;}
+  if(u==='L'){nx=number();ny=number();if(rel){nx+=x;ny+=y;}emitLine(nx,ny);}
+  else if(u==='H'){nx=number();if(rel)nx+=x;emitLine(nx,y);}
+  else if(u==='V'){ny=number();if(rel)ny+=y;emitLine(x,ny);}
+  else if(u==='C'){x1=number();y1=number();x2=number();y2=number();nx=number();ny=number();if(rel){x1+=x;y1+=y;x2+=x;y2+=y;nx+=x;ny+=y;}emitCubic(x1,y1,x2,y2,nx,ny);}
+  else if(u==='S'){x2=number();y2=number();nx=number();ny=number();if(rel){x2+=x;y2+=y;nx+=x;ny+=y;}x1=last==='C'?2*x-lastC.x:x;y1=last==='C'?2*y-lastC.y:y;emitCubic(x1,y1,x2,y2,nx,ny);}
+  else if(u==='Q'){x1=number();y1=number();nx=number();ny=number();if(rel){x1+=x;y1+=y;nx+=x;ny+=y;}emitQuadratic(x1,y1,nx,ny);}
+  else if(u==='T'){nx=number();ny=number();if(rel){nx+=x;ny+=y;}x1=last==='Q'?2*x-lastQ.x:x;y1=last==='Q'?2*y-lastQ.y:y;emitQuadratic(x1,y1,nx,ny);}
+  else throw new TypeError('SVG path buyrug‘i qo‘llab-quvvatlanmaydi: '+cmd+' (A/a yoy buyrug‘i hali qo‘llanmaydi)');
+ }
+ if(!out.length)throw new TypeError('SVG path ichida chiziq yo‘q');
+ return out;
+}
+function pathSegmentsLength(segments){
+ if(!Array.isArray(segments))throw new TypeError('Bezier path segmentlari noto‘g‘ri');
+ return segments.reduce(function(sum,s){if(s.type==='L')return sum+distance(s.p0,s.p1);if(s.type==='C')return sum+cubicLengthAdaptive(s.p0,s.p1,s.p2,s.p3);throw new TypeError('Noma’lum path segmenti');},0);
+}
+function pathSegmentsPoints(segments){
+ var out=[];segments.forEach(function(s){if(s.type==='L')out.push(s.p0,s.p1);else if(s.type==='C')out.push(s.p0,s.p1,s.p2,s.p3);});return out;
+}
+function flattenBezierPath(segments,tolerance,maxDepth){
+ if(!Array.isArray(segments))throw new TypeError('Egri kontur segmentlari kerak');
+ tolerance=tolerance===undefined?.05:tolerance;maxDepth=maxDepth===undefined?16:maxDepth;
+ if(!finite(tolerance)||tolerance<=0||!Number.isInteger(maxDepth)||maxDepth<1||maxDepth>24)throw new RangeError('Egri kontur aniqligi noto‘g‘ri');
+ var out=[];
+ function flat(p0,p1,p2,p3,depth){
+  var chord=sub(p3,p0),den=length(chord),d1=den<EPS?distance(p1,p0):Math.abs(cross(sub(p1,p0),chord))/den,d2=den<EPS?distance(p2,p0):Math.abs(cross(sub(p2,p0),chord))/den;
+  if(depth>=maxDepth||Math.max(d1,d2)<=tolerance){if(!out.length)out.push(p0);out.push(p3);return;}
+  var a=lerp(p0,p1,.5),b=lerp(p1,p2,.5),c=lerp(p2,p3,.5),d=lerp(a,b,.5),e=lerp(b,c,.5),m=lerp(d,e,.5);
+  flat(p0,a,d,m,depth+1);flat(m,e,c,p3,depth+1);
+ }
+ segments.forEach(function(s){
+  if(s.type==='L'){if(!out.length||distance(out[out.length-1],s.p0)>EPS)out.push(s.p0);out.push(s.p1);}
+  else if(s.type==='C')flat(s.p0,s.p1,s.p2,s.p3,0);
+  else throw new TypeError('Noma’lum egri segment turi');
+ });
+ return out;
+}
+function offsetBezierPath(segments,offset,closed,tolerance){
+ if(!finite(offset)||Math.abs(offset)<EPS)throw new TypeError('Egri chok haqi nol bo‘lmasligi kerak');
+ var pts=flattenBezierPath(segments,tolerance===undefined?.05:tolerance),clean=[];
+ pts.forEach(function(p){if(!clean.length||distance(clean[clean.length-1],p)>EPS)clean.push(clone(p));});
+ if(closed&&clean.length>2&&distance(clean[0],clean[clean.length-1])<EPS)clean.pop();
+ if(closed){if(clean.length<3)throw new RangeError('Yopiq egri konturda kamida 3 nuqta kerak');validatePolygon(clean);var result=offsetPolygon(clean,offset);validatePolygon(result);return{points:result,closed:true,tolerance:tolerance===undefined?.05:tolerance};}
+ if(clean.length<2)throw new RangeError('Ochiq egri konturda kamida 2 nuqta kerak');
+ return{points:offsetPolyline(clean,offset),closed:false,tolerance:tolerance===undefined?.05:tolerance};
+}
 function polygonArea(points){var a=0;for(var i=0;i<points.length;i++){var p=points[i],q=points[(i+1)%points.length];a+=p.x*q.y-q.x*p.y;}return a/2;}
 function offsetPolyline(points,offset,miterLimit){if(!Array.isArray(points)||points.length<2||!finite(offset))throw new TypeError('Offset uchun kamida 2 nuqta va masofa kerak');miterLimit=miterLimit||4;var dirs=[],norms=[],out=[];for(var i=0;i<points.length-1;i++){var d=normalize(sub(points[i+1],points[i]));dirs.push(d);norms.push(point(-d.y,d.x));}out.push(add(points[0],mul(norms[0],offset)));for(var j=1;j<points.length-1;j++){var n1=norms[j-1],n2=norms[j],bis=add(n1,n2),den=dot(bis,n2);if(Math.abs(den)<EPS){out.push(add(points[j],mul(n2,offset)));continue;}var m=mul(bis,offset/den);if(length(m)>Math.abs(offset)*miterLimit)out.push(add(points[j],mul(n1,offset)),add(points[j],mul(n2,offset)));else out.push(add(points[j],m));}out.push(add(points[points.length-1],mul(norms[norms.length-1],offset)));return out;}
 function trimSegment(a,b,c,d){var h=segmentIntersection(a,b,c,d);if(!h)return null;return{a:clone(a),b:h.point,intersection:h.point,t:h.t};}
@@ -54,6 +114,20 @@ function gradeByMeasurementDeltas(basePoints,pointRules,baseMeasurements,targetM
   out[id]=point(p.x+axis(rule.x,'X'),p.y+axis(rule.y,'Y'));
  });
  return out;
+}
+function gradeBezierPathByMeasurements(path,pointRules,baseMeasurements,targetMeasurements){
+ if(!path||!Array.isArray(path.segments)||!path.segments.length||typeof path.closed!=='boolean')throw new TypeError('Gradatsiya uchun Bezier andoza yo‘li noto‘g‘ri');
+ var base={},keys=[];
+ path.segments.forEach(function(s,i){
+  if(s.type!=='L'&&s.type!=='C')throw new TypeError('Bezier segment turi qo‘llab-quvvatlanmaydi');
+  var names=s.type==='L'?['p0','p1']:['p0','p1','p2','p3'];
+  names.forEach(function(n){var id='s'+i+'_'+n;if(!s[n]||!finite(s[n].x)||!finite(s[n].y))throw new TypeError('Bezier nazorat nuqtasi noto‘g‘ri: '+id);base[id]=point(s[n].x,s[n].y);keys.push({segment:i,name:n,id:id});});
+ });
+ var graded=gradeByMeasurementDeltas(base,pointRules,baseMeasurements,targetMeasurements);
+ var result={closed:path.closed,segments:path.segments.map(function(s){var o={type:s.type};(s.type==='L'?['p0','p1']:['p0','p1','p2','p3']).forEach(function(n){o[n]=clone(graded['s'+path.segments.indexOf(s)+'_'+n]);});return o;})};
+ for(var i=1;i<result.segments.length;i++){var prev=result.segments[i-1],next=result.segments[i];if(distance(prev.type==='L'?prev.p1:prev.p3,next.p0)>1e-5)throw new RangeError('Gradatsiya tutashuvni buzdi: '+i+'-segment');}
+ if(path.closed){var first=result.segments[0].p0,last=result.segments[result.segments.length-1],end=last.type==='L'?last.p1:last.p3;if(distance(first,end)>1e-5)throw new RangeError('Gradatsiya yopiq kontur tutashuvini buzdi');}
+ return result;
 }
 function gradeSizes(basePoints,gradeRules,baseSize,sizes){
  if(!basePoints||!gradeRules||!finite(baseSize)||!Array.isArray(sizes)||!sizes.length)throw new TypeError('Gradatsiya uchun asosiy razmer, nuqtalar, qoidalar va razmerlar kerak');
@@ -106,22 +180,32 @@ function mirrorPoint(p,origin,axis){if(axis==='x')return point(p.x,2*origin.y-p.
 function bounds(points){if(!points.length)return null;var x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;points.forEach(function(p){x1=Math.min(x1,p.x);y1=Math.min(y1,p.y);x2=Math.max(x2,p.x);y2=Math.max(y2,p.y);});return{x:x1,y:y1,width:x2-x1,height:y2-y1};}
 function toDxf(items){
  if(!Array.isArray(items))throw new TypeError('DXF uchun detallar ro‘yxati kerak');
- var out=['0','SECTION','2','HEADER','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','TABLES','0','TABLE','2','LAYER','70','5'];
+ var out=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1015','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','TABLES','0','TABLE','2','LAYER','70','5'];
  [['KONTUR',7],['TANDA',4],['KERTIK',30],['NUQTA',3],['YORDAMCHI',8]].forEach(function(x){out.push('0','LAYER','2',x[0],'70','0','62',String(x[1]),'6','CONTINUOUS');});
  out.push('0','ENDTAB','0','ENDSEC','0','SECTION','2','ENTITIES');
  function pair(code,value){out.push(String(code),String(value));}
  function line(a,b,layer){pair(0,'LINE');pair(8,layer);pair(10,a.x);pair(20,a.y);pair(30,0);pair(11,b.x);pair(21,b.y);pair(31,0);}
  function poly(points,layer,closed){if(!points||points.length<2)return;pair(0,'POLYLINE');pair(8,layer);pair(66,1);pair(70,closed?1:0);points.forEach(function(p){pair(0,'VERTEX');pair(8,layer);pair(10,p.x);pair(20,p.y);pair(30,0);});pair(0,'SEQEND');pair(8,layer);}
+ function splineBezier(p,layer){
+  if(!Array.isArray(p)||p.length!==4)throw new TypeError('Bezier SPLINE uchun 4 nazorat nuqtasi kerak');
+  pair(0,'SPLINE');pair(100,'AcDbEntity');pair(8,layer);pair(100,'AcDbSpline');pair(210,0);pair(220,0);pair(230,1);
+  pair(70,8);pair(71,3);pair(72,8);pair(73,4);pair(74,0);
+  [0,0,0,0,1,1,1,1].forEach(function(k){pair(40,k);});
+  p.forEach(function(q){pair(10,q.x);pair(20,q.y);pair(30,0);});
+ }
+ function pathDxf(segments,layer){
+  segments.forEach(function(s){if(s.type==='L')line(s.p0,s.p1,layer);else if(s.type==='C')splineBezier([s.p0,s.p1,s.p2,s.p3],layer);});
+ }
  items.forEach(function(it){
   if(!it||typeof it.type!=='string')return;
   if(it.type==='line'||it.type==='grainline')line(it.a,it.b,it.type==='grainline'?'TANDA':'KONTUR');
   else if(it.type==='point'){pair(0,'POINT');pair(8,'NUQTA');pair(10,it.p.x);pair(20,it.p.y);pair(30,0);}
   else if(it.type==='notch'){var a=it.angle||0,dx=Math.cos(a)*2.5,dy=Math.sin(a)*2.5;line({x:it.p.x-dy,y:it.p.y+dx},{x:it.p.x+dy,y:it.p.y-dx},'KERTIK');}
   else if(it.type==='polygon'||it.type==='poly')poly(it.p,'KONTUR',it.type==='polygon');
-  else if(it.type==='curve'&&Array.isArray(it.p)&&it.p.length===4){var pts=[];for(var i=0;i<=80;i++)pts.push(cubic(it.p[0],it.p[1],it.p[2],it.p[3],i/80));poly(pts,'KONTUR',false);}
+  else if(it.type==='curve'&&Array.isArray(it.p)&&it.p.length===4){splineBezier(it.p,'KONTUR');}else if(it.type==='bezierPath'&&Array.isArray(it.segments)){pathDxf(it.segments,'KONTUR');}
  });
  out.push('0','ENDSEC','0','EOF');return out.join('\r\n')+'\r\n';
 }
-var api={VERSION:'1.4.0',EPS:EPS,point:point,clone:clone,add:add,sub:sub,mul:mul,dot:dot,cross:cross,length:length,distance:distance,normalize:normalize,lerp:lerp,lineIntersection:lineIntersection,segmentIntersection:segmentIntersection,projectPoint:projectPoint,cubic:cubic,cubicLength:cubicLength,cubicLengthAdaptive:cubicLengthAdaptive,polylineLength:polylineLength,polygonArea:polygonArea,validatePolygon:validatePolygon,offsetPolyline:offsetPolyline,offsetPolygon:offsetPolygon,trimSegment:trimSegment,extendSegmentToLine:extendSegmentToLine,snap:snap,applyGrading:applyGrading,gradeSeries:gradeSeries,gradeSizes:gradeSizes,gradeByMeasurementDeltas:gradeByMeasurementDeltas,compareSeams:compareSeams,compareCubicSeams:compareCubicSeams,toDxf:toDxf,rotatePoint:rotatePoint,mirrorPoint:mirrorPoint,bounds:bounds};
+var api={VERSION:'1.4.0',EPS:EPS,point:point,clone:clone,add:add,sub:sub,mul:mul,dot:dot,cross:cross,length:length,distance:distance,normalize:normalize,lerp:lerp,lineIntersection:lineIntersection,segmentIntersection:segmentIntersection,projectPoint:projectPoint,cubic:cubic,cubicLength:cubicLength,cubicLengthAdaptive:cubicLengthAdaptive,parseSvgPath:parseSvgPath,pathSegmentsLength:pathSegmentsLength,pathSegmentsPoints:pathSegmentsPoints,flattenBezierPath:flattenBezierPath,offsetBezierPath:offsetBezierPath,polylineLength:polylineLength,polygonArea:polygonArea,validatePolygon:validatePolygon,offsetPolyline:offsetPolyline,offsetPolygon:offsetPolygon,trimSegment:trimSegment,extendSegmentToLine:extendSegmentToLine,snap:snap,applyGrading:applyGrading,gradeSeries:gradeSeries,gradeSizes:gradeSizes,gradeByMeasurementDeltas:gradeByMeasurementDeltas,gradeBezierPathByMeasurements:gradeBezierPathByMeasurements,compareSeams:compareSeams,compareCubicSeams:compareCubicSeams,toDxf:toDxf,rotatePoint:rotatePoint,mirrorPoint:mirrorPoint,bounds:bounds};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TikuvCADGeometry=api;
 })(typeof window!=='undefined'?window:this);

@@ -124,7 +124,11 @@
     var left=plen(bezPts([0,cap],[W*.07,cap*.34],[cx*.58,0],[cx,0],600));
     var right=plen(bezPts([cx,0],[W-cx*.58,0],[W-W*.07,cap*.34],[W,cap],600));
     var armhole=front+back,sleeve=left+right;
-    return{frontArmhole:front,backArmhole:back,totalArmhole:armhole,sleeveCap:sleeve,ease:sleeve-armhole,unit:'sm',method:'600 segmentli Bezier uzunligi yaqinlashuvi',warning:'Bu hozirgi andoza formulasining geometrik taqqoslanishi; kiyimga mosligi tikuv namunasi bilan tekshirilishi kerak.'};
+    return{frontArmhole:front,backArmhole:back,totalArmhole:armhole,sleeveCap:sleeve,
+      sleeveCapLeft:left,sleeveCapRight:right,
+      frontEase:left-front,backEase:right-back,ease:sleeve-armhole,
+      unit:'sm',method:'600 segmentli Bezier uzunligi yaqinlashuvi',
+      warning:'Hozirgi yeng boshi simmetrik: chap va o‘ng yarimlar old/orqa qo‘l o‘miziga vaqtincha taqqoslanadi. Bu yakuniy moslik emas; old va orqa yeng egri chiziqlari alohida konstruksiya qilinishi va maketda tekshirilishi kerak.'};
   }
   var DRAW={libos:libos,yubka:yubka,shim:shim,yeng:yeng,yoqa:yoqa};
   var NAMES={libos:'Libos asosi',yubka:'Yubka',shim:'Shim',yeng:'Yeng',yoqa:'Yoqa + manjet'};
