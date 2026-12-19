@@ -20,11 +20,22 @@ function setType(t){state.type=t;state.m=Object.assign({},TC.DEFAULTS[t]);docume
 function applyZoom(){var svg=svgMarkup(),label=$('zoomLabel');if(svg)svg.style.width=(zoom*100)+'%';if(label)label.textContent=Math.round(zoom*100)+'%';}
 function renderSleeveFit(){
  var box=$('sleeveFitReport');if(!box)return;
- if(state.pat!=='libos'&&state.pat!=='yeng'){box.textContent='Bu nazorat Libos asosi yoki Yeng tanlanganda ko‘rsatiladi.';return;}
  try{
-  var f=TC.debug.sleeveFitInfo(state.m),rd=function(v){return Math.round(v*100)/100;};
-  var status='Sozlangan yig‘im: old '+rd(f.frontEase)+' sm, orqa '+rd(f.backEase)+' sm. Yuqori qo‘l erkinligi: '+rd(state.m.YuqoriQolQoshimcha)+' sm. Qiymatlarni mato va modelga qarab kiriting; maketda tekshiring.';
-  box.innerHTML='<div class="grid"><div><b>Old qo‘l o‘mizi</b><br>'+rd(f.frontArmhole)+' sm</div><div><b>Orqa qo‘l o‘mizi</b><br>'+rd(f.backArmhole)+' sm</div><div><b>Old yeng boshi</b><br>'+rd(f.sleeveCapLeft)+' sm</div><div><b>Orqa yeng boshi</b><br>'+rd(f.sleeveCapRight)+' sm</div><div><b>Jami qo‘l o‘mizi</b><br>'+rd(f.totalArmhole)+' sm</div><div><b>Jami yeng boshi</b><br>'+rd(f.sleeveCap)+' sm</div></div><p><b>Old yeng boshi va old qo‘l o‘mizi farqi:</b> '+(f.frontEase>=0?'+':'')+rd(f.frontEase)+' sm</p><p><b>Orqa yeng boshi va orqa qo‘l o‘mizi farqi:</b> '+(f.backEase>=0?'+':'')+rd(f.backEase)+' sm</p><p><b>Jami farq:</b> '+(f.ease>=0?'+':'')+rd(f.ease)+' sm</p><p>'+status+'</p><p><b>Eslatma:</b> '+f.warning+'</p>';
+  var rd=function(v){return Math.round(v*100)/100;},html='';
+  if(state.pat==='libos'||state.pat==='yeng'){
+   var f=TC.debug.sleeveFitInfo(state.m);
+   html+='<h4>Yeng va qo‘l o‘mizi</h4><div class="grid"><div><b>Old qo‘l o‘mizi</b><br>'+rd(f.frontArmhole)+' sm</div><div><b>Orqa qo‘l o‘mizi</b><br>'+rd(f.backArmhole)+' sm</div><div><b>Old yeng boshi</b><br>'+rd(f.sleeveCapLeft)+' sm</div><div><b>Orqa yeng boshi</b><br>'+rd(f.sleeveCapRight)+' sm</div><div><b>Jami qo‘l o‘mizi</b><br>'+rd(f.totalArmhole)+' sm</div><div><b>Jami yeng boshi</b><br>'+rd(f.sleeveCap)+' sm</div></div><p>Old yeng yig‘imi: '+rd(f.frontEase)+' sm · Orqa yeng yig‘imi: '+rd(f.backEase)+' sm · Yuqori qo‘l erkinligi: '+rd(state.m.YuqoriQolQoshimcha)+' sm</p><p class="hint">'+f.warning+'</p>';
+  }
+  if(state.pat==='libos'||state.pat==='yoqa'){
+   var n=TC.debug.neckFitInfo(state.m);
+   html+='<h4>Yoqa o‘mizi</h4><div class="grid"><div><b>Old bo‘yin</b><br>'+rd(n.frontHalf)+' sm</div><div><b>Orqa bo‘yin</b><br>'+rd(n.backHalf)+' sm</div><div><b>Andoza yarim o‘mizi</b><br>'+rd(n.halfPatternTotal)+' sm</div><div><b>To‘liq hisob</b><br>'+rd(n.fullNeckline)+' sm</div></div><p class="hint">'+n.warning+'</p>';
+  }
+  if(state.pat==='libos'){
+   var q=TC.debug.bodiceSideSeamLengths(state.m);
+   html+='<h4>Old va orqa yon chok</h4><div class="grid"><div><b>Old yon chok</b><br>'+rd(q.front.total)+' sm</div><div><b>Orqa yon chok</b><br>'+rd(q.back.total)+' sm</div><div><b>Farq</b><br>'+rd(q.difference)+' sm</div><div><b>Old: qo‘ltiq–bel</b><br>'+rd(q.front.underarmToWaist)+' sm</div><div><b>Orqa: qo‘ltiq–bel</b><br>'+rd(q.back.underarmToWaist)+' sm</div></div><p class="hint">'+q.warning+'</p>';
+  }
+  if(!html)html='Bu detal uchun chok nazorati ma’lumoti mavjud emas.';
+  box.innerHTML=html;
  }catch(e){box.textContent='Hisoblash xatosi: '+e.message;}
 }
 function draw(){try{var r=TC.buildSVG(state.pat,state.m);$('canvas').innerHTML=r.svg;applyZoom();$('patInfo').textContent=r.note;renderSummary();renderSleeveFit();}catch(e){$('patInfo').textContent='Andoza chizilmadi: '+e.message;}}
