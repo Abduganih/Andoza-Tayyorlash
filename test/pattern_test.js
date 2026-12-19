@@ -10,6 +10,26 @@ requiredTerms.forEach(id=>{if(!termIds.includes(id))bad('professional dictionary
 if(TC.PATTERN_POINT_DICTIONARY.length<10)bad('named pattern point dictionary incomplete');
 if(TC.MEASUREMENT_DICTIONARY.some(x=>!x.uz||!x.ru||!x.unit||!x.meaning))bad('dictionary entry missing bilingual label/unit/meaning');
 console.log('OK  | professional glossary: '+termIds.length+' terms, '+TC.PATTERN_POINT_DICTIONARY.length+' named pattern points');
+console.log('\\n--- named pattern-piece contours ---');
+const namedPieces=[
+ ['libos','BODICE_FRONT_OUTER','Old bo‘lak'],
+ ['libos','BODICE_BACK_OUTER','Orqa bo‘lak'],
+ ['yubka','SKIRT_FRONT_OUTER','Yubka old bo‘lak'],
+ ['yubka','SKIRT_BACK_OUTER','Yubka orqa bo‘lak'],
+ ['shim','TROUSER_FRONT_OUTER','Shim old bo‘lak'],
+ ['shim','TROUSER_BACK_OUTER','Shim orqa bo‘lak'],
+ ['yeng','SLEEVE_OUTER','Yeng'],
+ ['yoqa','COLLAR_STAND_OUTER','Yoqa stoyka'],
+ ['yoqa','COLLAR_FALL_OUTER','Yoqa bargi'],
+ ['yoqa','CUFF_OUTER','Manjet']
+];
+for(const [pattern,id,name] of namedPieces){
+ const svg=TC.buildSVG(pattern,TC.DEFAULTS.ayol).svg;
+ const ok=svg.includes('data-edge-id="'+id+'"')&&svg.includes('data-piece-name="'+name+'"')&&svg.includes('data-edge-name="Tashqi kontur"');
+ if(!ok)bad(pattern+' missing named contour metadata '+id);
+ else console.log('OK  | '+name+' · '+id);
+}
+
 console.log('\\n--- o‘lchovlarni tekshirish ---');
 for(const type of types){const r=TC.validateMeasurements(Object.assign({},TC.DEFAULTS[type]));if(!r.ok)bad(type+' default o‘lchovlari rad etildi: '+r.errors.join(','));else console.log('OK  | '+type+' standart o‘lchovlari qabul qilindi');}
 const invalidZero=TC.validateMeasurements(Object.assign({},TC.DEFAULTS.ayol,{Sg:0}));
