@@ -83,4 +83,17 @@ if(negativeEase.ok)bad('negative sleeve ease should be rejected');
 else console.log('OK  | manfiy yig‘im rad etildi');
 let invalidFit=false;try{TC.debug.sleeveFitInfo(Object.assign({},TC.DEFAULTS.ayol,{Sg:0}));}catch(e){invalidFit=true;}
 if(!invalidFit)bad('invalid measurements accepted by sleeve/armhole analysis');else console.log('OK  | noto‘g‘ri o‘lchov bilan yeng mosligi hisoblanmadi');
+console.log('\n--- old/orqa chok, yoqa va yeng o‘mizi nazorati ---');
+for(const t of types){
+ const m=Object.assign({},TC.DEFAULTS[t]);
+ const neck=TC.debug.neckFitInfo(m);
+ const arm=TC.debug.sleeveFitInfo(m);
+ if(!(neck.frontHalf>0&&neck.backHalf>0&&neck.fullNeckline>neck.halfPatternTotal))bad(t+' bo‘yin o‘mizi uzunligi noto‘g‘ri');
+ else console.log('OK  | '+t+' bo‘yin: old '+rd(neck.frontHalf)+' sm, orqa '+rd(neck.backHalf)+' sm, to‘liq '+rd(neck.fullNeckline)+' sm');
+ if(!(arm.frontArmhole>0&&arm.backArmhole>0&&arm.sleeveCap>0))bad(t+' yeng o‘mizi/yeng boshi uzunligi noto‘g‘ri');
+ else console.log('OK  | '+t+' yeng o‘mizi: old '+rd(arm.frontArmhole)+' sm, orqa '+rd(arm.backArmhole)+' sm');
+}
+const side=TC.debug.bodiceSideSeamLengths(Object.assign({},TC.DEFAULTS.ayol));
+if(!(side.front.total>0&&side.back.total>0&&side.difference>=0))bad('old/orqa yon chok nazorati noto‘g‘ri');
+else console.log('OK  | libos yon choklari: old '+rd(side.front.total)+' sm, orqa '+rd(side.back.total)+' sm, farq '+rd(side.difference)+' sm');
 console.log(fail===0?'\n=== ALL TESTS PASSED ===':'\n=== FAILURES: '+fail+' ===');process.exit(fail===0?0:1);
