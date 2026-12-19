@@ -142,6 +142,30 @@
   function bezPts(p0,p1,p2,p3,n){var out=[],i,t,u;for(i=0;i<=n;i++){t=i/n;u=1-t;out.push([u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]]);}return out;}
   function plen(pts){var L=0,dx,dy;for(var i=1;i<pts.length;i++){dx=pts[i][0]-pts[i-1][0];dy=pts[i][1]-pts[i-1][1];L+=Math.sqrt(dx*dx+dy*dy);}return L;}
   function neckInfo(m){var nw=m.Boyin/3+.6,nDep=Math.min(nw+2.4,10),back=plen(bezPts([0,1.9],[nw*.35,1.7],[nw*.82,.95],[nw,.35],48)),front=plen(bezPts([0,nDep],[nw*.16,nDep*.42],[nw*.55,.5],[nw,.35],48));return{nw:nw,back:back,front:front,half:back+front,total:2*(back+front)};}
+  // Old/orqa yon choklari aynan libos panelida chiziladigan kubik egri chiziqlardan o'lchanadi.
+  function bodiceSideSeamLengths(m){
+    var chest=(m.Sg+4)/2,waist=(m.St+1)/2,hip=(m.Sb+3)/2;
+    var backY=m.Dts,frontY=m.Dtp,underY=Math.max(m.Bal,8),hemY=Math.max(m.Uzunlik,Math.max(backY,frontY)+25),hipDrop=18;
+    function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+    function side(front){
+      var waistY=front?frontY:backY;
+      var intake=clamp((chest-waist)*(front?.42:.58),.8,4.2),waistX=waist+intake;
+      var hipY=waistY+hipDrop,armX=chest;
+      var side1=waistX+(front?.7:.4),side2=hip+(front?.4:.2);
+      var c1=plen(bezPts([armX,underY],[armX-.7,underY+(waistY-underY)*.48],[side1,waistY-3],[waistX,waistY],600));
+      var c2=plen(bezPts([waistX,waistY],[waistX+.8,waistY+6],[side2,hipY-5],[hip,hipY],600));
+      return {underarmToWaist:c1,waistToHip:c2,hipToHem:hemY-hipY,total:c1+c2+hemY-hipY};
+    }
+    var front=side(true),back=side(false);
+    return {front:front,back:back,difference:Math.abs(front.total-back.total),unit:'sm',
+      warning:'Bu libos asosining yon choklari. Old va orqa yon choklar turli balandlikdagi bel chizig‘i sabab teng bo‘lmasligi mumkin; biriktiriladigan chok juftlarini konstruktor belgilashi kerak.'};
+  }
+  function neckFitInfo(m){
+    var n=neckInfo(m);
+    return {frontHalf:n.front,backHalf:n.back,halfPatternTotal:n.half,fullNeckline:n.total,
+      unit:'sm',method:'old va orqa bo‘yin Bezier egri chiziqlarini alohida 48 segmentda o‘lchash',
+      warning:'Yoqa o‘mizi uzunligi tanlangan yoqa turining biriktiriladigan chetiga moslanadi. Stoyka/barg uchun qo‘shimcha tugma haqi chok uzunligiga qo‘shilmaydi.'};
+  }
   function arcPts(len,sag,n){if(!(sag>.05)||len/sag<=3.2)sag=len/3.2;var target=len/sag,lo=1e-3,hi=Math.PI-1e-3,k,mid,g;for(k=0;k<90;k++){mid=(lo+hi)/2;g=2*mid/(1-Math.cos(mid));if(g>target)lo=mid;else hi=mid;}var th=(lo+hi)/2,Rr=len/(2*th),out=[],i,ph;for(i=0;i<=n;i++){ph=-th+2*th*i/n;out.push([Rr*Math.sin(ph),Rr*(1-Math.cos(ph))]);}return out;}
   function poly(pts,close){var d='';for(var i=0;i<pts.length;i++)d+=(i?' L':'M')+R(pts[i][0])+','+R(pts[i][1]);return d+(close?' Z':'');}
   function bandPts(bot,top,dy){var p=bot.slice(0);for(var i=top.length-1;i>=0;i--)p.push([top[i][0],top[i][1]+dy]);return p;}
@@ -208,5 +232,5 @@
     var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+R(w)+'cm" height="'+R(h)+'cm" viewBox="'+R(x1)+' '+R(y1)+' '+R(w)+' '+R(h)+'"><style>'+css+'</style><rect x="'+R(x1)+'" y="'+R(y1)+'" width="'+R(w)+'" height="'+R(h)+'" fill="#fff"/>'+s.p.join('')+s.t.join('')+'</svg>';
     return{svg:svg,note:NOTES[key]||'',name:NAMES[key]||key,w:w,h:h};
   }
-  window.TC={FIELDS:FIELDS,DEFAULTS:DEFAULTS,validateMeasurements:validateMeasurements,buildSVG:buildSVG,NAMES:NAMES,NOTES:NOTES,debug:{neckInfo:neckInfo,arcPts:arcPts,plen:plen,sleeveFitInfo:sleeveFitInfo,sleeveCapGeometry:sleeveCapGeometry}};
+  window.TC={FIELDS:FIELDS,DEFAULTS:DEFAULTS,validateMeasurements:validateMeasurements,buildSVG:buildSVG,NAMES:NAMES,NOTES:NOTES,debug:{neckInfo:neckInfo,neckFitInfo:neckFitInfo,bodiceSideSeamLengths:bodiceSideSeamLengths,armholeLengths:armholeLengths,arcPts:arcPts,plen:plen,sleeveFitInfo:sleeveFitInfo,sleeveCapGeometry:sleeveCapGeometry}};
 })();
