@@ -231,7 +231,7 @@ function init(){if(!el('cadSvg'))return;var saved;try{saved=JSON.parse(localStor
  document.querySelectorAll('[data-cad-tool]').forEach(function(b){b.addEventListener('click',function(){setTool(b.dataset.cadTool);});});
  el('cadImageFile').onchange=function(e){
  var file=e.target.files&&e.target.files[0];if(!file)return;
- if(!/^image\\/(png|jpeg|webp)$/.test(file.type)){el('cadStatus').textContent='PNG, JPG yoki WEBP rasm tanlang';e.target.value='';return;}
+ if(!/^image\/(png|jpeg|webp)$/.test(file.type)){el('cadStatus').textContent='PNG, JPG yoki WEBP rasm tanlang';e.target.value='';return;}
  var reader=new FileReader();reader.onload=function(){
   var img=new Image();img.onload=function(){
    var width=Number(el('cadImageWidth').value);
