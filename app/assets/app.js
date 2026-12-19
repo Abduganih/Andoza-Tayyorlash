@@ -15,6 +15,25 @@ var $=function(id){return document.getElementById(id);};
 function toast(t){var el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(function(){el.classList.remove('on');},2200);}
 function isAndroid(){return typeof window.Android!=='undefined';}
 function openUrl(u){if(isAndroid()&&window.Android.openUrl){window.Android.openUrl(u);return;}var w=window.open(u,'_blank','noopener');if(!w)location.href=u;}
+function renderMeasurementDictionary(){
+ var host=$('measurementDictionary');if(!host||!TC.MEASUREMENT_DICTIONARY)return;
+ host.innerHTML='';
+ var groups={};TC.MEASUREMENT_DICTIONARY.forEach(function(item){(groups[item.group]||(groups[item.group]=[])).push(item);});
+ Object.keys(groups).forEach(function(group){
+  var title=document.createElement('h4');title.textContent=group;host.appendChild(title);
+  groups[group].forEach(function(item){
+   var row=document.createElement('details');row.className='dictionary-row';
+   var summary=document.createElement('summary');summary.textContent=item.uz+' — '+item.ru+' · '+item.unit;row.appendChild(summary);
+   var desc=document.createElement('p');desc.textContent=item.meaning;row.appendChild(desc);
+   var code=document.createElement('small');code.textContent='ID: '+item.id+' · turi: '+item.kind;row.appendChild(code);
+   host.appendChild(row);
+  });
+ });
+ var ptitle=document.createElement('h4');ptitle.textContent='Andoza nuqtalari uchun yagona nomlar';host.appendChild(ptitle);
+ (TC.PATTERN_POINT_DICTIONARY||[]).forEach(function(item){
+  var row=document.createElement('div');row.className='dictionary-point';row.textContent=item.id+' · '+item.uz+' — '+item.ru;host.appendChild(row);
+ });
+}
 function renderFields(){var box=$('fields');box.innerHTML='';TC.FIELDS.forEach(function(f){var l=document.createElement('label');l.className='fl';l.innerHTML='<span>'+f[1]+' <i class="unit">('+f[2]+')</i></span><input type="number" step="0.1" min="0" inputmode="decimal" data-k="'+f[0]+'" value="'+state.m[f[0]]+'">';box.appendChild(l);});box.querySelectorAll('input').forEach(function(inp){inp.addEventListener('input',function(){var v=inp.value.trim()===''?NaN:Number(inp.value),candidate=Object.assign({},state.m);if(Number.isFinite(v))candidate[inp.dataset.k]=v;var check=TC.validateMeasurements(candidate);if(!Number.isFinite(v)||!check.ok){inp.setAttribute('aria-invalid','true');$('patInfo').textContent=!Number.isFinite(v)?'O‘lchovga son kiriting':check.errors.join(' · ');return;}inp.removeAttribute('aria-invalid');state.m=candidate;draw();save();});});}
 function setType(t){state.type=t;state.m=Object.assign({},TC.DEFAULTS[t]);document.querySelectorAll('#typeChips .chip').forEach(function(c){c.classList.toggle('active',c.dataset.type===t);});var hint={ayol:'Ayollar uchun namuna o‘lchovlari. Ishlatishdan oldin tanadan o‘lchab, qiymatlarni kiriting.',erkak:'Erkaklar uchun namuna o‘lchovlari. Ishlatishdan oldin tanadan o‘lchab, qiymatlarni kiriting.',qiz:'Qizlar uchun namuna o‘lchovlari. Yoshning o‘zi razmerni belgilamaydi.',bola:'Bolalar uchun namuna o‘lchovlari. Yoshning o‘zi razmerni belgilamaydi.'};$('typeHint').textContent=hint[t]||'';renderFields();draw();save();}
 function applyZoom(){var svg=svgMarkup(),label=$('zoomLabel');if(svg)svg.style.width=(zoom*100)+'%';if(label)label.textContent=Math.round(zoom*100)+'%';}
@@ -97,7 +116,7 @@ $('btnTg').addEventListener('click',function(){openUrl(tg(digits()));});$('btnWa
 $('btnWaPhone').addEventListener('click',function(){if(!digits()){toast('Avval telefon raqamini kiriting');return;}openUrl(wa(digits()));});
 $('btnTgPhone').addEventListener('click',function(){if(!digits()){toast('Avval telefon raqamini kiriting');return;}openUrl(tg(digits()));});
 $('btnCopy').addEventListener('click',function(){copy(renderSummary());});$('btnHelp').addEventListener('click',function(){$('modal').classList.add('on');});$('btnCloseModal').addEventListener('click',function(){$('modal').classList.remove('on');});$('modal').addEventListener('click',function(e){if(e.target===$('modal'))$('modal').classList.remove('on');});
-renderAI();renderFields();draw();$('typeHint').textContent='Ayollar uchun namuna o‘lchovlari. Ishlatishdan oldin tanadan o‘lchab, qiymatlarni kiriting.';
+renderAI();renderFields();renderMeasurementDictionary();draw();$('typeHint').textContent='Ayollar uchun namuna o‘lchovlari. Ishlatishdan oldin tanadan o‘lchab, qiymatlarni kiriting.';
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
