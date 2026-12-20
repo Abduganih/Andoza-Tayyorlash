@@ -31,6 +31,20 @@ jobs:
           test -f "$RUNNER_TEMP/tikuvcad0532/TikuvCAD-0.53.0/settings.gradle.kts"
           test -f "$RUNNER_TEMP/tikuvcad0532/TikuvCAD-0.53.0/app/build.gradle.kts"
 
+      - name: Export legacy CAD source for compatibility inspection
+        run: |
+          mkdir -p "$RUNNER_TEMP/legacy-source"
+          find "$PROJECT_DIR" -type f -name 'cad-workbench.js' -o -name 'index.html' -o -name 'geometry-core.js'
+          cp "$PROJECT_DIR/assets/cad-workbench.js" "$RUNNER_TEMP/legacy-source/cad-workbench.js" 2>/dev/null || true
+          cp "$PROJECT_DIR/assets/geometry-core.js" "$RUNNER_TEMP/legacy-source/geometry-core.js" 2>/dev/null || true
+          cp "$PROJECT_DIR/app/src/main/assets/www/cad-workbench.js" "$RUNNER_TEMP/legacy-source/android-cad-workbench.js" 2>/dev/null || true
+          cp "$PROJECT_DIR/app/src/main/assets/www/index.html" "$RUNNER_TEMP/legacy-source/android-index.html" 2>/dev/null || true
+      - name: Upload legacy CAD source inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: TikuvCAD-legacy-source-inspection
+          path: ${{ runner.temp }}/legacy-source/
+          if-no-files-found: warn
       - name: Fix pattern-to-CAD import and set preview3 version
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
