@@ -40,7 +40,8 @@ jobs:
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
           sed -i 's/0\\.53\\.0/0\\.53\\.1/g; s/versionCode = 53/versionCode = 54/g' tests/regression.test.js
-          grep -n 'versionCode = 54\|versionName = "0\\.53\\.1"' app/build.gradle.kts
+          grep -n 'versionCode = 54' app/build.gradle.kts
+          grep -F 'versionName = "0.53.1"' app/build.gradle.kts
 
       - name: Run CAD regression tests
         working-directory: ${{ env.PROJECT_DIR }}
