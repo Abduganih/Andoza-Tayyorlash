@@ -312,7 +312,7 @@ function importPatternSvg(svgText,label){
    try{segments=G.parseSvgPath(d);}catch(err){throw Error('Detal '+(index+1)+' egri chizig‘i o‘qilmadi: '+err.message);}
    function transform(p){return rootPoint(path,p.x,p.y);}
    segments.forEach(function(seg){if(seg.type==='L'){seg.p0=transform(seg.p0);seg.p1=transform(seg.p1);}else{seg.p0=transform(seg.p0);seg.p1=transform(seg.p1);seg.p2=transform(seg.p2);seg.p3=transform(seg.p3);}});
-   if(segments.length){var pieceName=path.getAttribute('data-piece-name')||(path.closest('[data-piece-name]')&&path.closest('[data-piece-name]').getAttribute('data-piece-name'))||('Detal '+(index+1)),edgeId=path.getAttribute('data-edge-id')||('IMPORTED_EDGE_'+(index+1)),edgeName=path.getAttribute('data-edge-name')||'Tashqi kontur';var item={type:'bezierPath',layer:'KONTUR',segments:segments,closed:closed,label:pieceName+' · '+edgeName,pieceIndex:index,pieceName:pieceName,edgeId:edgeId,edgeName:edgeName};if(closed){try{var validationPoints=G.cleanContourPoints(pathFor(item),0.01);G.validatePolygon(validationPoints);}catch(validationError){throw Error('Detal '+(index+1)+' konturi yaroqsiz: '+validationError.message);}}next.push(item);}
+   if(segments.length){var pieceName=path.getAttribute('data-piece-name')||(path.closest('[data-piece-name]')&&path.closest('[data-piece-name]').getAttribute('data-piece-name'))||('Detal '+(index+1)),edgeId=path.getAttribute('data-edge-id')||('IMPORTED_EDGE_'+(index+1)),edgeName=path.getAttribute('data-edge-name')||'Tashqi kontur';var item={id:'D'+(state.seq+next.length),type:'bezierPath',layer:'KONTUR',segments:segments,closed:closed,label:pieceName+' · '+edgeName,pieceIndex:index,pieceName:pieceName,edgeId:edgeId,edgeName:edgeName};if(closed){try{var validationPoints=G.cleanContourPoints(pathFor(item),0.01);G.validatePolygon(validationPoints);}catch(validationError){throw Error('Detal '+(index+1)+' konturi yaroqsiz: '+validationError.message);}}next.push(item);}
   });
   live.querySelectorAll('line.grain').forEach(function(line){
    var a=rootPoint(line,Number(line.getAttribute('x1')),Number(line.getAttribute('y1')));
@@ -322,7 +322,7 @@ function importPatternSvg(svgText,label){
   if(!next.some(function(x){return x.type==='bezierPath'&&x.closed;}))throw Error('Yopiq detal konturi topilmadi');
   if(next.some(function(it){return !validItem(it);}))throw Error('Import geometriyasida xato bor');
  }finally{live.remove();}
- snap();next.forEach(function(it){it.id='D'+state.seq++;state.items.push(it);});
+ snap();next.forEach(function(it){state.seq++;state.items.push(it);});
  state.selected=next.find(function(x){return x.type==='bezierPath';}).id;
  draw();updateProps();el('cadStatus').textContent=next.filter(function(x){return x.type==='bezierPath';}).length+' ta andoza detali CADga olindi · har detal alohida rangda · o‘lchov cm → mm (×10)';
 }
