@@ -1,4 +1,4 @@
-name: Build TikuvCAD 0.53.2 Preview2 APK
+name: Build TikuvCAD 0.53.3 Preview3 Import Fix APK
 
 on:
   push:
@@ -31,6 +31,24 @@ jobs:
           test -f "$RUNNER_TEMP/tikuvcad0532/TikuvCAD-0.53.0/settings.gradle.kts"
           test -f "$RUNNER_TEMP/tikuvcad0532/TikuvCAD-0.53.0/app/build.gradle.kts"
 
+      - name: Fix pattern-to-CAD import and set preview3 version
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          old = "if(next.some(function(it){return !validItem(it);}))throw Error('Import geometriyasida xato bor');"
+          new = "if(next.some(function(it,index){it.id='IMPORT_CHECK_'+index;return !validItem(it);}))throw Error('Import geometriyasida xato bor');"
+          for name in ['assets/cad-workbench.js', 'app/src/main/assets/www/cad-workbench.js']:
+              p = Path(name); s = p.read_text()
+              if old not in s: raise SystemExit('Import fix target missing: ' + name)
+              p.write_text(s.replace(old, new, 1))
+          p = Path('app/build.gradle.kts'); s = p.read_text()
+          s = s.replace('uz.tikuvcad.app.preview2', 'uz.tikuvcad.app.preview3').replace('versionCode = 57', 'versionCode = 57').replace('0.53.2-preview2', '0.53.3-preview3')
+          p.write_text(s)
+          p = Path('tests/regression.test.js'); s = p.read_text()
+          s = s.replace('versionCode = 56', 'versionCode = 57').replace('0\\.53\\.2-preview2', '0\\.53\\.3-preview3').replace('uz\\.tikuvcad\\.app\\.preview2', 'uz\\.tikuvcad\\.app\\.preview3')
+          p.write_text(s)
+          PY
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -56,9 +74,9 @@ jobs:
       - name: Verify preview package and version
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
-          grep -q 'applicationId = "uz.tikuvcad.app.preview2"' app/build.gradle.kts
+          grep -q 'applicationId = "uz.tikuvcad.app.preview3"' app/build.gradle.kts
           grep -q 'versionCode = 56' app/build.gradle.kts
-          grep -q 'versionName = "0.53.2-preview2"' app/build.gradle.kts
+          grep -q 'versionName = "0.53.3-preview3"' app/build.gradle.kts
 
       - name: Build installable preview APK
         working-directory: ${{ env.PROJECT_DIR }}
@@ -71,10 +89,10 @@ jobs:
           ls -lh app/build/outputs/apk/debug/app-debug.apk
           sha256sum app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Upload TikuvCAD 0.53.2 Preview2 APK
+      - name: Upload TikuvCAD 0.53.3 Preview3 APK
         uses: actions/upload-artifact@v4
         with:
-          name: TikuvCAD-0.53.2-preview2-debug-apk
+          name: TikuvCAD-0.53.3-preview3-debug-apk
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
