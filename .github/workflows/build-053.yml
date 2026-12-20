@@ -5,7 +5,7 @@ on:
     branches:
       - build/tikuvcad-apk-2026-12-20
     paths:
-      - TikuvCAD-0.53.0-android-source-ready.zip
+      - '**'
   workflow_dispatch:
 
 permissions:
@@ -20,13 +20,13 @@ jobs:
 
       - name: Check source archive
         run: |
-          test -s TikuvCAD-0.53.0-android-source-ready.zip
-          unzip -t TikuvCAD-0.53.0-android-source-ready.zip
+          test -s TikuvCAD-0.53.0-android-source-ready-4.zip
+          unzip -t TikuvCAD-0.53.0-android-source-ready-4.zip
 
       - name: Extract 0.53.0 project
         run: |
           mkdir -p "$RUNNER_TEMP/tikuvcad053"
-          unzip -q TikuvCAD-0.53.0-android-source-ready.zip -d "$RUNNER_TEMP/tikuvcad053"
+          unzip -q TikuvCAD-0.53.0-android-source-ready-4.zip -d "$RUNNER_TEMP/tikuvcad053"
           echo "PROJECT_DIR=$RUNNER_TEMP/tikuvcad053/TikuvCAD-0.53.0" >> "$GITHUB_ENV"
           test -f "$RUNNER_TEMP/tikuvcad053/TikuvCAD-0.53.0/settings.gradle.kts"
           test -f "$RUNNER_TEMP/tikuvcad053/TikuvCAD-0.53.0/app/build.gradle.kts"
