@@ -111,7 +111,7 @@ const server = http.createServer(async (req, res) => {
     return send(res, 404, { error: 'Yo‘l topilmadi' }, origin);
   }
   const authorization = req.headers.authorization || '';
-  const authorized = tokenMatches(authorization.replace(/^Bearer\\s+/i, ''));
+  const authorized = tokenMatches(authorization.replace(/^Bearer\s+/i, ''));
   console.log('[AI] auth=' + (authorized ? 'accepted' : 'rejected') +
     '; appTokenConfigured=' + Boolean(APP_API_TOKEN) +
     '; authorizationHeaderPresent=' + Boolean(authorization));
