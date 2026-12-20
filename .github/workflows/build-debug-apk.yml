@@ -48,7 +48,9 @@ jobs:
           test -x "$RUNNER_TEMP/android-tools-unpack/cmdline-tools/bin/sdkmanager"
           cp -R "$RUNNER_TEMP/android-tools-unpack/cmdline-tools/." "$ANDROID_HOME/cmdline-tools/12.0/"
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/12.0/bin/sdkmanager"
+          set +o pipefail
           yes | "$SDKMANAGER" --licenses
+          set -o pipefail
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
