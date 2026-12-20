@@ -6,7 +6,6 @@ on:
       - build/tikuvcad-apk-2026-12-20
     paths:
       - TikuvCAD-0.53.0-android-source-ready.zip
-      - .github/workflows/build-053.yml
   workflow_dispatch:
 
 permissions:
