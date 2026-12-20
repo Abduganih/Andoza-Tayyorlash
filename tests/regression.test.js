@@ -1228,6 +1228,8 @@ assert.match(app74, /function applyOversize48ToPattern/);
 assert.doesNotMatch(app74, /OPENAI_API_KEY/);
 assert.match(proxy74, /api\.openai\.com\/v1\/responses/);
 assert.match(proxy74, /APP_API_TOKEN/);
+assert.match(proxy74, /TIKUVCAD_APP_TOKEN/);
+assert.match(proxy74, /api\\/tikuvcad\\/yordamchi/);
 assert.match(proxy74, /result\.action === 'apply_oversize48'/);
 assert.match(proxy74, /isKnownPresetRequest/);
 assert.equal(fs.readFileSync('assets/app.js', 'utf8'), fs.readFileSync('app/src/main/assets/www/app.js', 'utf8'));
