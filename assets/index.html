@@ -31,8 +31,8 @@ Dazmollash,Dazmol,1.0</textarea><button class="btn" id="prodOperationCalc">Texno
 <section class="view" id="v-ai">
 <div class="card ai-chat-card">
  <div class="ai-chat-title"><div><h2>TikuvCAD AI Konstruktor</h2><p class="hint">ChatGPT API orqali modelni tushunish; chizma geometriyasini TikuvCAD Pattern Engine hisoblaydi.</p></div><span class="ai-status" id="aiConnectionStatus">Server ulanmagan</span></div>
- <label>AI server manzili<input id="aiEndpoint" type="url" placeholder="https://sizning-serveringiz.uz/api/tikuvcad/assistant" autocomplete="url"></label>
- <label>Ilova ulanish tokeni<input id="aiAppToken" type="password" placeholder="Serverdagi APP_API_TOKEN" autocomplete="off"></label>
+ <label>AI server manzili<input id="aiEndpoint" type="url" placeholder="https://andoza-tayyorlash.onrender.com/api/tikuvcad/assistant" autocomplete="url"></label>
+ <label>Ilova ulanish tokeni<input id="aiAppToken" type="password" placeholder="Renderdagi TIKUVCAD_APP_TOKEN qiymati" autocomplete="off"></label>
  <div class="ai-chat-log" id="aiChatLog" aria-live="polite"><div class="ai-msg assistant">Assalomu alaykum. Kiyim modelini va razmerini yozing. Masalan: “Qizlar uchun oq oversize shkolniy kofta, 48-razmer, uzun yengli”.</div></div>
  <label>Buyruq<textarea id="aiPrompt" rows="3" placeholder="Masalan: 48-razmer oversize shkolniy kofta andozasini tayyorla..."></textarea></label>
  <div class="row wrap"><button class="btn primary" id="aiSend">AI ga yuborish</button><button class="btn" id="aiQuickOversize">48 oversize namunaviy chizmasi</button><button class="btn ghost" id="aiClearChat">Chatni tozalash</button></div>
