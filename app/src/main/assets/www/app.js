@@ -207,7 +207,7 @@ function aiSetStatus(text,online){var el=$('aiConnectionStatus');if(!el)return;e
 function applyOversize48ToPattern(){state.type='ayol';state.m={Sg:48,St:40,Sb:52,Boyin:19,Shp:13,Shg:18.5,KokrakKengligi:17.5,Dts:40,Dtp:43,Bal:19,Otir:28,Uzunlik:65,Yeng:60,Bilak:9,YuqoriQol:16,YuqoriQolQoshimcha:2,YengYigimOld:0,YengYigimOrqa:0,YengTirsakVitochka:0,YoqaK:4.5,ManjB:6,Tugma:2.5};state.pat='oversize';document.querySelectorAll('#typeChips .chip').forEach(function(c){c.classList.toggle('active',c.dataset.type==='ayol');});document.querySelectorAll('#patternChips .chip').forEach(function(c){c.classList.toggle('active',c.dataset.pat==='oversize');});renderFields();draw();save();document.querySelector('.tab[data-view="pattern"]').click();toast('48 oversize namunaviy o‘lchovlari yuklandi');}
 function normalizeAiEndpoint(value){
  var u=new URL(value);u.hash='';u.search='';
- var p=u.pathname.replace(/\\/+$/,'');
+ var p=u.pathname.replace(/\/+$/,'');
  if(!p||p==='/')p='/api/tikuvcad/assistant';
  else if(p.endsWith('/api/tikuvcad/yordamchi'))p=p.slice(0,-'/yordamchi'.length)+'/assistant';
  else if(p.endsWith('/api/tikuvcad/assistant')){}
