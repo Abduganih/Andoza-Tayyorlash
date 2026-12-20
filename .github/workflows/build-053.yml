@@ -75,7 +75,7 @@ jobs:
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
           grep -q 'applicationId = "uz.tikuvcad.app.preview3"' app/build.gradle.kts
-          grep -q 'versionCode = 56' app/build.gradle.kts
+          grep -q 'versionCode = 57' app/build.gradle.kts
           grep -q 'versionName = "0.53.3-preview3"' app/build.gradle.kts
 
       - name: Build installable preview APK
