@@ -89,12 +89,33 @@ function outputText(response) {
 
 const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin;
-  if (origin && !ALLOWED_ORIGINS.has(origin)) return send(res, 403, { error: 'Bu manbaga ruxsat berilmagan' });
+  const pathname = req.url.split('?')[0];
+  if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    console.warn('[AI] CORS rejected; origin is not allow-listed.');
+    return send(res, 403, { error: 'Bu manbaga ruxsat berilmagan' });
+  }
   if (req.method === 'OPTIONS') return send(res, 204, {}, origin);
-  if (req.method !== 'POST' || !['/api/tikuvcad/assistant', '/api/tikuvcad/yordamchi'].includes(req.url.split('?')[0])) {
+  if (req.method === 'GET' && pathname === '/health') {
+    return send(res, 200, {
+      ok: true,
+      service: 'TikuvCAD AI proxy',
+      appTokenConfigured: Boolean(APP_API_TOKEN),
+      openAiApiKeyConfigured: Boolean(OPENAI_API_KEY),
+      model: OPENAI_MODEL
+    }, origin);
+  }
+  if (req.method === 'POST') {
+    console.log('[AI] POST ' + pathname + '; origin=' + (origin || '(none)'));
+  }
+  if (req.method !== 'POST' || !['/api/tikuvcad/assistant', '/api/tikuvcad/yordamchi'].includes(pathname)) {
     return send(res, 404, { error: 'Yo‘l topilmadi' }, origin);
   }
-  if (!tokenMatches((req.headers.authorization || '').replace(/^Bearer\s+/i, ''))) {
+  const authorization = req.headers.authorization || '';
+  const authorized = tokenMatches(authorization.replace(/^Bearer\\s+/i, ''));
+  console.log('[AI] auth=' + (authorized ? 'accepted' : 'rejected') +
+    '; appTokenConfigured=' + Boolean(APP_API_TOKEN) +
+    '; authorizationHeaderPresent=' + Boolean(authorization));
+  if (!authorized) {
     return send(res, 401, { error: 'Ilova tokeni noto‘g‘ri yoki serverda sozlanmagan' }, origin);
   }
   if (isRateLimited(req.socket.remoteAddress || 'unknown')) return send(res, 429, { error: 'So‘rovlar limiti tugadi. Bir daqiqadan keyin qayta urinib ko‘ring.' }, origin);
@@ -144,6 +165,7 @@ const server = http.createServer(async (req, res) => {
       })
     });
     const apiData = await apiResponse.json();
+    console.log('[AI] OpenAI response status=' + apiResponse.status);
     if (!apiResponse.ok) {
       const message = apiData.error?.message || `OpenAI API xatosi: ${apiResponse.status}`;
       return send(res, 502, { error: message }, origin);
