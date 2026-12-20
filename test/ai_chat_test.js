@@ -40,9 +40,9 @@ async function run() {
   await handler({ method: 'POST', headers: { 'x-tikuvcad-token': 'test-token' }, body: { messages: [{ role: 'user', content: 'Salom' }] } }, missingKey);
   assert.equal(missingKey.statusCode, 503, 'missing OpenAI key must be reported');
 
-  process.env.TIKUVCAD_APP_TOKEN = original.token;
-  process.env.OPENAI_API_KEY = original.key;
-  process.env.TIKUVCAD_ALLOWED_ORIGINS = original.origins;
+  if (original.token === undefined) delete process.env.TIKUVCAD_APP_TOKEN; else process.env.TIKUVCAD_APP_TOKEN = original.token;
+  if (original.key === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = original.key;
+  if (original.origins === undefined) delete process.env.TIKUVCAD_ALLOWED_ORIGINS; else process.env.TIKUVCAD_ALLOWED_ORIGINS = original.origins;
   console.log('AI chat API tests: OK');
 }
 run().catch(function (error) { console.error(error); process.exitCode = 1; });
