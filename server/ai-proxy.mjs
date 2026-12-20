@@ -3,10 +3,11 @@ import { timingSafeEqual } from 'node:crypto';
 
 const PORT = Number(process.env.PORT || 8787);
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
-const APP_API_TOKEN = process.env.APP_API_TOKEN;
+const APP_API_TOKEN = process.env.APP_API_TOKEN || process.env.TIKUVCAD_APP_TOKEN;
 const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-6.3-astra';
 const MAX_BODY = 32 * 1024;
-const ALLOWED_ORIGINS = new Set((process.env.ALLOWED_ORIGINS || 'null').split(',').map(x => x.trim()).filter(Boolean));
+const DEFAULT_ALLOWED_ORIGINS = 'null,https://andoza-tayyorlash.onrender.com,https://appassets.androidplatform.net';
+const ALLOWED_ORIGINS = new Set((process.env.ALLOWED_ORIGINS || DEFAULT_ALLOWED_ORIGINS).split(',').map(x => x.trim()).filter(Boolean));
 const RATE_LIMIT = Number(process.env.RATE_LIMIT_PER_MINUTE || 20);
 const requestBuckets = new Map();
 
@@ -90,7 +91,7 @@ const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin;
   if (origin && !ALLOWED_ORIGINS.has(origin)) return send(res, 403, { error: 'Bu manbaga ruxsat berilmagan' });
   if (req.method === 'OPTIONS') return send(res, 204, {}, origin);
-  if (req.method !== 'POST' || req.url !== '/api/tikuvcad/assistant') {
+  if (req.method !== 'POST' || !['/api/tikuvcad/assistant', '/api/tikuvcad/yordamchi'].includes(req.url.split('?')[0])) {
     return send(res, 404, { error: 'Yo‘l topilmadi' }, origin);
   }
   if (!tokenMatches((req.headers.authorization || '').replace(/^Bearer\s+/i, ''))) {
