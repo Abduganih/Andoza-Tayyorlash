@@ -43,7 +43,7 @@ jobs:
               if old not in s: raise SystemExit('Import fix target missing: ' + name)
               p.write_text(s.replace(old, new, 1))
           p = Path('app/build.gradle.kts'); s = p.read_text()
-          s = s.replace('uz.tikuvcad.app.preview2', 'uz.tikuvcad.app.preview3').replace('versionCode = 57', 'versionCode = 57').replace('0.53.2-preview2', '0.53.3-preview3')
+          s = s.replace('uz.tikuvcad.app.preview2', 'uz.tikuvcad.app.preview3').replace('versionCode = 56', 'versionCode = 57').replace('0.53.2-preview2', '0.53.3-preview3')
           p.write_text(s)
           p = Path('tests/regression.test.js'); s = p.read_text()
           s = s.replace('versionCode = 56', 'versionCode = 57').replace('0\\.53\\.2-preview2', '0\\.53\\.3-preview3').replace('uz\\.tikuvcad\\.app\\.preview2', 'uz\\.tikuvcad\\.app\\.preview3')
