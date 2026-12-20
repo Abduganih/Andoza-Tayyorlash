@@ -1253,3 +1253,20 @@ assert.equal(fs.readFileSync('assets/app.js', 'utf8'), fs.readFileSync('app/src/
 assert.equal(fs.readFileSync('assets/index.html', 'utf8'), fs.readFileSync('app/src/main/assets/www/index.html', 'utf8'));
 assert.equal(fs.readFileSync('assets/style.css', 'utf8'), fs.readFileSync('app/src/main/assets/www/style.css', 'utf8'));
 console.log('Stage 75 AI proxy hardening, session-only token and Android asset sync: PASS');
+
+
+// Stage 76: safe proxy diagnostics and explicit session-only token validation.
+{
+  const proxy = fs.readFileSync('server/ai-proxy.mjs', 'utf8');
+  const app = fs.readFileSync('assets/app.js', 'utf8');
+  const androidApp = fs.readFileSync('app/src/main/assets/www/app.js', 'utf8');
+  assert.match(proxy, /pathname === '\/health'/, 'health endpoint must be available for configuration checks');
+  assert.match(proxy, /appTokenConfigured: Boolean\(APP_API_TOKEN\)/);
+  assert.match(proxy, /openAiApiKeyConfigured: Boolean\(OPENAI_API_KEY\)/);
+  assert.match(proxy, /auth=' \+ \(authorized \? 'accepted' : 'rejected'\)/, 'logs must show auth result without printing the token');
+  assert.match(proxy, /OpenAI response status=/, 'logs must expose upstream status without secrets');
+  assert.match(app, /if\(!token\)/, 'empty token must be caught before sending');
+  assert.match(app, /Token xavfsizlik uchun ilovada saqlanmaydi/);
+  assert.equal(app, androidApp, 'Android WebView app must match source app');
+}
+console.log('Stage 76 AI health diagnostics, safe auth logs and token validation: PASS');
