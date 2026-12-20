@@ -18,15 +18,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Check source archive
+      - name: Check source archive already committed to build branch
         run: |
-          test -s TikuvCAD-0.53.1-source-fixed.zip
-          unzip -t TikuvCAD-0.53.1-source-fixed.zip
+          test -s TikuvCAD-0.53.0-android-source-ready-4.zip
+          unzip -t TikuvCAD-0.53.0-android-source-ready-4.zip
 
       - name: Extract 0.53.0 project
         run: |
           mkdir -p "$RUNNER_TEMP/tikuvcad053"
-          unzip -q TikuvCAD-0.53.1-source-fixed.zip -d "$RUNNER_TEMP/tikuvcad053"
+          unzip -q TikuvCAD-0.53.0-android-source-ready-4.zip -d "$RUNNER_TEMP/tikuvcad053"
           echo "PROJECT_DIR=$RUNNER_TEMP/tikuvcad053/TikuvCAD-0.53.0" >> "$GITHUB_ENV"
           test -f "$RUNNER_TEMP/tikuvcad053/TikuvCAD-0.53.0/settings.gradle.kts"
           test -f "$RUNNER_TEMP/tikuvcad053/TikuvCAD-0.53.0/app/build.gradle.kts"
