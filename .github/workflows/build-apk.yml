@@ -3,7 +3,7 @@ name: Build TikuvCAD APK
 
 on:
   push:
-    branches: [main, feature/pro-cad-geometry-core, feature/measurement-driven-grading, feature/native-bezier-pattern-import, feature/front-back-sleeve-cap-fit, fix/production-input-validation-results, feature/sewing-operation-routing, feature/pattern-quality-control]
+    branches: [main, feature/pro-cad-geometry-core, feature/measurement-driven-grading, feature/native-bezier-pattern-import, feature/front-back-sleeve-cap-fit, fix/production-input-validation-results, feature/sewing-operation-routing, feature/pattern-quality-control, build/tikuvcad-apk-qc-2026-12-20]
   pull_request:
     branches: [main, feature/pro-cad-geometry-core]
   workflow_dispatch:
@@ -102,7 +102,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TikuvCAD-apk
+          name: TikuvCAD-optitex-qc-debug-apk
           path: TikuvCAD.apk
           if-no-files-found: error
           retention-days: 14
