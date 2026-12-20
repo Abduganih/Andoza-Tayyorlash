@@ -8,7 +8,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "uz.tikuvcad.app.preview3"
+        applicationId = "uz.tikuvcad.app.stage76"
         minSdk = 23
         targetSdk = 35
         versionCode = 64
