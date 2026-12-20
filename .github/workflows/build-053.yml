@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - build/tikuvcad-apk-2026-12-20
+      - feature/old-preview-seam-port-2026-12-20
     paths:
       - '**'
   workflow_dispatch:
