@@ -1,4 +1,4 @@
-name: Build TikuvCAD 0.53.1 Preview APK
+name: Build TikuvCAD 0.53.2 Preview2 APK
 
 on:
   push:
@@ -18,30 +18,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Check source archive already committed to build branch
+      - name: Verify 0.53.2 source archive
         run: |
-          test -s TikuvCAD-0.53.0-android-source-ready-4.zip
-          unzip -t TikuvCAD-0.53.0-android-source-ready-4.zip
+          test -s TikuvCAD-0.53.2-preview2-signed-source-fixed-2.zip
+          unzip -t TikuvCAD-0.53.2-preview2-signed-source-fixed-2.zip
 
       - name: Extract project
         run: |
-          mkdir -p "$RUNNER_TEMP/tikuvcad053"
-          unzip -q TikuvCAD-0.53.0-android-source-ready-4.zip -d "$RUNNER_TEMP/tikuvcad053"
-          echo "PROJECT_DIR=$RUNNER_TEMP/tikuvcad053/TikuvCAD-0.53.0" >> "$GITHUB_ENV"
-          test -f "$RUNNER_TEMP/tikuvcad053/TikuvCAD-0.53.0/settings.gradle.kts"
-          test -f "$RUNNER_TEMP/tikuvcad053/TikuvCAD-0.53.0/app/build.gradle.kts"
+          mkdir -p "$RUNNER_TEMP/tikuvcad0532"
+          unzip -q TikuvCAD-0.53.2-preview2-signed-source-fixed-2.zip -d "$RUNNER_TEMP/tikuvcad0532"
+          echo "PROJECT_DIR=$RUNNER_TEMP/tikuvcad0532/TikuvCAD-0.53.0" >> "$GITHUB_ENV"
+          test -f "$RUNNER_TEMP/tikuvcad0532/TikuvCAD-0.53.0/settings.gradle.kts"
+          test -f "$RUNNER_TEMP/tikuvcad0532/TikuvCAD-0.53.0/app/build.gradle.kts"
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-
-      - name: Align regression suite with 0.53.1 source version
-        working-directory: ${{ env.PROJECT_DIR }}
-        run: |
-          sed -i 's/0\\.53\\.0/0\\.53\\.1/g; s/versionCode = 53/versionCode = 54/g' tests/regression.test.js
-          sed -i 's/versionCode = 53/versionCode = 54/; s/versionName = "0.53.0"/versionName = "0.53.1"/' app/build.gradle.kts
-          echo "Regression test and Android source version aligned."
 
       - name: Run CAD regression tests
         working-directory: ${{ env.PROJECT_DIR }}
@@ -60,16 +53,14 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Make installable side-by-side preview build
+      - name: Verify preview package and version
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
-          sed -i 's/applicationId = "uz.tikuvcad.app"/applicationId = "uz.tikuvcad.app.preview"/' app/build.gradle.kts
-          sed -i 's/versionCode = 54/versionCode = 55/' app/build.gradle.kts
-          sed -i 's/versionName = "0.53.1"/versionName = "0.53.1-preview1"/' app/build.gradle.kts
-          sed -i 's/android:label="TikuvCAD"/android:label="TikuvCAD 0.53 sinov"/' app/src/main/AndroidManifest.xml
-          grep -n 'applicationId\|versionCode\|versionName' app/build.gradle.kts
+          grep -q 'applicationId = "uz.tikuvcad.app.preview2"' app/build.gradle.kts
+          grep -q 'versionCode = 56' app/build.gradle.kts
+          grep -q 'versionName = "0.53.2-preview2"' app/build.gradle.kts
 
-      - name: Build debug APK
+      - name: Build installable preview APK
         working-directory: ${{ env.PROJECT_DIR }}
         run: gradle --no-daemon :app:assembleDebug
 
@@ -78,11 +69,12 @@ jobs:
         run: |
           test -s app/build/outputs/apk/debug/app-debug.apk
           ls -lh app/build/outputs/apk/debug/app-debug.apk
+          sha256sum app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Upload TikuvCAD 0.53.1 Preview APK
+      - name: Upload TikuvCAD 0.53.2 Preview2 APK
         uses: actions/upload-artifact@v4
         with:
-          name: TikuvCAD-0.53.1-preview1-debug-apk
+          name: TikuvCAD-0.53.2-preview2-debug-apk
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
