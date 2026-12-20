@@ -40,7 +40,8 @@ jobs:
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
           sed -i 's/0\\.53\\.0/0\\.53\\.1/g; s/versionCode = 53/versionCode = 54/g' tests/regression.test.js
-          echo "Preview application version will be set in the next step."
+          sed -i 's/versionCode = 53/versionCode = 54/; s/versionName = "0.53.0"/versionName = "0.53.1"/' app/build.gradle.kts
+          echo "Regression test and Android source version aligned."
 
       - name: Run CAD regression tests
         working-directory: ${{ env.PROJECT_DIR }}
