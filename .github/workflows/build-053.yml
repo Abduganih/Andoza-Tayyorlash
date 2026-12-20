@@ -23,7 +23,7 @@ jobs:
           test -s TikuvCAD-0.53.0-android-source-ready-4.zip
           unzip -t TikuvCAD-0.53.0-android-source-ready-4.zip
 
-      - name: Extract 0.53.0 project
+      - name: Extract project
         run: |
           mkdir -p "$RUNNER_TEMP/tikuvcad053"
           unzip -q TikuvCAD-0.53.0-android-source-ready-4.zip -d "$RUNNER_TEMP/tikuvcad053"
@@ -35,6 +35,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+
+      - name: Align regression suite with 0.53.1 source version
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          sed -i 's/0\\.53\\.0/0\\.53\\.1/g; s/versionCode = 53/versionCode = 54/g' tests/regression.test.js
+          grep -n 'versionCode = 54\|versionName = "0\\.53\\.1"' app/build.gradle.kts
 
       - name: Run CAD regression tests
         working-directory: ${{ env.PROJECT_DIR }}
