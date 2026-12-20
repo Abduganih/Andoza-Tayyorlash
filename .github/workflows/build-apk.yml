@@ -2,7 +2,7 @@ name: Build TikuvCAD APK
 
 on:
   push:
-    branches: [main, 'feature/optitex-style-cad-foundation', 'build/tikuvcad-apk-2026-12-20']
+    branches: [main, 'feature/optitex-style-cad-foundation', 'build/tikuvcad-apk-2026-12-20', 'feature/old-preview-seam-port-2026-12-20']
   workflow_dispatch:
 
 permissions:
@@ -23,6 +23,8 @@ jobs:
       - name: Run CAD and pattern tests
         run: |
           node --check app/assets/app.js
+          node --check app/assets/ai-chat.js
+          node test/ai_chat_test.js
           node --check app/assets/cad-editor.js
           node test/cad_editor_test.js
           node test/cad_engine_test.js

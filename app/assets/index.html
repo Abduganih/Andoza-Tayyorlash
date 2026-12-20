@@ -86,18 +86,36 @@
 <div class="row wrap"><button class="btn" id="btnSvg">⬇ SVG fayl</button><button class="btn" id="btnDxf">📐 DXF (CAD)</button><button class="btn" id="btnPdf">🖨 PDF (chop etish)</button><button class="btn ghost" id="btnSharePat">📤 Ulashish</button></div>
 <p class="hint">PDF uchun tizim oynasida «Save as PDF» ni tanlang. Andoza 1:1 masshtabda chiqadi.</p>
 </section>
-<section class="view" id="v-ai"><div class="card"><h2>AI yordamchilar</h2><p class="hint">Ilovada AI hisobi saqlanmaydi va toʻlov talab qilinmaydi — har bir tugma rasmiy bepul veb-versiyani brauzerda ochadi. Hisobingizga oʻzingiz kirasiz.</p><div class="aiList" id="aiList"></div></div><div class="card note"><h3>Nega ichkariga oʻrnatilmagan?</h3><p>ChatGPT, Gemini, Claude va Meta AI ning API'lari pullik va kalit talab qiladi. Ularning kodini ilova ichiga koʻchirish esa litsenziyani buzadi. Shuning uchun rasmiy saytlar ochiladi — buning uchun hech qanday toʻlov yoʻq.</p></div></section>
+<section class="view" id="v-ai">
+ <div class="card ai-chat-card">
+  <h2>TikuvCAD AI yordamchisi</h2>
+  <p class="hint">Tikuvchilik, andoza konstruksiyasi, o‘lchov, gradatsiya va ishlab chiqarish bo‘yicha suhbat. AI xizmatidan foydalanish API hisobiga qarab haq olinishi mumkin.</p>
+  <div class="ai-connection">
+   <label class="fl">AI server manzili<input id="aiEndpoint" type="url" placeholder="https://sizning-serveringiz.vercel.app"></label>
+   <label class="fl">Ilova kirish tokeni<input id="aiAccessToken" type="password" autocomplete="off" placeholder="Server administratori bergan token"></label>
+   <button class="btn ghost" id="aiSaveConfig" type="button">Ulanish sozlamalarini saqlash</button>
+   <p class="cad-status" id="aiChatStatus" role="status">AI server manzili va kirish tokenini sozlang.</p>
+  </div>
+  <div class="ai-messages" id="aiMessages" aria-live="polite"></div>
+  <label class="ai-attach"><input type="checkbox" id="aiAttachPattern" checked> Joriy o‘lchov va andoza xulosasini suhbatga biriktirish</label>
+  <label class="fl ai-prompt-label">Xabaringiz<textarea id="aiPrompt" rows="3" maxlength="4000" placeholder="Masalan: 48-razmer oversize tunika andozasini tekshir…"></textarea></label>
+  <div class="row ai-actions"><button class="btn primary" id="aiSend" type="button">Yuborish</button><button class="btn ghost" id="aiClear" type="button">Suhbatni tozalash</button></div>
+ </div>
+ <details class="card"><summary><b>Boshqa AI xizmatlari</b></summary><p class="hint">Bu xizmatlar rasmiy saytini ochadi. TikuvCAD ichidagi chat uchun yuqoridagi server ulanishi kerak.</p><div class="aiList" id="aiList"></div></details>
+ <div class="card note"><h3>Xavfsizlik</h3><p>OpenAI API kaliti Android ilovasiga joylanmaydi. U faqat serverda OPENAI_API_KEY sifatida saqlanadi. Ilovaga server manzili va alohida kirish tokeni kiritiladi.</p></div>
+</section>
 <section class="view" id="v-share"><div class="card"><h2>Ustaxona bilan aloqa</h2><p class="hint">Telegram va WhatsApp ilova ichiga qurilmaydi (bu ularning rasmiy ilovalari). Quyidagi tugmalar ularni ochadi yoki andozani toʻgʻridan-toʻgʻri suhbatga yuboradi.</p><div class="row wrap"><button class="btn tg" id="btnTg">✈️ Telegram</button><button class="btn wa" id="btnWa">💬 WhatsApp</button><button class="btn" id="btnNativeShare">📤 Boshqa ilova</button></div></div>
 <div class="card"><h2>Raqamlar</h2><label class="fl">Telefon (xalqaro format)<input id="phone" type="tel" value="998" inputmode="tel"></label><div class="row wrap"><button class="btn ghost" id="btnWaPhone">WhatsApp ochish</button><button class="btn ghost" id="btnTgPhone">Telegram yozish</button></div></div>
 <div class="card"><h2>Andoza xulosasi</h2><pre id="summary" class="summary"></pre><button class="btn ghost" id="btnCopy">Nusxalash</button></div></section>
 </main>
 <nav class="tabs"><button class="tab active" data-view="measure"><span>📏</span>Oʻlchov</button><button class="tab" data-view="pattern"><span>✂️</span>Andoza</button><button class="tab" data-view="ai"><span>🤖</span>AI</button><button class="tab" data-view="share"><span>💬</span>Aloqa</button></nav>
-<div class="modal" id="modal"><div class="sheet"><h2>TikuvCAD nima qiladi</h2><p><b>1.</b> Ayollar, erkaklar, qizlar va bolalar uchun oʻlchovlar kiritiladi.</p><p><b>2.</b> Klassik tikuvchilik formulalari boʻyicha asosiy andozalar chiziladi: libos asosi (old+orqa), yubka, shim, yeng, koʻylak yoqasi (stoyka + barg) va manjet.</p><p><b>3.</b> Chizma SVG fayl yoki PDF koʻrinishida saqlanadi va chop etiladi.</p><p><b>4.</b> AI yordamchilar va messenjerlar rasmiy ilova/saytlar orqali ochiladi.</p><p class="dim">Chizma oʻquv-tayyorgarlik maqsadida: tikishdan oldin nazorat oʻlchovini (kontrol) olib tekshiring.</p><button class="btn primary" id="btnCloseModal">Tushunarli</button></div></div>
+<div class="modal" id="modal"><div class="sheet"><h2>TikuvCAD nima qiladi</h2><p><b>1.</b> Ayollar, erkaklar, qizlar va bolalar uchun oʻlchovlar kiritiladi.</p><p><b>2.</b> Klassik tikuvchilik formulalari boʻyicha asosiy andozalar chiziladi: libos asosi (old+orqa), yubka, shim, yeng, koʻylak yoqasi (stoyka + barg) va manjet.</p><p><b>3.</b> Chizma SVG fayl yoki PDF koʻrinishida saqlanadi va chop etiladi.</p><p><b>4.</b> TikuvCAD AI server orqali ishlaydi; boshqa AI xizmatlari rasmiy saytlar orqali ochiladi.</p><p class="dim">Chizma oʻquv-tayyorgarlik maqsadida: tikishdan oldin nazorat oʻlchovini (kontrol) olib tekshiring.</p><button class="btn primary" id="btnCloseModal">Tushunarli</button></div></div>
 <div class="toast" id="toast"></div>
 <script src="cad-engine.js"></script>
 <script src="cad-document.js"></script>
 <script src="grading-engine.js"></script><script src="marker-engine.js"></script>
 <script src="pattern-engine.js"></script><script src="dxf-export.js"></script><script src="marker-import.js"></script>
 <script src="patterns.js"></script><script src="blue-dress.js"></script><script src="app.js"></script>
+<script src="ai-chat.js"></script>
 <script src="cad-editor.js"></script>
 </body></html>

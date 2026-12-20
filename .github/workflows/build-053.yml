@@ -4,8 +4,12 @@ on:
   push:
     branches:
       - build/tikuvcad-apk-2026-12-20
+      - feature/old-preview-seam-port-2026-12-20
     paths:
       - '**'
+  pull_request:
+    branches:
+      - build/tikuvcad-apk-2026-12-20
   workflow_dispatch:
 
 permissions:
@@ -49,6 +53,9 @@ jobs:
           s = s.replace('versionCode = 56', 'versionCode = 57').replace('0\\.53\\.2-preview2', '0\\.53\\.3-preview3').replace('uz\\.tikuvcad\\.app\\.preview2', 'uz\\.tikuvcad\\.app\\.preview3')
           p.write_text(s)
           PY
+      - name: Add seam allowance preview and separate CUT/SEAM layers
+        run: python3 scripts/patch_seam_preview.py "$PROJECT_DIR"
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
