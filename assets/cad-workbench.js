@@ -317,7 +317,7 @@ function importPatternSvg(svgText,label){
   live.querySelectorAll('line.grain').forEach(function(line){
    var a=rootPoint(line,Number(line.getAttribute('x1')),Number(line.getAttribute('y1')));
    var b=rootPoint(line,Number(line.getAttribute('x2')),Number(line.getAttribute('y2')));
-   if(G.distance(a,b)>G.EPS)next.push({type:'grainline',layer:'TANDA',a:a,b:b});
+   if(G.distance(a,b)>G.EPS)next.push({id:'D'+(state.seq+next.length),type:'grainline',layer:'TANDA',a:a,b:b});
   });
   if(!next.some(function(x){return x.type==='bezierPath'&&x.closed;}))throw Error('Yopiq detal konturi topilmadi');
   if(next.some(function(it){return !validItem(it);}))throw Error('Import geometriyasida xato bor');
