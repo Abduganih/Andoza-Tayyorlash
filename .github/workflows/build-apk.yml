@@ -3,7 +3,7 @@ name: Build TikuvCAD APK
 
 on:
   push:
-    branches: [main, feature/pro-cad-geometry-core]
+    branches: [main, feature/pro-cad-geometry-core, feature/interactive-seam-allowance-2026-12-20]
   workflow_dispatch:
 
 permissions:
