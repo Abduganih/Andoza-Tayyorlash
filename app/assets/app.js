@@ -15,10 +15,19 @@ var $=function(id){return document.getElementById(id);};
 function toast(t){var el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(function(){el.classList.remove('on');},2200);}
 function isAndroid(){return typeof window.Android!=='undefined';}
 function openUrl(u){if(isAndroid()&&window.Android.openUrl){window.Android.openUrl(u);return;}var w=window.open(u,'_blank','noopener');if(!w)location.href=u;}
-function renderFields(){var box=$('fields');box.innerHTML='';TC.FIELDS.forEach(function(f){var l=document.createElement('label');l.className='fl';l.innerHTML='<span>'+f[1]+' <i class="unit">('+f[2]+')</i></span><input type="number" step="0.5" min="0" inputmode="decimal" data-k="'+f[0]+'" value="'+state.m[f[0]]+'">';box.appendChild(l);});box.querySelectorAll('input').forEach(function(inp){inp.addEventListener('input',function(){var v=parseFloat(inp.value);if(!isNaN(v)&&v>0)state.m[inp.dataset.k]=v;draw();save();});});}
+function renderFields(){var box=$('fields');box.innerHTML='';TC.FIELDS.forEach(function(f){var l=document.createElement('label');l.className='fl';l.innerHTML='<span>'+f[1]+' <i class="unit">('+f[2]+')</i></span><input type="number" step="0.5" min="0" inputmode="decimal" data-k="'+f[0]+'" value="'+state.m[f[0]]+'">';box.appendChild(l);});box.querySelectorAll('input').forEach(function(inp){inp.addEventListener('input',function(){var v=inp.value.trim()===''?NaN:Number(inp.value),candidate=Object.assign({},state.m);if(Number.isFinite(v))candidate[inp.dataset.k]=v;var check=TC.validateMeasurements(candidate);if(!Number.isFinite(v)||!check.ok){inp.setAttribute('aria-invalid','true');$('patInfo').textContent=!Number.isFinite(v)?'O‘lchovga son kiriting':check.errors.join(' · ');return;}inp.removeAttribute('aria-invalid');state.m=candidate;draw();save();});});}
 function setType(t){state.type=t;state.m=Object.assign({},TC.DEFAULTS[t]);document.querySelectorAll('#typeChips .chip').forEach(function(c){c.classList.toggle('active',c.dataset.type===t);});var hint={ayol:'Ayollar uchun 44–48 oʻlcham andozasi. Qiymatlarni oʻz oʻlchovingizga almashtiring.',erkak:'Erkaklar uchun 48–50 oʻlcham andozasi.',qiz:'7–12 yosh qizlar uchun andoza.',bola:'3–6 yosh bolalar uchun andoza.'};$('typeHint').textContent=hint[t]||'';renderFields();draw();save();}
 function applyZoom(){var svg=svgMarkup(),label=$('zoomLabel');if(svg)svg.style.width=(zoom*100)+'%';if(label)label.textContent=Math.round(zoom*100)+'%';}
-function draw(){var r=TC.buildSVG(state.pat,state.m);$('canvas').innerHTML=r.svg;applyZoom();$('patInfo').textContent=r.note;renderSummary();}
+function renderSleeveFit(){
+ var box=$('sleeveFitReport');if(!box)return;
+ if(state.pat!=='libos'&&state.pat!=='yeng'){box.textContent='Bu nazorat Libos asosi yoki Yeng tanlanganda ko‘rsatiladi.';return;}
+ try{
+  var f=TC.debug.sleeveFitInfo(state.m),rd=function(v){return Math.round(v*100)/100;};
+  var status=f.ease>=0?'Yeng boshi qo‘l o‘mizidan uzun':'Yeng boshi qo‘l o‘mizidan qisqa';
+  box.innerHTML='<div class="grid"><div><b>Old qo‘l o‘mizi</b><br>'+rd(f.frontArmhole)+' sm</div><div><b>Orqa qo‘l o‘mizi</b><br>'+rd(f.backArmhole)+' sm</div><div><b>Jami qo‘l o‘mizi</b><br>'+rd(f.totalArmhole)+' sm</div><div><b>Yeng boshi</b><br>'+rd(f.sleeveCap)+' sm</div></div><p><b>Farq:</b> '+(f.ease>=0?'+':'')+rd(f.ease)+' sm</p><p>'+status+'</p>';
+ }catch(e){box.textContent='Hisoblash xatosi: '+e.message;}
+}
+function draw(){try{var r=TC.buildSVG(state.pat,state.m);$('canvas').innerHTML=r.svg;applyZoom();$('patInfo').textContent=r.note;renderSummary();renderSleeveFit();}catch(e){$('patInfo').textContent='Andoza chizilmadi: '+e.message;}}
 function renderSummary(){var m=state.m,txt='TIKUVCAD — '+(TC.NAMES[state.pat]||'')+'\n';txt+='Guruh: '+state.type+'\n------------------------------\n';TC.FIELDS.forEach(function(f){if(m[f[0]]!==undefined)txt+=f[1]+' ('+f[2]+'): '+m[f[0]]+' sm\n';});txt+='------------------------------\n';if(state.pat==='yoqa'&&TC.debug){var ni=TC.debug.neckInfo(m),rd=function(v){return Math.round(v*10)/10;};txt+='Boʻyin choki (andoza): '+rd(ni.total)+' sm\n';txt+='Stoyka choki (yarim): '+rd(ni.half+(m.Tugma||0))+' sm\n';txt+='Manjet uzunligi: '+rd(2*m.Bilak+2+(m.Tugma||0))+' sm\n';}txt+='------------------------------\n'+(TC.NOTES[state.pat]||'');var el=$('summary');if(el)el.textContent=txt;return txt;}
 function svgMarkup(){return $('canvas').querySelector('svg');}
 function svgString(){var s=svgMarkup();return s?new XMLSerializer().serializeToString(s):'';}
@@ -32,7 +41,7 @@ function digits(){return($('phone').value||'').replace(/[^0-9]/g,'');}
 function wa(phone){return phone?'https://wa.me/'+phone:'https://web.whatsapp.com';}
 function tg(phone){return phone?'https://t.me/+'+phone:'https://web.telegram.org';}
 function save(){try{localStorage.setItem('tc.v1',JSON.stringify({t:state.type,m:state.m,p:state.pat}));}catch(e){}}
-function load(){try{var raw=localStorage.getItem('tc.v1');if(!raw)return false;var o=JSON.parse(raw);if(!o||!o.m)return false;state.type=o.t||'ayol';state.pat=TC.NAMES[o.p]?o.p:'libos';state.m=Object.assign({},TC.DEFAULTS[state.type],o.m);return true;}catch(e){return false;}}
+function load(){try{var raw=localStorage.getItem('tc.v1');if(!raw)return false;var o=JSON.parse(raw);if(!o||!o.m||!TC.DEFAULTS[o.t||'ayol']||!TC.validateMeasurements(Object.assign({},TC.DEFAULTS[o.t||'ayol'],o.m)).ok)return false;state.type=o.t||'ayol';state.pat=TC.NAMES[o.p]?o.p:'libos';state.m=Object.assign({},TC.DEFAULTS[state.type],o.m);return true;}catch(e){return false;}}
 function init(){
 if(!load())state.m=Object.assign({},TC.DEFAULTS.ayol);
 document.querySelectorAll('#typeChips .chip').forEach(function(c){c.addEventListener('click',function(){setType(c.dataset.type);});c.classList.toggle('active',c.dataset.type===state.type);});

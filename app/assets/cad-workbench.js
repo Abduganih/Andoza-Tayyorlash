@@ -1,0 +1,135 @@
+/* TikuvCAD Professional CAD Workbench — millimetre model, SVG renderer */
+(function(root){
+'use strict';
+var G=root.TikuvCADGeometry;if(!G)return;
+var state={tool:'select',items:[],selected:null,pending:[],undo:[],redo:[],zoom:1,pan:{x:0,y:0},seq:1,snap:true,seamPreview:null};
+var el=function(id){return document.getElementById(id);},NS='http://www.w3.org/2000/svg';
+function clone(v){return JSON.parse(JSON.stringify(v));}
+function snap(){state.undo.push(JSON.stringify(state.items));if(state.undo.length>80)state.undo.shift();state.redo=[];}
+function mm(n){return (Math.round(n*10)/10).toFixed(1);}
+function svgEl(tag,attrs){var n=document.createElementNS(NS,tag);Object.keys(attrs||{}).forEach(function(k){n.setAttribute(k,attrs[k]);});return n;}
+function screenPoint(e){var s=el('cadSvg'),p=s.createSVGPoint();p.x=e.clientX;p.y=e.clientY;var q=p.matrixTransform(s.getScreenCTM().inverse());return G.point(q.x,q.y);}
+function pathFor(it){if(!it)return null;if(it.type==='line')return[it.a,it.b];if(it.type==='poly')return it.p;if(it.type==='polygon')return it.p.concat([it.p[0]]);if(it.type==='curve'){var out=[];for(var i=0;i<=60;i++)out.push(G.cubic(it.p[0],it.p[1],it.p[2],it.p[3],i/60));return out;}return null;}
+function updateSeamOptions(){['cadSeamA','cadSeamB'].forEach(function(id){var s=el(id),old=s.value;s.innerHTML='';state.items.forEach(function(it){if(pathFor(it)){var o=document.createElement('option');o.value=it.id;o.textContent=it.id+' · '+({line:'Chiziq',poly:'Ochiq kontur',polygon:'Yopiq kontur',curve:'Egri chiziq'}[it.type]||'Detal');s.appendChild(o);}});if(Array.prototype.some.call(s.options,function(o){return o.value===old;}))s.value=old;});}
+function checkSeams(){var a=state.items.find(function(it){return it.id===el('cadSeamA').value;}),b=state.items.find(function(it){return it.id===el('cadSeamB').value;}),tol=Number(el('cadSeamTol').value);if(!a||!b||a.id===b.id||!Number.isFinite(tol)||tol<0){el('cadStatus').textContent='Ikki xil chokni va to‘g‘ri ruxsat qiymatini tanlang';return;}function seamLength(it){if(it.type==='curve')return G.cubicLengthAdaptive(it.p[0],it.p[1],it.p[2],it.p[3]);return G.polylineLength(pathFor(it));}var r=G.compareSeams(seamLength(a),seamLength(b),tol);el('cadStatus').textContent=(r.ok?'CHOKLAR MOS':'CHOKLAR MOS EMAS')+' · 1-chok '+mm(r.lengthA)+' mm · 2-chok '+mm(r.lengthB)+' mm · farq '+mm(r.difference)+' mm · ruxsat '+mm(tol)+' mm';}
+function draw(){
+ var s=el('cadSvg');if(!s)return;
+ s.innerHTML='';
+ var defs=svgEl('defs');var pat=svgEl('pattern',{id:'cadGrid',width:'10',height:'10',patternUnits:'userSpaceOnUse'});pat.appendChild(svgEl('path',{d:'M 10 0 L 0 0 0 10',fill:'none',stroke:'#e6eceb','stroke-width':'.35'}));defs.appendChild(pat);
+ var big=svgEl('pattern',{id:'cadBigGrid',width:'100',height:'100',patternUnits:'userSpaceOnUse'});big.appendChild(svgEl('rect',{width:'100',height:'100',fill:'url(#cadGrid)'}));big.appendChild(svgEl('path',{d:'M 100 0 L 0 0 0 100',fill:'none',stroke:'#cbd7d5','stroke-width':'1'}));defs.appendChild(big);s.appendChild(defs);
+ var bg=svgEl('rect',{x:-5000,y:-5000,width:10000,height:10000,fill:'url(#cadBigGrid)'});s.appendChild(bg);
+ var group=svgEl('g',{transform:'translate('+state.pan.x+' '+state.pan.y+') scale('+state.zoom+')'});s.appendChild(group);
+ state.items.forEach(function(it){
+  var a={fill:'none',stroke:it.id===state.selected?'#e05252':it.layer==='CUT'?'#d97706':it.layer==='SEAM'?'#0f766e':'#142f35','stroke-width':it.id===state.selected?1.8:it.layer==='CUT'?1.5:1.15,'vector-effect':'non-scaling-stroke','data-id':it.id};
+  var n;
+  if(it.type==='point'){n=svgEl('circle',{cx:it.p.x,cy:it.p.y,r:1.5,fill:'#0f766e',stroke:'#fff','stroke-width':'.5','data-id':it.id});}
+  else if(it.type==='line'){n=svgEl('line',Object.assign(a,{x1:it.a.x,y1:it.a.y,x2:it.b.x,y2:it.b.y}));}
+  else if(it.type==='curve'){n=svgEl('path',Object.assign(a,{d:'M '+it.p[0].x+' '+it.p[0].y+' C '+it.p[1].x+' '+it.p[1].y+' '+it.p[2].x+' '+it.p[2].y+' '+it.p[3].x+' '+it.p[3].y}));}
+  else if(it.type==='poly'){n=svgEl('polyline',Object.assign(a,{points:it.p.map(function(p){return p.x+','+p.y;}).join(' ')}));}
+  else if(it.type==='notch'){var a0=it.angle||0,dx=Math.cos(a0)*2.5,dy=Math.sin(a0)*2.5;n=svgEl('line',Object.assign(a,{x1:it.p.x-dy,y1:it.p.y+dx,x2:it.p.x+dy,y2:it.p.y-dx,stroke:'#d97706','stroke-width':'1.6'}));}
+  else if(it.type==='grainline'){n=svgEl('g',Object.assign({},a,{fill:'none',stroke:'#0e7490'}));n.appendChild(svgEl('line',{x1:it.a.x,y1:it.a.y,x2:it.b.x,y2:it.b.y,'stroke-width':'1.3'}));var ang=Math.atan2(it.b.y-it.a.y,it.b.x-it.a.x),hx=it.b.x,hy=it.b.y;n.appendChild(svgEl('path',{d:'M '+hx+' '+hy+' l '+(-5*Math.cos(ang-.45))+' '+(-5*Math.sin(ang-.45))+' M '+hx+' '+hy+' l '+(-5*Math.cos(ang+.45))+' '+(-5*Math.sin(ang+.45)),stroke:'#0e7490','stroke-width':'1.3'}));}
+  else if(it.type==='polygon'){n=svgEl('polygon',Object.assign(a,{points:it.p.map(function(p){return p.x+','+p.y;}).join(' '),fill:it.id===state.selected?'rgba(224,82,82,.08)':'rgba(15,118,110,.035)'}));}
+  if(n){n.style.cursor='pointer';group.appendChild(n);}
+ });
+ if(state.seamPreview){group.appendChild(svgEl('polygon',{points:state.seamPreview.points.map(function(p){return p.x+','+p.y;}).join(' '),fill:'rgba(217,119,6,.08)',stroke:'#d97706','stroke-width':1.5,'stroke-dasharray':'5 3','vector-effect':'non-scaling-stroke','pointer-events':'none'}));}
+ if(state.pending.length){state.pending.forEach(function(p){group.appendChild(svgEl('circle',{cx:p.x,cy:p.y,r:1.7,fill:'#f59e0b'}));});}
+ el('cadZoomLabel').textContent=Math.round(state.zoom*100)+'%';updateSeamOptions();
+ var info=el('cadSelectionInfo'),sel=state.items.find(function(x){return x.id===state.selected;});
+ info.textContent=sel?(sel.type==='line'?'Chiziq':sel.type==='curve'?'Egri chiziq':sel.type==='point'?'Nuqta':sel.type==='notch'?'Kertik':sel.type==='grainline'?'Tanda chizig‘i':sel.type==='polygon'?'Yopiq andoza konturi':'Detal')+' · ID '+sel.id:'Tanlangan detal yo‘q';
+}
+function updateProps(){var it=state.items.find(function(x){return x.id===state.selected;}),anchor=it?(it.type==='point'||it.type==='notch'?it.p:it.type==='line'||it.type==='grainline'?it.a:it.p[0]):null;el('cadX').value=anchor?mm(anchor.x):'';el('cadY').value=anchor?mm(anchor.y):'';el('cadLength').textContent=it?(it.type==='line'?mm(G.distance(it.a,it.b))+' mm':it.type==='curve'?mm(G.cubicLength(it.p[0],it.p[1],it.p[2],it.p[3]))+' mm':it.type==='grainline'?mm(G.distance(it.a,it.b))+' mm':it.type==='polygon'?mm(G.validatePolygon(it.p).perimeter)+' mm · '+mm(Math.abs(G.polygonArea(it.p)))+' mm²':it.type==='poly'?mm(G.polylineLength(it.p))+' mm':'—'):'—';}
+function validItem(it){if(!it||typeof it.id!=='string')return false;if(it.layer!==undefined&&it.layer!=='SEAM'&&it.layer!=='CUT')return false;if(it.role==='cutline'&&(!Number.isFinite(it.allowanceMm)||it.allowanceMm<=0||typeof it.sourceId!=='string'))return false;var pt=function(p){return p&&Number.isFinite(p.x)&&Number.isFinite(p.y);};if(it.type==='point'||it.type==='notch')return pt(it.p);if(it.type==='line'||it.type==='grainline')return pt(it.a)&&pt(it.b);if(it.type==='curve')return Array.isArray(it.p)&&it.p.length===4&&it.p.every(pt);if(it.type==='poly'||it.type==='polygon')return Array.isArray(it.p)&&it.p.length>=(it.type==='polygon'?3:2)&&it.p.every(pt);return false;}
+function validProject(d){
+ if(!d||d.version!==1||d.units!=='mm'||!Array.isArray(d.items))return false;
+ var ids={};
+ for(var i=0;i<d.items.length;i++){
+  var it=d.items[i];if(!validItem(it)||ids[it.id])return false;ids[it.id]=true;
+  if(it.type==='line'&&G.distance(it.a,it.b)<G.EPS)return false;
+  if(it.type==='grainline'&&G.distance(it.a,it.b)<G.EPS)return false;
+  if(it.type==='curve'&&it.p.every(function(p){return G.distance(p,it.p[0])<G.EPS;}))return false;
+  if(it.type==='polygon'){try{G.validatePolygon(it.p);}catch(e){return false;}}
+  if(it.type==='notch'&&(!Number.isFinite(it.angle)))return false;
+ }
+ return Number.isInteger(d.seq)&&d.seq>0;
+}
+function add(it){snap();it.id='D'+state.seq++;state.items.push(it);state.selected=it.id;draw();updateProps();}
+function setTool(t){state.tool=t;state.pending=[];document.querySelectorAll('[data-cad-tool]').forEach(function(b){b.classList.toggle('active',b.dataset.cadTool===t);});el('cadStatus').textContent=({select:'Detalni tanlang yoki ko‘chiring',point:'Chizmaga nuqta qo‘ying',notch:'Tanlangan yopiq kontur chetiga kertik qo‘ying',grainline:'Tanda chizig‘i uchun 2 nuqtani belgilang',line:'Boshlanish va tugash nuqtasini bosing',curve:'4 ta nazorat nuqtasini ketma-ket belgilang',measure:'O‘lchash uchun 2 nuqtani belgilang',polygon:'Kontur nuqtalarini belgilang, so‘ng Kontur tugatish tugmasini bosing',offset:'Avval chiziq yoki egri detalni tanlang'})[t]||t;draw();}
+function snapped(p){
+ if(!state.snap)return p;
+ var q=G.point(Math.round(p.x),Math.round(p.y)),targets=[];
+ state.items.forEach(function(it){if(it.type==='point')targets.push(it.p);else if(it.type==='line'||it.type==='grainline')targets.push(it.a,it.b);else if(it.p)it.p.forEach(function(v){targets.push(v);});});
+ var near=G.snap(p,targets,2);return near?near.point:q;
+}
+function hit(e){var t=e.target.closest('[data-id]');return t?t.getAttribute('data-id'):null;}
+function onDown(e){if(e.button!==0)return;var p=screenPoint(e);p=G.point((p.x-state.pan.x)/state.zoom,(p.y-state.pan.y)/state.zoom);
+ if(state.tool==='select'){var id=hit(e);if(id){state.selected=id;state.dragStart=p;state.dragOriginal=clone(state.items.find(function(x){return x.id===id;}));state.dragChanged=false;}else{state.selected=null;state.dragPan={x:e.clientX,y:e.clientY,pan:clone(state.pan)};}draw();updateProps();return;}
+ p=snapped(p);
+ if(state.tool==='point'){add({type:'point',p:p});return;}
+ if(state.tool==='line'){state.pending.push(p);if(state.pending.length===2){add({type:'line',a:state.pending[0],b:state.pending[1]});state.pending=[];}draw();return;}
+ if(state.tool==='curve'){state.pending.push(p);if(state.pending.length===4){add({type:'curve',p:state.pending.slice()});state.pending=[];}draw();return;}
+ if(state.tool==='polygon'){if(state.pending.length>=3&&G.distance(p,state.pending[0])<5){finishPolygon();return;}state.pending.push(p);draw();return;}
+ if(state.tool==='notch'){var it=state.items.find(function(x){return x.id===state.selected&&x.type==='polygon';});if(!it){el('cadStatus').textContent='Kertik uchun avval yopiq andoza konturini tanlang';return;}var best=null;for(var k=0;k<it.p.length;k++){var pr=G.projectPoint(p,it.p[k],it.p[(k+1)%it.p.length],true);if(!best||pr.distance<best.distance)best={distance:pr.distance,point:pr.point,edge:k,a:it.p[k],b:it.p[(k+1)%it.p.length]};}if(!best||best.distance>8){el('cadStatus').textContent='Kontur chetiga yaqinroq bosing';return;}add({type:'notch',p:best.point,angle:Math.atan2(best.b.y-best.a.y,best.b.x-best.a.x)});return;}
+ if(state.tool==='grainline'){state.pending.push(p);if(state.pending.length===2){add({type:'grainline',a:state.pending[0],b:state.pending[1]});state.pending=[];}draw();return;}
+ if(state.tool==='measure'){state.pending.push(p);if(state.pending.length===2){var d=G.distance(state.pending[0],state.pending[1]);el('cadStatus').textContent='Masofa: '+mm(d)+' mm ('+mm(d/10)+' sm)';state.pending=[];}draw();return;}
+}
+function onMove(e){if(state.tool!=='select')return;if(state.dragStart&&state.selected){var p=screenPoint(e);p=G.point((p.x-state.pan.x)/state.zoom,(p.y-state.pan.y)/state.zoom);var dx=p.x-state.dragStart.x,dy=p.y-state.dragStart.y,it=state.items.find(function(x){return x.id===state.selected;});if(it){if(!state.dragChanged&&(Math.abs(dx)+Math.abs(dy)>.15)){state.undo.push(JSON.stringify(state.items.map(function(x){return x.id===it.id?state.dragOriginal:x;})));if(state.undo.length>80)state.undo.shift();state.redo=[];state.dragChanged=true;}if(state.dragChanged){if(it.type==='point')it.p=G.add(state.dragOriginal.p,G.point(dx,dy));else if(it.type==='line'||it.type==='grainline'){it.a=G.add(state.dragOriginal.a,G.point(dx,dy));it.b=G.add(state.dragOriginal.b,G.point(dx,dy));}else if(it.type==='notch')it.p=G.add(state.dragOriginal.p,G.point(dx,dy));else it.p=state.dragOriginal.p.map(function(q){return G.add(q,G.point(dx,dy));});draw();updateProps();}}}else if(state.dragPan){state.pan.x=state.dragPan.pan.x+(e.clientX-state.dragPan.x);state.pan.y=state.dragPan.pan.y+(e.clientY-state.dragPan.y);draw();}}
+function onUp(){if(state.dragStart){state.dragStart=null;state.dragOriginal=null;state.dragChanged=false;}state.dragPan=null;}
+function finishPolygon(){if(state.pending.length<3){el('cadStatus').textContent='Yopiq kontur uchun kamida 3 nuqta kerak';return;}try{G.validatePolygon(state.pending);add({type:'polygon',p:state.pending.slice()});state.pending=[];setTool('select');el('cadStatus').textContent='Yopiq kontur yaratildi';}catch(e){el('cadStatus').textContent=e.message;}}
+function previewSeamAllowance(){var it=state.items.find(function(x){return x.id===state.selected;});var v=Number(el('cadOffset').value);if(!it||it.type!=='polygon'){state.seamPreview=null;draw();el('cadStatus').textContent='Chok haqi uchun yopiq andoza konturini tanlang';return;}if(!Number.isFinite(v)||v<=0){state.seamPreview=null;draw();el('cadStatus').textContent='Chok haqi 0 dan katta mm qiymat bo‘lishi kerak';return;}try{var out=G.offsetPolygon(it.p,v);state.seamPreview={sourceId:it.id,points:out,allowanceMm:v};draw();el('cadStatus').textContent='Oldindan ko‘rish: '+mm(v)+' mm. Tekshirib, Qo‘llash yoki Bekor qilishni bosing.';}catch(err){state.seamPreview=null;draw();el('cadStatus').textContent='Chok haqi hisoblanmadi: '+err.message;}}
+function applySeamAllowance(){var p=state.seamPreview;if(!p){el('cadStatus').textContent='Avval chok haqini oldindan ko‘ring';return;}var src=state.items.find(function(x){return x.id===p.sourceId;});if(!src||src.type!=='polygon'){state.seamPreview=null;draw();el('cadStatus').textContent='Asl kontur topilmadi; oldindan ko‘rishni qaytadan bajaring';return;}snap();src.layer='SEAM';var item={type:'polygon',p:clone(p.points),layer:'CUT',role:'cutline',sourceId:src.id,allowanceMm:p.allowanceMm,id:'D'+state.seq++};state.items.push(item);state.selected=item.id;state.seamPreview=null;draw();updateProps();el('cadStatus').textContent='Chok chizig‘i SEAM va bichish chizig‘i CUT sifatida saqlandi · '+mm(item.allowanceMm)+' mm';}
+function cancelSeamPreview(){state.seamPreview=null;draw();el('cadStatus').textContent='Chok haqi oldindan ko‘rishi bekor qilindi';}
+function offset(){var it=state.items.find(function(x){return x.id===state.selected;});if(!it||!(it.type==='line'||it.type==='poly')){el('cadStatus').textContent='Umumiy offset uchun ochiq chiziq yoki polyline tanlang';return;}var v=Number(el('cadOffset').value);if(!Number.isFinite(v)||!v){el('cadStatus').textContent='Offset masofasini mm da kiriting';return;}var pts=it.type==='line'?[it.a,it.b]:it.p;try{var out=G.offsetPolyline(pts,v);add({type:'poly',p:out});el('cadStatus').textContent='Ochiq chiziq offseti yaratildi: '+mm(v)+' mm';}catch(err){el('cadStatus').textContent='Offset xatosi: '+err.message;}}
+function selectedAnchor(it){return it.type==='point'||it.type==='notch'?it.p:it.type==='line'||it.type==='grainline'?it.a:it.p[0];}
+function transformSelected(kind,value){
+ var it=state.items.find(function(x){return x.id===state.selected;});
+ if(!it){el('cadStatus').textContent='Avval o‘zgartiriladigan detalni tanlang';return;}
+ var angle=kind==='rotate'?Number(value)*Math.PI/180:0;
+ if(kind==='rotate'&&!Number.isFinite(angle)){el('cadStatus').textContent='Burish burchagini to‘g‘ri kiriting';return;}
+ if(kind==='rotate'&&Math.abs(angle)<1e-10){el('cadStatus').textContent='Burish burchagi nol bo‘lmasligi kerak';return;}
+ snap();
+ var c=selectedAnchor(it);
+ function pointTransform(p){
+  if(kind==='rotate')return G.rotatePoint(p,c,Number(value));
+  return G.mirrorPoint(p,c,kind==='mirrorX'?'x':'y');
+ }
+ if(it.type==='point'||it.type==='notch')it.p=pointTransform(it.p);
+ else if(it.type==='line'||it.type==='grainline'){it.a=pointTransform(it.a);it.b=pointTransform(it.b);}
+ else it.p=it.p.map(pointTransform);
+ if(it.type==='notch'){if(kind==='rotate')it.angle+=angle;else if(kind==='mirrorX')it.angle=-it.angle;else it.angle=Math.PI-it.angle;}
+ draw();updateProps();
+ el('cadStatus').textContent=kind==='rotate'?'Detal '+mm(Number(value))+'° ga burildi':kind==='mirrorX'?'Detal X o‘qi bo‘yicha akslantirildi':'Detal Y o‘qi bo‘yicha akslantirildi';
+}
+function undo(){if(!state.undo.length)return;state.redo.push(JSON.stringify(state.items));state.items=JSON.parse(state.undo.pop());state.selected=null;draw();updateProps();}
+function redo(){if(!state.redo.length)return;state.undo.push(JSON.stringify(state.items));state.items=JSON.parse(state.redo.pop());draw();updateProps();}
+function exportSvg(){
+ var pts=[];
+ state.items.forEach(function(it){if(it.type==='point'||it.type==='notch')pts.push(it.p);else if(it.type==='line'||it.type==='grainline')pts.push(it.a,it.b);else if(it.p)pts=pts.concat(it.p);});
+ if(!pts.length){el('cadStatus').textContent='Eksport uchun chizma yo‘q';return;}
+ var b=G.bounds(pts),pad=5,x=b.x-pad,y=b.y-pad,w=Math.max(1,b.width+pad*2),h=Math.max(1,b.height+pad*2);
+ var body=[];
+ state.items.forEach(function(it){
+  if(it.type==='point')body.push('<circle cx="'+it.p.x+'" cy="'+it.p.y+'" r="1.2" fill="#0f766e"/>');
+  else if(it.type==='line')body.push('<line x1="'+it.a.x+'" y1="'+it.a.y+'" x2="'+it.b.x+'" y2="'+it.b.y+'" class="kontur"/>');
+  else if(it.type==='curve')body.push('<path d="M '+it.p[0].x+' '+it.p[0].y+' C '+it.p[1].x+' '+it.p[1].y+' '+it.p[2].x+' '+it.p[2].y+' '+it.p[3].x+' '+it.p[3].y+'" class="kontur"/>');
+  else if(it.type==='poly'||it.type==='polygon')body.push('<'+(it.type==='polygon'?'polygon':'polyline')+' points="'+it.p.map(function(p){return p.x+','+p.y;}).join(' ')+'" class="'+(it.layer==='CUT'?'cutline':it.layer==='SEAM'?'seamline':'kontur')+'"/>');
+  else if(it.type==='notch'){var dx=Math.cos(it.angle||0)*2.5,dy=Math.sin(it.angle||0)*2.5;body.push('<line x1="'+(it.p.x-dy)+'" y1="'+(it.p.y+dx)+'" x2="'+(it.p.x+dy)+'" y2="'+(it.p.y-dx)+'" class="kertik"/>');}
+  else if(it.type==='grainline'){var a=Math.atan2(it.b.y-it.a.y,it.b.x-it.a.x);body.push('<line x1="'+it.a.x+'" y1="'+it.a.y+'" x2="'+it.b.x+'" y2="'+it.b.y+'" class="tanda"/>');body.push('<path d="M '+it.b.x+' '+it.b.y+' l '+(-5*Math.cos(a-.45))+' '+(-5*Math.sin(a-.45))+' M '+it.b.x+' '+it.b.y+' l '+(-5*Math.cos(a+.45))+' '+(-5*Math.sin(a+.45))+'" class="tanda"/>');}
+ });
+ var xml='<svg xmlns="'+NS+'" width="'+w+'mm" height="'+h+'mm" viewBox="'+x+' '+y+' '+w+' '+h+'"><title>TikuvCAD chizmasi — haqiqiy millimetr masshtabi</title><style>.kontur{fill:none;stroke:#142f35;stroke-width:.35;stroke-linejoin:round}.seamline{fill:none;stroke:#0f766e;stroke-width:.35;stroke-linejoin:round}.cutline{fill:none;stroke:#d97706;stroke-width:.45;stroke-linejoin:round;stroke-dasharray:2 1}.kertik{stroke:#d97706;stroke-width:.45}.tanda{fill:none;stroke:#0e7490;stroke-width:.35}</style>'+body.join('')+'</svg>';
+ var blob=new Blob([xml],{type:'image/svg+xml'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='tikuvcad-1-1-mm.svg';a.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);el('cadStatus').textContent='SVG eksport qilindi · 1:1 mm o‘lcham; chop etishda 100% tanlang';
+}
+function save(){var data=JSON.stringify({version:1,units:'mm',items:state.items,seq:state.seq},null,2);localStorage.setItem('tikuvcad.cad.v1',data);el('cadStatus').textContent='Loyiha qurilmada saqlandi';}
+function exportProject(){var data=JSON.stringify({version:1,units:'mm',items:state.items,seq:state.seq},null,2),blob=new Blob([data],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tikuvcad-loyiha.json';a.click();URL.revokeObjectURL(a.href);}
+function openFile(file){var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!validProject(d))throw Error('Loyiha formati, detal raqamlari yoki geometriya qiymatlari noto‘g‘ri');snap();state.items=d.items;state.seq=d.seq||state.items.length+1;state.selected=null;draw();updateProps();el('cadStatus').textContent='Loyiha ochildi';}catch(e){el('cadStatus').textContent='Fayl ochilmadi: '+e.message;}};r.readAsText(file);}
+function init(){if(!el('cadSvg'))return;var saved;try{saved=JSON.parse(localStorage.getItem('tikuvcad.cad.v1')||'null');if(validProject(saved)){state.items=saved.items;state.seq=saved.seq||1;}}catch(e){}
+ document.querySelectorAll('[data-cad-tool]').forEach(function(b){b.addEventListener('click',function(){setTool(b.dataset.cadTool);});});
+ el('cadSvg').addEventListener('pointerdown',onDown);el('cadSvg').addEventListener('pointermove',onMove);window.addEventListener('pointerup',onUp);
+ el('cadSeamCheck').onclick=checkSeams;el('cadFinishPoly').onclick=finishPolygon;el('cadSnap').onclick=function(){state.snap=!state.snap;el('cadSnap').classList.toggle('active',state.snap);el('cadStatus').textContent=state.snap?'Snap yoqilgan · 1 mm panjara':'Snap o‘chirilgan';};el('cadUndo').onclick=undo;el('cadRedo').onclick=redo;el('cadOffsetBtn').onclick=previewSeamAllowance;el('cadSeamApply').onclick=applySeamAllowance;el('cadSeamCancel').onclick=cancelSeamPreview;el('cadRotate').onclick=function(){transformSelected('rotate',el('cadRotateAngle').value);};el('cadMirrorX').onclick=function(){transformSelected('mirrorX');};el('cadMirrorY').onclick=function(){transformSelected('mirrorY');};el('cadSave').onclick=save;el('cadExport').onclick=exportSvg;el('cadProject').onclick=exportProject;el('cadOpen').onclick=function(){el('cadFile').click();};el('cadFile').onchange=function(e){if(e.target.files[0])openFile(e.target.files[0]);e.target.value='';};
+ el('cadZoomIn').onclick=function(){state.zoom=Math.min(8,state.zoom*1.2);draw();};el('cadZoomOut').onclick=function(){state.zoom=Math.max(.2,state.zoom/1.2);draw();};el('cadFit').onclick=function(){state.zoom=1;state.pan={x:0,y:0};draw();};
+ el('cadDelete').onclick=function(){if(!state.selected)return;snap();state.items=state.items.filter(function(x){return x.id!==state.selected;});state.selected=null;draw();updateProps();};
+ el('cadClear').onclick=function(){if(!state.items.length)return;snap();state.items=[];state.selected=null;draw();updateProps();};
+ el('cadApplyXY').onclick=function(){var it=state.items.find(function(x){return x.id===state.selected;});if(!it)return;var x=Number(el('cadX').value),y=Number(el('cadY').value);if(!Number.isFinite(x)||!Number.isFinite(y))return;snap();var old=it.type==='point'||it.type==='notch'?it.p:it.type==='line'||it.type==='grainline'?it.a:it.p[0],dx=x-old.x,dy=y-old.y;if(it.type==='point')it.p=G.point(x,y);else if(it.type==='line'||it.type==='grainline'){it.a=G.point(x,y);it.b=G.add(it.b,G.point(dx,dy));}else if(it.type==='notch')it.p=G.point(x,y);else it.p=it.p.map(function(p){return G.add(p,G.point(dx,dy));});draw();updateProps();};
+ el('cadSnap').classList.toggle('active',state.snap);setTool('select');draw();updateProps();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})(window);
