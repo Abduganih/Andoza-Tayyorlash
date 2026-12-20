@@ -492,7 +492,7 @@ assert.match(kotlinMain, /Intent\.ACTION_SEND/);
 const androidGradle = fs.readFileSync(require('node:path').join(__dirname, '../app/build.gradle.kts'), 'utf8');
 assert.match(androidGradle, /versionCode = 64/);
 assert.match(androidGradle, /versionName = "0\.53\.6-stage76"/);
-assert.match(androidGradle, /applicationId = "uz\.tikuvcad\.app\.preview3"/);
+assert.match(androidGradle, /applicationId = "uz\.tikuvcad\.app\.stage76"/);
 assert.match(androidGradle, /signingConfigs/);
 console.log('Android native bridge and URL isolation: PASS');
 
