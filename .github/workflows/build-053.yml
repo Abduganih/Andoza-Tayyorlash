@@ -1,4 +1,4 @@
-name: Build TikuvCAD 0.53.0 Android APK
+name: Build TikuvCAD 0.53.1 Preview APK
 
 on:
   push:
@@ -20,13 +20,13 @@ jobs:
 
       - name: Check source archive
         run: |
-          test -s TikuvCAD-0.53.0-android-source-ready-4.zip
-          unzip -t TikuvCAD-0.53.0-android-source-ready-4.zip
+          test -s TikuvCAD-0.53.1-source-fixed.zip
+          unzip -t TikuvCAD-0.53.1-source-fixed.zip
 
       - name: Extract 0.53.0 project
         run: |
           mkdir -p "$RUNNER_TEMP/tikuvcad053"
-          unzip -q TikuvCAD-0.53.0-android-source-ready-4.zip -d "$RUNNER_TEMP/tikuvcad053"
+          unzip -q TikuvCAD-0.53.1-source-fixed.zip -d "$RUNNER_TEMP/tikuvcad053"
           echo "PROJECT_DIR=$RUNNER_TEMP/tikuvcad053/TikuvCAD-0.53.0" >> "$GITHUB_ENV"
           test -f "$RUNNER_TEMP/tikuvcad053/TikuvCAD-0.53.0/settings.gradle.kts"
           test -f "$RUNNER_TEMP/tikuvcad053/TikuvCAD-0.53.0/app/build.gradle.kts"
@@ -72,7 +72,7 @@ jobs:
           test -s app/build/outputs/apk/debug/app-debug.apk
           ls -lh app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Upload TikuvCAD 0.53.0 APK
+      - name: Upload TikuvCAD 0.53.1 Preview APK
         uses: actions/upload-artifact@v4
         with:
           name: TikuvCAD-0.53.1-preview1-debug-apk
