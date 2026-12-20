@@ -1,0 +1,172 @@
+import http from 'node:http';
+import { timingSafeEqual } from 'node:crypto';
+
+const PORT = Number(process.env.PORT || 8787);
+const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+const APP_API_TOKEN = process.env.APP_API_TOKEN;
+const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-6.3-astra';
+const MAX_BODY = 32 * 1024;
+const ALLOWED_ORIGINS = new Set((process.env.ALLOWED_ORIGINS || 'null').split(',').map(x => x.trim()).filter(Boolean));
+const RATE_LIMIT = Number(process.env.RATE_LIMIT_PER_MINUTE || 20);
+const requestBuckets = new Map();
+
+function tokenMatches(candidate) {
+  if (!APP_API_TOKEN || typeof candidate !== 'string') return false;
+  const a = Buffer.from(candidate);
+  const b = Buffer.from(APP_API_TOKEN);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+function isRateLimited(ip) {
+  const now = Date.now();
+  const bucket = requestBuckets.get(ip) || { start: now, count: 0 };
+  if (now - bucket.start >= 60_000) { bucket.start = now; bucket.count = 0; }
+  bucket.count += 1;
+  requestBuckets.set(ip, bucket);
+  if (requestBuckets.size > 5000) {
+    for (const [key, value] of requestBuckets) if (now - value.start > 60_000) requestBuckets.delete(key);
+  }
+  return bucket.count > RATE_LIMIT;
+}
+
+const schema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    reply: { type: 'string' },
+    action: { type: 'string', enum: ['none', 'apply_oversize48'] },
+    action_reason: { type: 'string' }
+  },
+  required: ['reply', 'action', 'action_reason']
+};
+
+function send(res, status, data, origin) {
+  const headers = {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Vary': 'Origin',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff'
+  };
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    headers['Access-Control-Allow-Origin'] = origin;
+    headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization';
+    headers['Access-Control-Allow-Methods'] = 'POST, OPTIONS';
+  }
+  res.writeHead(status, headers);
+  res.end(JSON.stringify(data));
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    req.on('data', chunk => {
+      body += chunk;
+      if (body.length > MAX_BODY) {
+        reject(new Error('So‘rov hajmi 32 KB dan oshdi'));
+        req.destroy();
+      }
+    });
+    req.on('end', () => {
+      try { resolve(JSON.parse(body || '{}')); }
+      catch { reject(new Error('JSON formati noto‘g‘ri')); }
+    });
+    req.on('error', reject);
+  });
+}
+
+function outputText(response) {
+  if (typeof response.output_text === 'string') return response.output_text;
+  for (const item of response.output || []) {
+    if (item.type === 'message') {
+      for (const part of item.content || []) {
+        if (part.type === 'output_text' && part.text) return part.text;
+      }
+    }
+  }
+  return '';
+}
+
+const server = http.createServer(async (req, res) => {
+  const origin = req.headers.origin;
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return send(res, 403, { error: 'Bu manbaga ruxsat berilmagan' });
+  if (req.method === 'OPTIONS') return send(res, 204, {}, origin);
+  if (req.method !== 'POST' || req.url !== '/api/tikuvcad/assistant') {
+    return send(res, 404, { error: 'Yo‘l topilmadi' }, origin);
+  }
+  if (!tokenMatches((req.headers.authorization || '').replace(/^Bearer\s+/i, ''))) {
+    return send(res, 401, { error: 'Ilova tokeni noto‘g‘ri yoki serverda sozlanmagan' }, origin);
+  }
+  if (isRateLimited(req.socket.remoteAddress || 'unknown')) return send(res, 429, { error: 'So‘rovlar limiti tugadi. Bir daqiqadan keyin qayta urinib ko‘ring.' }, origin);
+  if (!OPENAI_API_KEY) return send(res, 503, { error: 'Serverda OPENAI_API_KEY sozlanmagan' }, origin);
+
+  try {
+    const body = await readBody(req);
+    const message = String(body.message || '').trim();
+    if (!message || message.length > 5000) return send(res, 400, { error: 'Buyruq bo‘sh yoki 5000 belgidan uzun' }, origin);
+    const context = body.context && typeof body.context === 'object' ? body.context : {};
+    const safeContext = {
+      current_pattern: String(context.pattern || '').slice(0, 40),
+      measurement_group: String(context.type || '').slice(0, 20),
+      measurements_cm: context.measurements && typeof context.measurements === 'object' ? context.measurements : {}
+    };
+
+    const prompt = [
+      'Siz TikuvCAD ichidagi o‘zbek tilida ishlaydigan tikuv konstruktori yordamchisiz.',
+      'Javobni o‘zbek tilida, lotin yozuvida bering.',
+      'Siz CAD geometriyasini o‘zingiz chizmaysiz. Haqiqiy koordinatalarni TikuvCAD Pattern Engine hisoblaydi.',
+      'O‘lchovlar va erkinlik qo‘shimchalarini taxmin qilib, tasdiqlangan deb ko‘rsatmang. Yetishmayotgan tana o‘lchovlarini so‘rang.',
+      'Faqat mavjud 48-razmer oversize kofta namunasi aniq so‘ralganda action=apply_oversize48 bo‘lishi mumkin.',
+      'Boshqa barcha vaziyatlarda action=none bo‘lsin. Hech qachon o‘zingiz yangi action nomi yoki geometriya buyruqlari chiqarmang.',
+      '48 oversize namunasi kattalar 48 razmeri uchun mavjud sinov konstruksiyasi; ishlab chiqarishdan oldin maket va chok mosligi tekshirilishi kerak.',
+      `TikuvCAD joriy konteksti: ${JSON.stringify(safeContext)}`,
+      `Foydalanuvchi buyruği: ${message}`
+    ].join('\n\n');
+
+    const apiResponse = await fetch('https://api.openai.com/v1/responses', {
+      signal: AbortSignal.timeout(45_000),
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${OPENAI_API_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: OPENAI_MODEL,
+        input: prompt,
+        text: {
+          format: {
+            type: 'json_schema',
+            name: 'tikuvcad_assistant_reply',
+            strict: true,
+            schema
+          }
+        }
+      })
+    });
+    const apiData = await apiResponse.json();
+    if (!apiResponse.ok) {
+      const message = apiData.error?.message || `OpenAI API xatosi: ${apiResponse.status}`;
+      return send(res, 502, { error: message }, origin);
+    }
+    let result;
+    try { result = JSON.parse(outputText(apiData)); }
+    catch { return send(res, 502, { error: 'AI javobini JSON shaklida o‘qib bo‘lmadi' }, origin); }
+
+    // Server-side allow-list: model cannot trigger arbitrary CAD commands.
+    const isKnownPresetRequest = /48/.test(message) && /(oversize|oversayz)/i.test(message) && /(kofta|bluz|shkol)/i.test(message);
+    if (result.action === 'apply_oversize48' && !isKnownPresetRequest) result.action = 'none';
+    return send(res, 200, {
+      reply: String(result.reply || '').slice(0, 4000),
+      action: result.action === 'apply_oversize48' ? result.action : 'none',
+      action_reason: String(result.action_reason || '').slice(0, 500)
+    }, origin);
+  } catch (error) {
+    const status = error.name === 'TimeoutError' ? 504 : 400;
+    return send(res, status, { error: status === 504 ? 'AI server javobi vaqtida kelmadi. Qayta urinib ko‘ring.' : (error.message || 'So‘rovni bajarib bo‘lmadi') }, origin);
+  }
+});
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`TikuvCAD AI proxy listening on :${PORT}`);
+  console.log(`Model: ${OPENAI_MODEL}; API key is read from server environment only.`);
+  console.log(`Allowed origins: ${[...ALLOWED_ORIGINS].join(', ') || '(server-to-server only)'}`);
+});

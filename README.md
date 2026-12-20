@@ -1,32 +1,34 @@
-# TikuvCAD
+# TikuvCAD Android — 0.53.1
 
-TikuvCAD — oʻlchovlardan kiyim andozalarini SVG formatida chizish uchun Android WebView ilovasi.
+Android Kotlin/WebView ilovasi. Package: `uz.tikuvcad.app`; `versionCode=54`; `versionName=0.53.1`; `minSdk=23`; `compileSdk=35`; JDK 17; Android Gradle Plugin 8.7.3; Gradle 8.9.
 
-## Tarkib
-- `app/assets/index.html`, `style.css`, `app.js`, `patterns.js`: foydalanuvchi interfeysi va andoza chizish dvigateli.
-- `android/`: Android manifest, resurslar va Java WebView ko'prigi.
-- `test/pattern_test.js`: andoza geometriyasi va yoqa-boʻyin choklari uchun Node.js sinovlari.
-- `build_apk.sh`: Android SDK vositalari bilan APK yigʻish skripti.
-- `.github/workflows/build-apk.yml`: GitHub Actions orqali APK yigʻish va artifact sifatida saqlash.
+## Manba testlari
 
-## Sinov natijasi
-Yuklangan arxivdagi asl test skripti lokal tekshiruvda bajarildi:
-- 4 oʻlchov guruhi × 5 andoza = 20 kombinatsiya muvaffaqiyatli.
-- Yoqa-boʻyin choklari mosligi sinovlari muvaffaqiyatli.
-- Kichik va katta oʻlchovlar bilan qoʻshimcha sinovlar muvaffaqiyatli.
+```bash
+npm test
+npm run check
+```
 
-## APK yigʻish
-GitHub Actions workflow `main` branchga push bo'lganda ishga tushishi kerak. U Android SDK 34 va JDK 17 dan foydalanadi, vaqtinchalik CI kaliti bilan APK imzolaydi va `TikuvCAD-debug-apk` artifact yaratadi.
+## Android APK yig'ish
 
-Lokal yigʻish uchun Android SDK, JDK va zip utilitasi kerak. `ANDROID_HOME` yoki `ANDROID_SDK_ROOT` ni sozlang. Release uchun shaxsiy signing key ishlating; CI kaliti faqat vaqtinchalik sinov buildi uchun.
+Loyiha ichida `.github/workflows/build-apk.yml` mavjud. GitHub Actions `push` yoki `workflow_dispatch` orqali ishga tushadi; avval Node regressiya testlari va syntax tekshiruvlarini bajaradi, keyin Android debug APK yig'adi va `TikuvCAD-0.53.1-debug-apk` nomli artifact sifatida saqlaydi.
 
-## Hozirgi cheklovlar
-- Loyiha hozircha Android Studio/Gradle loyihasi emas; APK past darajadagi Android SDK vositalari bilan yigʻiladi.
-- Andoza formulalari ishlab chiqarishdan oldin tikuv texnologi tomonidan haqiqiy namunalar bilan tekshirilishi kerak.
-- PDF chiqarish Android chop etish oynasiga bogʻliq; SVG eksport alohida mavjud.
+### Termux orqali alohida branch'ga joylash
 
-## Ishga tushirish (veb qismi)
-`app/assets/index.html` faylini brauzerda ochish mumkin. Android ilovasi WebView orqali shu sahifani yuklaydi.
+1. ZIP'ni chiqarib, `TikuvCAD-0.53.1` papkasiga kiring.
+2. Termux'da `pkg install git` buyrug'ini bajaring va GitHub autentifikatsiyasi sozlanganini tekshiring.
+3. Quyidagini bajaring:
 
-## Litsenziya
-Loyiha egasi litsenziyani alohida belgilamaguncha barcha huquqlar saqlanadi.
+```bash
+bash publish-to-github.sh
+```
+
+Skript mavjud `main` branch'ni o'zgartirmaydi. `build/tikuvcad-0.53.1-android` nomli alohida branch yaratib, shu manbani yuboradi. GitHub push ruxsati talab qilinadi. Skript token yoki parolni faylga yozmaydi.
+
+So'ng GitHub → Actions → **Build TikuvCAD 0.53.1 APK** natijasini oching. Faqat muvaffaqiyatli build'dan keyin artifact ichidan `app-debug.apk` yuklab olinadi.
+
+## Holat va cheklovlar
+
+`npm test` va `npm run check` ushbu manba arxivida PASS. Bu Android APK kompilyatsiya qilinganini anglatmaydi. Hozirgi ish muhitida Android SDK, `android.jar` va Gradle yo'q; shu sababli bu yerda APK build/install/device test bajarilmagan.
+
+Marker moduli hozir kontur/uch nuqta moslashtirishli bottom-left qidiruvi va panjara fallback'dan foydalanadi; u sanoat darajasidagi optimal nesting emas. DXF qo'llab-quvvatlashi ham to'liq AAMA/ASTM PDS standarti degani emas. Ishlab chiqarishdan oldin o'lcham, chok, gradatsiya, marker va eksportni real CAD hamda tikuv namunalarida tekshirish zarur.

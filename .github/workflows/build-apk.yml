@@ -1,69 +1,84 @@
-name: Build TikuvCAD APK
+name: Build TikuvCAD 0.53.6 Stage76 signed release APK
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+  push:
+    branches: ['**']
 
 permissions:
   contents: read
+
+concurrency:
+  group: tikuvcad-apk-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout exact source revision
         uses: actions/checkout@v4
 
-      - name: Set up JDK
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify CAD source
+        run: |
+          npm test
+          npm run check
+
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: '17'
 
-      - name: Set up Node.js for geometry tests
-        uses: actions/setup-node@v4
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform and build tools
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
-          node-version: "20"
+          gradle-version: '8.9'
 
-      - name: Run pattern geometry tests
-        run: node test/pattern_test.js
-
-      - name: Configure preinstalled Android SDK
-        run: |
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
-          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
-          test -n "$SDKMANAGER"
-          echo "Using SDK manager: $SDKMANAGER"
-          yes | "$SDKMANAGER" --licenses
-          "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-
-      - name: Create temporary CI signing key
-        run: |
-          keytool -genkeypair -v -keystore "$RUNNER_TEMP/tikuvcad-ci.jks" \
-            -storepass ci-only-password -keypass ci-only-password \
-            -alias tikuvcad-ci -keyalg RSA -keysize 2048 -validity 2 \
-            -dname "CN=TikuvCAD CI, OU=Build, O=TikuvCAD, L=Tashkent, C=UZ"
-
-      - name: Build and sign APK
+      - name: Restore persistent signing key
         env:
-          ANDROID_API_LEVEL: "34"
-          ANDROID_BUILD_TOOLS_VERSION: "34.0.0"
-          KEYSTORE_PATH: ${{ runner.temp }}/tikuvcad-ci.jks
-          KEYSTORE_PASSWORD: ci-only-password
-          KEY_ALIAS: tikuvcad-ci
-          KEY_PASSWORD: ci-only-password
+          KEYSTORE_B64: ${{ secrets.TIKUVCAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.TIKUVCAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.TIKUVCAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.TIKUVCAD_KEY_PASSWORD }}
         run: |
-          chmod +x ./build_apk.sh
-          ./build_apk.sh
+          test -n "$KEYSTORE_B64"
+          test -n "$STORE_PASSWORD"
+          test -n "$KEY_ALIAS"
+          test -n "$KEY_PASSWORD"
+          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/tikuvcad-release.jks"
+          echo "TIKUVCAD_KEYSTORE_PATH=$RUNNER_TEMP/tikuvcad-release.jks" >> "$GITHUB_ENV"
+          echo "TIKUVCAD_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "TIKUVCAD_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "TIKUVCAD_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
 
-      - name: Upload APK artifact
+      - name: Build signed release APK
+        run: gradle --no-daemon :app:assembleRelease
+
+      - name: Verify APK signature and package
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='uz.tikuvcad.app.preview3'|versionName='0.53.6-stage76'"
+
+      - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: TikuvCAD-debug-apk
-          path: TikuvCAD.apk
+          name: TikuvCAD-0.53.6-stage76-signed-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30

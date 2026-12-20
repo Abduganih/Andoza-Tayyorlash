@@ -1,0 +1,10 @@
+{
+  "name": "tikuvcad-21-source-audit",
+  "version": "0.53.5",
+  "private": true,
+  "scripts": {
+    "test": "node tests/regression.test.js",
+    "check": "for f in assets/*.js app/src/main/assets/www/*.js server/*.mjs; do node --check \"$f\" || exit 1; done",
+    "start:ai": "node server/ai-proxy.mjs"
+  }
+}
