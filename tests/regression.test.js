@@ -1265,6 +1265,8 @@ console.log('Stage 75 AI proxy hardening, session-only token and Android asset s
   assert.match(proxy, /openAiApiKeyConfigured: Boolean\(OPENAI_API_KEY\)/);
   assert.match(proxy, /auth=' \+ \(authorized \? 'accepted' : 'rejected'\)/, 'logs must show auth result without printing the token');
   assert.match(proxy, /OpenAI response status=/, 'logs must expose upstream status without secrets');
+  assert.ok(proxy.includes("authorization.replace(/^Bearer\\s+/i, '')"), 'Bearer prefix must be stripped using whitespace matching');
+  assert.ok(!proxy.includes("authorization.replace(/^Bearer\\\\s+/i, '')"), 'Bearer regex must not match a literal backslash');
   assert.match(app, /if\(!token\)/, 'empty token must be caught before sending');
   assert.match(app, /Token xavfsizlik uchun ilovada saqlanmaydi/);
   assert.equal(app, androidApp, 'Android WebView app must match source app');
