@@ -13,7 +13,7 @@ const requestBuckets = new Map();
 
 function tokenMatches(candidate) {
   if (!APP_API_TOKEN || typeof candidate !== 'string') return false;
-  const a = Buffer.from(candidate);
+  const a = Buffer.from(candidate.trim());
   const b = Buffer.from(APP_API_TOKEN);
   return a.length === b.length && timingSafeEqual(a, b);
 }
