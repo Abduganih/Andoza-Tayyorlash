@@ -2,8 +2,8 @@ import http from 'node:http';
 import { timingSafeEqual } from 'node:crypto';
 
 const PORT = Number(process.env.PORT || 8787);
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
-const APP_API_TOKEN = process.env.APP_API_TOKEN || process.env.TIKUVCAD_APP_TOKEN;
+const OPENAI_API_KEY = (process.env.OPENAI_API_KEY || '').trim();
+const APP_API_TOKEN = (process.env.APP_API_TOKEN || process.env.TIKUVCAD_APP_TOKEN || '').trim();
 const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-6.3-astra';
 const MAX_BODY = 32 * 1024;
 const DEFAULT_ALLOWED_ORIGINS = 'null,https://andoza-tayyorlash.onrender.com,https://appassets.androidplatform.net';
@@ -101,7 +101,8 @@ const server = http.createServer(async (req, res) => {
       service: 'TikuvCAD AI proxy',
       appTokenConfigured: Boolean(APP_API_TOKEN),
       openAiApiKeyConfigured: Boolean(OPENAI_API_KEY),
-      model: OPENAI_MODEL
+      model: OPENAI_MODEL,
+      revision: process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT || 'unknown'
     }, origin);
   }
   if (req.method === 'POST') {
