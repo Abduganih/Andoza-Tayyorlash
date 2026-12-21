@@ -117,7 +117,7 @@ const server = http.createServer(async (req, res) => {
     '; appTokenConfigured=' + Boolean(APP_API_TOKEN) +
     '; authorizationHeaderPresent=' + Boolean(authorization));
   if (!authorized) {
-    return send(res, 401, { error: 'Ilova tokeni noto‘g‘ri yoki serverda sozlanmagan' }, origin);
+    return send(res, 401, { error: APP_API_TOKEN ? 'Ilovaga kiritilgan token Render dagi APP_API_TOKEN bilan mos emas. Ikkala qiymat aynan bir xil bo‘lishi kerak.' : 'Render serverida APP_API_TOKEN sozlanmagan.' }, origin);
   }
   if (isRateLimited(req.socket.remoteAddress || 'unknown')) return send(res, 429, { error: 'So‘rovlar limiti tugadi. Bir daqiqadan keyin qayta urinib ko‘ring.' }, origin);
   if (!OPENAI_API_KEY) return send(res, 503, { error: 'Serverda OPENAI_API_KEY sozlanmagan' }, origin);
