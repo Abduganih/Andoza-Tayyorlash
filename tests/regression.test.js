@@ -1462,7 +1462,7 @@ console.log('Stage 83 women trouser construction detail regression: PASS');
 {
  const engine=engineContext.window.TikuvCADClassicOversize;
  const series=engine.buildSizeSeries({bustEase:20,waistEase:16,hipEase:16,armDepth:230,frontWaistLength:430,backWaistLength:400,length:650,sleeveLength:600,upperArm:320,upperArmEase:80,wrist:180,wristEase:20,neckWidth:75,frontNeckDepth:85,backNeckDepth:22,standHeight:35,collarWidth:65,cuffFinished:60,buttonOverlap:25,seam:10,hem:30});
- assert.deepEqual(series.map(x=>x.sizeName),['42','44','46','48','50','52','54']);
+ assert.equal(Array.from(series,x=>x.sizeName).join(','),'42,44,46,48,50,52,54');
  assert.deepEqual(series[0].sizeMeasurements,{bust:84,waist:68,hip:92});
  assert.deepEqual(series[3].sizeMeasurements,{bust:96,waist:80,hip:104});
  assert.deepEqual(series[6].sizeMeasurements,{bust:108,waist:92,hip:116});
