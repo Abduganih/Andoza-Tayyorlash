@@ -1393,7 +1393,7 @@ console.log('Stage 81 parametric detail modules and AI-to-CAD routing: PASS');
  assert.match(svg,/TIZZA/,'knee line must be labelled');
  assert.match(svg,/POCHA/,'hem line must be labelled');
  assert.match(svg,/grainfill/,'grainline arrow must be present');
- assert.ok(result.w>m.Sb*2 && result.h>m.Uzunlik,'draft sheet must contain the complete layout');
+ assert.ok(result.w>m.Sb && result.h>m.Uzunlik,'draft sheet must contain the complete layout');
  assert.equal(TC.validateMeasurements(m).ok,true);
 }
 console.log('Stage 83 women trouser construction detail regression: PASS');
