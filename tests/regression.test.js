@@ -1333,3 +1333,24 @@ console.log('Stage 80 universal AI intent handling and honest CAD capability bou
 
 
 
+
+
+// Stage 81: Pattern module catalog and AI CAD routing.
+{
+ const fs = require('fs');
+ const catalog = fs.readFileSync('app/src/main/assets/www/pattern-modules.js','utf8');
+ const app = fs.readFileSync('app/src/main/assets/www/app.js','utf8');
+ const html = fs.readFileSync('app/src/main/assets/www/index.html','utf8');
+ const proxy = fs.readFileSync('server/ai-proxy.mjs','utf8');
+ assert.match(catalog,/function hood\(/);
+ assert.match(catalog,/function pocket\(/);
+ assert.match(catalog,/function waistband\(/);
+ assert.match(catalog,/function placket\(/);
+ assert.match(catalog,/function lining\(/);
+ assert.match(catalog,/resolve:function|resolve:resolve/);
+ assert.match(html,/pattern-modules\.js/);
+ assert.match(app,/data\.action==='build_pattern'/);
+ assert.match(app,/TC\.buildSVG\(key,state\.m\)/);
+ assert.match(proxy,/build_pattern/);
+}
+console.log('Stage 81 parametric detail modules and AI-to-CAD routing: PASS');
