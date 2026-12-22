@@ -42,3 +42,8 @@ Marker moduli hozir kontur/uch nuqta moslashtirishli bottom-left qidiruvi va pan
 - Enter yuboradi, Shift+Enter yangi qator kiritadi; chatni tozalash tasdiq so‘raydi.
 - Android ichidagi `app/src/main/assets/www` nusxalari `assets/` manbalari bilan regressiya testida tekshiriladi.
 - Qurilma sinovi va APK build natijasi alohida tasdiqlanishi kerak.
+
+
+## Unified AI center
+
+TikuvCAD AI now provides one conversation interface with a provider selector for Gemini, ChatGPT-compatible OpenRouter routing, Claude, Meta Llama, Microsoft Phi, DeepSeek, Grok and Perplexity Sonar. Gemini continues to use the existing GEMINI_API_KEY. Other providers require OPENROUTER_API_KEY in the server environment; provider API credentials are never stored in the Android app. Microsoft Copilot selection routes to the Microsoft Phi model through OpenRouter and is not the Copilot consumer service itself.
