@@ -1227,8 +1227,8 @@ assert.match(app74, /window\.TikuvCADCAD\.importPatternSvg\(svg,'48 Oversize kof
 assert.match(app74, /function applyOversize48ToPattern/);
 assert.doesNotMatch(app74, /OPENAI_API_KEY/);
 assert.match(proxy74, /generativelanguage\.googleapis\.com/);
-assert.match(proxy74, /api\.groq\.com\/openai\/v1\/chat\/completions/);
-assert.match(proxy74, /openrouter\.ai\/api\/v1\/chat\/completions/);
+assert.doesNotMatch(proxy74, /api\.groq\.com\/openai\/v1\/chat\/completions/);
+assert.doesNotMatch(proxy74, /openrouter\.ai\/api\/v1\/chat\/completions/);
 assert.match(proxy74, /APP_API_TOKEN/);
 assert.match(proxy74, /TIKUVCAD_APP_TOKEN/);
 assert.ok(proxy74.includes('/api/tikuvcad/yordamchi'));
@@ -1266,8 +1266,9 @@ console.log('Stage 75 AI proxy hardening, session-only token and Android asset s
   assert.match(proxy, /appTokenConfigured: Boolean\(APP_API_TOKEN\)/);
   assert.match(proxy, /freeProvidersConfigured/);
   assert.match(proxy, /Boolean\(GEMINI_API_KEY\)/);
-  assert.match(proxy, /Boolean\(GROQ_API_KEY\)/);
-  assert.match(proxy, /Boolean\(OPENROUTER_API_KEY\)/);
+  assert.doesNotMatch(proxy, /GROQ_API_KEY|OPENROUTER_API_KEY|GROQ_MODEL|OPENROUTER_MODEL/);
+  assert.match(proxy, /providerOrder: \['Gemini'\]/);
+  assert.doesNotMatch(proxy, /Groq|OpenRouter/);
   assert.ok(proxy.includes("'gemini-3.5-flash-lite'"), 'Gemini default must use the currently supported free-tier model');
   assert.match(proxy, /auth=' \+ \(authorized \? 'accepted' : 'rejected'\)/, 'logs must show auth result without printing the token');
   assert.match(proxy, /provider=' \+ name \+ ' status=success/, 'logs must expose selected provider without secrets');
@@ -1278,3 +1279,15 @@ console.log('Stage 75 AI proxy hardening, session-only token and Android asset s
   assert.equal(app, androidApp, 'Android WebView app must match source app');
 }
 console.log('Stage 76 AI health diagnostics, safe auth logs and token validation: PASS');
+
+
+// Stage 77: Gemini is the only enabled AI provider; no paid or fallback provider is called.
+{
+  const proxy = fs.readFileSync('server/ai-proxy.mjs', 'utf8');
+  assert.match(proxy, /if \(!GEMINI_API_KEY\) throw new Error/);
+  assert.match(proxy, /return \{ raw, provider: 'Gemini' \}/);
+  assert.match(proxy, /freeProvidersConfigured: \{ gemini: Boolean\(GEMINI_API_KEY\) \}/);
+  assert.match(proxy, /providerOrder: \['Gemini'\]/);
+  assert.doesNotMatch(proxy, /GROQ_API_KEY|OPENROUTER_API_KEY|api\\.groq\\.com|openrouter\\.ai/);
+}
+console.log('Stage 77 Gemini-only AI provider configuration: PASS');
