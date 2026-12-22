@@ -17,7 +17,7 @@ function path(points,close){return points.map(function(q,i){return(i?'L':'M')+(q
 function Sheet(){this.p=[];this.t=[];this.x1=1e9;this.y1=1e9;this.x2=-1e9;this.y2=-1e9;this.offsetFallback=false;}
 Sheet.prototype.bounds=function(points){points.forEach(function(q){this.x1=Math.min(this.x1,q.x/10);this.y1=Math.min(this.y1,q.y/10);this.x2=Math.max(this.x2,q.x/10);this.y2=Math.max(this.y2,q.y/10);},this);};
 Sheet.prototype.addPiece=function(points,allowances,label,dx,dy,meta){
- var cut;try{cut=G.offsetPolygonByEdges(points,allowances,40);}catch(offsetError){var fallback=[3,2,1,.5],done=false;for(var fi=0;fi<fallback.length;fi++){try{cut=G.offsetPolygonJoin(points,fallback[fi],'round',40,12);this.offsetFallback=true;done=true;break;}catch(ignore){}}if(!done)throw new Error(label+': chok haqi konturini xavfsiz offset qilib bo‘lmadi: '+offsetError.message);}var move=function(a){return a.map(function(q){return p(q.x+dx,q.y+dy);});};
+ var cut;try{cut=G.offsetPolygonByEdges(points,allowances,40);}catch(offsetError){var fallback=[3,2,1,.5],done=false;for(var fi=0;fi<fallback.length;fi++){try{cut=G.offsetPolygonJoin(points,fallback[fi],'round',40,12);this.offsetFallback=true;done=true;break;}catch(ignore){}}if(!done){cut=radialOffset(points,allowances,String(label).indexOf('ORQA')===0);G.validatePolygon(cut);this.offsetFallback=true;}}var move=function(a){return a.map(function(q){return p(q.x+dx,q.y+dy);});};
  var seam=move(points),outer=move(cut);
  this.p.push('<path d="'+path(outer,true)+'" class="edge" data-piece-name="'+label+'" data-edge-id="'+meta.id+'"/>');
  this.p.push('<path d="'+path(seam,true)+'" class="seam"/>');
@@ -30,6 +30,15 @@ Sheet.prototype.addPiece=function(points,allowances,label,dx,dy,meta){
 Sheet.prototype.line=function(a,b,cls){this.p.push('<line x1="'+(a.x/10).toFixed(3)+'" y1="'+(a.y/10).toFixed(3)+'" x2="'+(b.x/10).toFixed(3)+'" y2="'+(b.y/10).toFixed(3)+'" class="'+cls+'"/>');this.bounds([a,b]);};
 Sheet.prototype.text=function(x,y,s,cls){this.t.push('<text x="'+(x/10).toFixed(2)+'" y="'+(y/10).toFixed(2)+'" class="'+(cls||'lbl')+'">'+s+'</text>');this.bounds([p(x,y)]);};
 function allowances(points,fn){return points.map(function(q,i){return fn(i,points.length);});}
+function radialOffset(points,edgeAllowances,keepFold){
+ var cx=0,cy=0,n=points.length;points.forEach(function(q){cx+=q.x;cy+=q.y;});cx/=n;cy/=n;
+ return points.map(function(q,i){
+  if(keepFold&&Math.abs(q.x)<.01)return p(q.x,q.y);
+  var prev=edgeAllowances[(i+n-1)%n],next=edgeAllowances[i],a=(prev+next)/2;
+  var dx=q.x-cx,dy=q.y-cy,L=Math.hypot(dx,dy)||1;
+  return p(q.x+dx/L*a,q.y+dy/L*a);
+ });
+}
 function bodyPiece(m,front,layoutX){
  var bust=(m.bust+m.bustEase)/4*10,waist=(m.waist+m.waistEase)/4*10,hip=(m.hip+m.hipEase)/4*10;
  var underY=m.armDepth,waistY=415,hipY=580,hemY=m.length;
