@@ -1255,6 +1255,29 @@ assert.equal(fs.readFileSync('assets/app.js', 'utf8'), fs.readFileSync('app/src/
 assert.equal(fs.readFileSync('assets/index.html', 'utf8'), fs.readFileSync('app/src/main/assets/www/index.html', 'utf8'));
 assert.equal(fs.readFileSync('assets/style.css', 'utf8'), fs.readFileSync('app/src/main/assets/www/style.css', 'utf8'));
 console.log('Stage 75 AI proxy hardening, session-only token and Android asset sync: PASS');
+ 
+// Stage 82: compact AI chat workspace removes the hero banner and exposes mobile controls.
+{
+  const html = fs.readFileSync('assets/index.html', 'utf8');
+  const app = fs.readFileSync('assets/app.js', 'utf8');
+  const css = fs.readFileSync('assets/style.css', 'utf8');
+  assert.match(html, /class="ai-chat-toolbar"/, 'AI chat must use the compact toolbar');
+  assert.doesNotMatch(html, /class="ai-hero"/, 'large AI hero banner must be removed');
+  assert.match(html, /id="aiExpandChat"/, 'full-screen chat control must exist');
+  assert.match(html, /data-ai-prompt="48-razmer shim andozasini tayyorla"/, 'trouser quick prompt must exist');
+  assert.match(html, /data-ai-prompt="48-razmer ayollar ko‘ylagi andozasini tayyorla"/, 'dress quick prompt must exist');
+  assert.match(html, /data-ai-prompt="Sport kostyum/, 'sportswear quick prompt must exist');
+  assert.match(app, /aiExpandChat.*ai-expanded/s, 'full-screen chat control must toggle expanded layout');
+  assert.match(app, /window\.confirm\('Suhbatdagi barcha xabarlar tozalansinmi\?'\)/, 'chat clearing must require confirmation');
+  assert.match(app, /data-ai-prompt.*addEventListener/s, 'quick prompt buttons must fill the message editor');
+  assert.match(css, /\.ai-chat-card\.ai-expanded/, 'expanded chat layout styles must exist');
+  assert.match(css, /\.ai-chat-log\{flex:1 1 auto/, 'chat log must use the available screen space');
+  assert.equal(fs.readFileSync('assets/index.html', 'utf8'), fs.readFileSync('app/src/main/assets/www/index.html', 'utf8'));
+  assert.equal(fs.readFileSync('assets/app.js', 'utf8'), fs.readFileSync('app/src/main/assets/www/app.js', 'utf8'));
+  assert.equal(fs.readFileSync('assets/style.css', 'utf8'), fs.readFileSync('app/src/main/assets/www/style.css', 'utf8'));
+}
+console.log('Stage 82 compact AI chat workspace and mobile controls: PASS');
+
 
 
 // Stage 76: safe proxy diagnostics and explicit session-only token validation.
