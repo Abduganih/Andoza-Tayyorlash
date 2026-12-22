@@ -36,14 +36,14 @@ function renderSleeveFit(){
    var draft=TC.buildSVG('oversize',state.m),q=draft.report;
    if(!q)throw new Error('Konstruksiya hisoboti mavjud emas');
    var cm=function(v){return rd(v/10);};
-   html+='<h4>48-razmer klassik oversize — konstruktiv nazorat</h4><div class="grid">';
+   html+='<h4>Klassik oversize — konstruktiv nazorat</h4><div class="grid"><div><b>Ko‘krak / bel / bo‘ksa</b><br>'+cm(q.baseMeasurements.bust)+' / '+cm(q.baseMeasurements.waist)+' / '+cm(q.baseMeasurements.hip)+' sm</div><div><b>Erkinlik qo‘shimchasi</b><br>+'+cm(q.ease.bust)+' / +'+cm(q.ease.waist)+' / +'+cm(q.ease.hip)+' sm</div>';
    html+='<div><b>Old qo‘l o‘mizi</b><br>'+cm(q.armholes.front)+' sm</div><div><b>Orqa qo‘l o‘mizi</b><br>'+cm(q.armholes.back)+' sm</div>';
    html+='<div><b>Old yeng boshi</b><br>'+cm(q.sleeveCap.front)+' sm</div><div><b>Orqa yeng boshi</b><br>'+cm(q.sleeveCap.back)+' sm</div>';
    html+='<div><b>Old yeng yig‘imi</b><br>'+cm(q.sleeveCap.frontEase)+' sm</div><div><b>Orqa yeng yig‘imi</b><br>'+cm(q.sleeveCap.backEase)+' sm</div>';
    html+='<div><b>Old yon chok</b><br>'+cm(q.sideSeams.front)+' sm</div><div><b>Orqa yon chok</b><br>'+cm(q.sideSeams.back)+' sm</div>';
    html+='<div><b>Yon chok farqi</b><br>'+cm(q.sideSeams.difference)+' sm</div><div><b>Bo‘yin o‘mizi jami</b><br>'+cm(q.neckline.full)+' sm</div>';
    html+='<div><b>Manjet tikiladigan cheti</b><br>'+cm(q.cuff.join)+' sm</div><div><b>Manjet bichim uzunligi</b><br>'+cm(q.cuff.cutLength)+' sm</div></div>';
-   html+='<h4>Andoza detallari</h4><p>'+q.pieces.join(' · ')+'</p>';
+   html+='<h4>Yelka va yon chok muvozanati</h4>';var bf=TC.debug.oversizeBodySeamFitInfo(state.m);html+='<div class="grid"><div><b>Old / orqa yelka</b><br>'+rd(bf.front.shoulder)+' / '+rd(bf.back.shoulder)+' sm</div><div><b>Yelka farqi</b><br>'+rd(bf.shoulderDifference)+' sm</div><div><b>Old / orqa yon chok</b><br>'+rd(bf.front.side)+' / '+rd(bf.back.side)+' sm</div><div><b>Yon chok farqi</b><br>'+rd(bf.sideDifference)+' sm</div></div><p class="hint">'+(bf.shoulderMatch?'Yelka choklari ruxsat doirasida mos. ':'Yelka choklari farqi 0,3 sm dan katta — tekshiring. ')+bf.note+'</p>';var cf=TC.debug.collarFitInfo(state.m);html+='<h4>Yoqa tutashuvi — yordamchi tekshiruv</h4><div class="grid"><div><b>Bo‘yin / stoyka pasti</b><br>'+rd(cf.necklineHalf)+' / '+rd(cf.standBase)+' sm</div><div><b>Stoyka yuqori choki</b><br>'+rd(cf.standTop)+' sm</div><div><b>Yoqa bargi birikish choki</b><br>'+rd(cf.fallJoin)+' sm</div><div><b>Stoyka–barg farqi</b><br>'+rd(cf.fallDifference)+' sm</div></div><p class="hint">'+cf.note+'</p>';html+='<h4>Andoza detallari</h4><p>'+q.pieces.join(' · ')+'</p>';
    html+='<h4>Tekshiruv ogohlantirishlari</h4><ul>'+q.warnings.map(function(w){return '<li>'+w+'</li>';}).join('')+'</ul>';
    html+='<p class="hint">Holat: '+(q.productionApproved?'Ishlab chiqarishga tasdiqlangan':'Bazaviy loyiha — maket sinovi shart')+'</p>';
    box.innerHTML=html;return;
