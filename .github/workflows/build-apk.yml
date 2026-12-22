@@ -60,27 +60,44 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Restore persistent signing key
+      - name: Check persistent release signing configuration
+        id: signing
         env:
           KEYSTORE_B64: ${{ secrets.TIKUVCAD_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.TIKUVCAD_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.TIKUVCAD_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.TIKUVCAD_KEY_PASSWORD }}
         run: |
-          test -n "$KEYSTORE_B64"
-          test -n "$STORE_PASSWORD"
-          test -n "$KEY_ALIAS"
-          test -n "$KEY_PASSWORD"
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "Persistent release signing is configured."
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Release APK was not built: configure all four repository Actions secrets (TIKUVCAD_KEYSTORE_BASE64, TIKUVCAD_STORE_PASSWORD, TIKUVCAD_KEY_ALIAS, TIKUVCAD_KEY_PASSWORD). Debug APK workflow remains available."
+          fi
+
+      - name: Restore persistent signing key
+        if: steps.signing.outputs.ready == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.TIKUVCAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.TIKUVCAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.TIKUVCAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.TIKUVCAD_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
           echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/tikuvcad-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/tikuvcad-release.jks" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
           echo "TIKUVCAD_KEYSTORE_PATH=$RUNNER_TEMP/tikuvcad-release.jks" >> "$GITHUB_ENV"
           echo "TIKUVCAD_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
           echo "TIKUVCAD_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
           echo "TIKUVCAD_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Build signed release APK
+        if: steps.signing.outputs.ready == 'true'
         run: gradle --no-daemon :app:assembleRelease
 
       - name: Verify APK signature and package
+        if: steps.signing.outputs.ready == 'true'
         run: |
           APK=app/build/outputs/apk/release/app-release.apk
           test -s "$APK"
@@ -88,6 +105,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='uz.tikuvcad.app.preview3'|versionName='0.53.6-stage76'"
 
       - name: Upload signed APK
+        if: steps.signing.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: TikuvCAD-0.53.6-stage76-signed-release-apk
