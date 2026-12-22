@@ -84,12 +84,12 @@
     // hozircha standart 48 siluetiga mos hosila; individual o‘lchov bilan almashtirilishi kerak.
     var s=new Sheet(),ease=4,hipQ=(m.Sb+ease)/2,waistQ=(m.St+2)/2;
     var seat=Math.max(m.Otir,18),side=Math.max(m.Uzunlik,seat+38),inseam=side-seat;
-    var frontW=hipQ*.50,backW=hipQ*.50+2.2;
+    var frontW=hipQ,backW=hipQ+2.2;
     var frontCrotch=hipQ*.13+1.2,backCrotch=frontCrotch+hipQ*.13+2.2;
     var kneeY=seat+inseam*.53,hemY=side;
     var frontHem=Math.max(20,hipQ*.31),backHem=frontHem+2;
     var frontKnee=Math.max(frontHem+1,hipQ*.34),backKnee=frontKnee+1.5;
-    var frontWaist=Math.min(frontW,waistQ*.48+1),backWaist=Math.min(backW,waistQ*.52+1.5);
+    var frontWaist=Math.min(frontW,waistQ),backWaist=Math.min(backW,waistQ+1.5);
     var gap=14,front=new Sheet(),back=new Sheet();
     var fx0=0,fxWaist=frontWaist,fxHip=frontW,fxCrotch=frontW+frontCrotch;
     var fxKneeOuter=frontW*.93,fxKneeInner=fxKneeOuter-frontKnee;
