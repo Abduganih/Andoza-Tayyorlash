@@ -1,0 +1,149 @@
+/* TikuvCAD classic oversize blouse construction engine.
+ * Internal units: millimetres. Output Sheet coordinates: centimetres.
+ * This is a parametric base-block draft; production use requires a toile/fitting approval.
+ */
+(function(root){
+'use strict';
+var G=root.TikuvCADGeometry;
+if(!G)throw new Error('TikuvCADGeometry yuklanmagan');
+function n(v,label,min,max){v=Number(v);if(!Number.isFinite(v)||v<min||v>max)throw new RangeError(label+' qiymati '+min+'–'+max+' oralig‘ida bo‘lishi kerak');return v;}
+function p(x,y){return{x:x,y:y};}
+function dist(a,b){return G.distance(a,b);}
+function cubic(a,b,c,d,t){return G.cubic(a,b,c,d,t);}
+function sample(a,b,c,d,count){var out=[];for(var i=0;i<=count;i++)out.push(cubic(a,b,c,d,i/count));return out;}
+function append(target,source){for(var i=1;i<source.length;i++)target.push(source[i]);}
+function length(a,b,c,d){return G.cubicLengthAdaptive(a,b,c,d,.01,18);}
+function path(points,close){return points.map(function(q,i){return(i?'L':'M')+(q.x/10).toFixed(3)+','+(q.y/10).toFixed(3);}).join(' ')+(close?' Z':'');}
+function Sheet(){this.p=[];this.t=[];this.x1=1e9;this.y1=1e9;this.x2=-1e9;this.y2=-1e9;this.offsetFallback=false;}
+Sheet.prototype.bounds=function(points){points.forEach(function(q){this.x1=Math.min(this.x1,q.x/10);this.y1=Math.min(this.y1,q.y/10);this.x2=Math.max(this.x2,q.x/10);this.y2=Math.max(this.y2,q.y/10);},this);};
+Sheet.prototype.addPiece=function(points,allowances,label,dx,dy,meta){
+ var cut;try{cut=G.offsetPolygonByEdges(points,allowances,40);}catch(offsetError){var fallback=[3,2,1,.5],done=false;for(var fi=0;fi<fallback.length;fi++){try{cut=G.offsetPolygonJoin(points,fallback[fi],'round',40,12);this.offsetFallback=true;done=true;break;}catch(ignore){}}if(!done){cut=radialOffset(points,allowances,String(label).indexOf('ORQA')===0);G.validatePolygon(cut);this.offsetFallback=true;}}var move=function(a){return a.map(function(q){return p(q.x+dx,q.y+dy);});};
+ var seam=move(points),outer=move(cut);
+ this.p.push('<path d="'+path(outer,true)+'" class="edge" data-piece-name="'+label+'" data-edge-id="'+meta.id+'"/>');
+ this.p.push('<path d="'+path(seam,true)+'" class="seam"/>');
+ this.bounds(outer);
+ var b=G.bounds(outer),tx=(b.x+b.width/2)/10,ty=(b.y+b.height/2)/10;
+ this.t.push('<text x="'+tx.toFixed(2)+'" y="'+ty.toFixed(2)+'" class="panel" text-anchor="middle">'+label+'</text>');
+ this.t.push('<text x="'+((b.x+4)/10).toFixed(2)+'" y="'+((b.y+b.height-5)/10).toFixed(2)+'" class="lbl">Chok haqi chetlar bo‘yicha alohida</text>');
+ return{seam:points,cut:cut.map(function(q){return p(q.x+dx,q.y+dy);}),bounds:b,dx:dx,dy:dy};
+};
+Sheet.prototype.line=function(a,b,cls){this.p.push('<line x1="'+(a.x/10).toFixed(3)+'" y1="'+(a.y/10).toFixed(3)+'" x2="'+(b.x/10).toFixed(3)+'" y2="'+(b.y/10).toFixed(3)+'" class="'+cls+'"/>');this.bounds([a,b]);};
+Sheet.prototype.text=function(x,y,s,cls){this.t.push('<text x="'+(x/10).toFixed(2)+'" y="'+(y/10).toFixed(2)+'" class="'+(cls||'lbl')+'">'+s+'</text>');this.bounds([p(x,y)]);};
+function allowances(points,fn){return points.map(function(q,i){return fn(i,points.length);});}
+function radialOffset(points,edgeAllowances,keepFold){
+ var cx=0,cy=0,n=points.length;points.forEach(function(q){cx+=q.x;cy+=q.y;});cx/=n;cy/=n;
+ return points.map(function(q,i){
+  if(keepFold&&Math.abs(q.x)<.01)return p(q.x,q.y);
+  var prev=edgeAllowances[(i+n-1)%n],next=edgeAllowances[i],a=(prev+next)/2;
+  var dx=q.x-cx,dy=q.y-cy,L=Math.hypot(dx,dy)||1;
+  return p(q.x+dx/L*a,q.y+dy/L*a);
+ });
+}
+function bodyPiece(m,front,layoutX){
+ var bust=(m.bust+m.bustEase)/4*10,waist=(m.waist+m.waistEase)/4*10,hip=(m.hip+m.hipEase)/4*10;
+ var underY=m.armDepth,waistY=front?m.frontWaistLength:m.backWaistLength,hipY=Math.min(m.length-50,waistY+180),hemY=m.length;
+ var neckW=m.neckWidth,neckDepth=front?m.frontNeckDepth:m.backNeckDepth,shoulder=p(m.shoulder,35);
+ var neck=sample(p(0,neckDepth),p(20,neckDepth*.25),p(48,0),p(neckW,0),24);
+ var armStart=shoulder,armEnd=p(bust,underY);
+ var c1=front?p(180,58):p(170,48),c2=front?p(bust-18,underY*.48):p(bust-24,underY*.52);
+ var arm=sample(armStart,c1,c2,armEnd,40);
+ var waistPoint=p(waist,waistY),hipPoint=p(hip,hipY),hemPoint=p(hip,hemY);
+ var side1=sample(armEnd,p(bust-5,underY+80),p(waist+5,waistY-60),waistPoint,24);
+ var side2=sample(waistPoint,p(waist,waistY+70),p(hip-5,hipY-55),hipPoint,24);
+ var pts=neck.slice();pts.push(shoulder);append(pts,arm);append(pts,side1);append(pts,side2);pts.push(hemPoint,p(0,hemY));
+ // Front centre is a sewn/open edge; back centre is placed on fold and gets zero allowance.
+ var seamAllow=allowances(pts,function(i,count){if(i===count-1)return front?10:0;if(i>=count-4)return 30;if(i<24||(i>=25&&i<65))return 3;return 10;});
+ var label=front?'OLD BO‘LAK · 2 dona':'ORQA BO‘LAK · buklama · 1 dona';
+ var result={points:pts,allowances:seamAllow,arm:arm,waistCenterY:waistY,waistSideY:waistY,waistWidth:waist,armLength:length(armStart,c1,c2,armEnd),sideLength:length(armEnd,p(bust-5,underY+80),p(waist+5,waistY-60),waistPoint)+length(waistPoint,p(waist,waistY+70),p(hip-5,hipY-55),hipPoint)+Math.abs(hemY-hipY),neckLength:length(p(0,neckDepth),p(20,neckDepth*.25),p(48,0),p(neckW,0)),label:label,layoutX:layoutX};
+ return result;
+}
+function fitCap(width,capHeight,target,side){
+ var half=width/2,p0=side==='front'?p(0,capHeight):p(width,capHeight),p3=p(half,0);
+ var dx=p3.x-p0.x,dy=p3.y-p0.y,chord=Math.hypot(dx,dy);
+ if(target<chord-.5)throw new Error((side==='front'?'Old':'Orqa')+' yeng boshi uchun kenglik/chuqurlik mos emas; yuqori qo‘l o‘lchovini tekshiring.');
+ var nx=-dy/chord,ny=dx/chord,sign=side==='front'?-1:1;
+ var lo=0,hi=Math.max(width,capHeight)*1.5,best=null;
+ for(var k=0;k<60;k++){
+  var bulge=(lo+hi)/2;
+  var p1=p(p0.x+dx/3+nx*bulge*sign,p0.y+dy/3+ny*bulge*sign);
+  var p2=p(p0.x+dx*2/3+nx*bulge*sign,p0.y+dy*2/3+ny*bulge*sign);
+  var L=length(p0,p1,p2,p3);best={p0:p0,p1:p1,p2:p2,p3:p3,length:L};
+  if(L<target)lo=bulge;else hi=bulge;
+ }
+ if(!best||Math.abs(best.length-target)>1.5)throw new Error((side==='front'?'Old':'Orqa')+' yeng boshi qo‘ltiq o‘miziga mos kelmadi. Yuqori qo‘l va qo‘ltiq o‘lchovlarini tekshiring.');
+ return best;
+}
+function curvedStrip(total,width,sag,label,id,allowance){
+ var base=sample(p(0,0),p(total*.28,sag),p(total*.72,sag),p(total,0),48);
+ var top=sample(p(total,width),p(total*.72,width+sag),p(total*.28,width+sag),p(0,width),48);
+ var pts=base.concat(top.slice(1));
+ return{points:pts,allowances:allowances(pts,function(){return allowance;}),label:label,id:id};
+}
+function build(input){
+ var m=Object.assign({bust:96,waist:80,hip:104,bustEase:20,waistEase:16,hipEase:16,shoulder:130,armDepth:230,frontWaistLength:430,backWaistLength:400,length:650,sleeveLength:600,upperArm:320,upperArmEase:80,wrist:180,wristEase:20,neckWidth:75,frontNeckDepth:85,backNeckDepth:22,standHeight:35,collarWidth:65,cuffFinished:60,buttonOverlap:25,seam:10,hem:30},input||{});
+ ['bust','waist','hip','bustEase','waistEase','hipEase','shoulder','armDepth','frontWaistLength','backWaistLength','length','sleeveLength','upperArm','upperArmEase','wrist','wristEase','neckWidth','frontNeckDepth','backNeckDepth','buttonOverlap','seam','hem'].forEach(function(k){m[k]=n(m[k],k, k.indexOf('Ease')>=0?0:1,3000);});
+ if(m.armDepth>=m.length)throw new Error('Qo‘ltiq chuqurligi kofta uzunligidan kichik bo‘lishi kerak');
+ var s=new Sheet(),front=bodyPiece(m,true,0),back=bodyPiece(m,false,0);
+ var frontData=s.addPiece(front.points,front.allowances,front.label,0,0,{id:'CLASSIC_OVERSIZE_FRONT',allowance:m.seam});
+ var bodyGap=60,backX=frontData.bounds.width+bodyGap;
+ var backData=s.addPiece(back.points,back.allowances,back.label,backX,0,{id:'CLASSIC_OVERSIZE_BACK',allowance:m.seam});
+ // Sleeve cap curves are fitted to the measured front/back armhole curves, with controlled ease.
+ var frontCapTarget=front.armLength+8,backCapTarget=back.armLength+12;
+ var sleeveW=Math.min(m.upperArm+m.upperArmEase,Math.min(frontCapTarget,backCapTarget)*1.9);
+ sleeveW=Math.max(m.upperArm+30,sleeveW);
+ var halfSleeve=sleeveW/2,minCapTarget=Math.min(frontCapTarget,backCapTarget),chordTarget=minCapTarget*.97;
+ if(chordTarget<=halfSleeve){sleeveW=Math.max(m.upperArm+10,minCapTarget*1.85);halfSleeve=sleeveW/2;}
+ var capH=Math.sqrt(Math.max(40*40,chordTarget*chordTarget-halfSleeve*halfSleeve));
+ var capFront=fitCap(sleeveW,capH,frontCapTarget,'front'),capBack=fitCap(sleeveW,capH,backCapTarget,'back');
+ var wristW=m.wrist+m.wristEase,sideY=m.sleeveLength;
+ var wristLeft=(sleeveW-wristW)/2,wristRight=sleeveW-wristLeft;
+ var sleevePts=[p(wristLeft,sideY)];
+ var leftSide=sample(p(wristLeft,sideY),p(wristLeft-8,sideY*.62),p(0,capH+55),p(0,capH),18);append(sleevePts,leftSide);
+ var fcurve=sample(capFront.p0,capFront.p1,capFront.p2,capFront.p3,36);append(sleevePts,fcurve);
+ var bcurve=sample(capBack.p3,capBack.p2,capBack.p1,capBack.p0,36);append(sleevePts,bcurve);
+ var rightSide=sample(p(sleeveW,capH),p(sleeveW,capH+55),p(wristRight+8,sideY*.62),p(wristRight,sideY),18);append(sleevePts,rightSide);
+ var sleeveAllow=allowances(sleevePts,function(i,count){return(i===count-1||i===0)?m.seam:m.seam;});
+ var sleeveX=backX+backData.bounds.width+60;
+ var sleeveData=s.addPiece(sleevePts,sleeveAllow,'YENG · 2 dona',sleeveX,0,{id:'CLASSIC_OVERSIZE_SLEEVE',allowance:m.seam});
+ // Sleeve wrist line and grainline; the wrist edge equals the cuff joining edge.
+ s.line(p(sleeveX+wristLeft,sideY),p(sleeveX+wristRight,sideY),'fold');
+ s.line(p(sleeveX+sleeveW/2,90),p(sleeveX+sleeveW/2,sideY-70),'grain');
+ // Stand and collar fall are separate curved pieces, based on the measured half-neckline.
+ var halfNeck=front.neckLength+back.neckLength,fullNeck=2*halfNeck;
+ var stand=curvedStrip(fullNeck+m.buttonOverlap,m.standHeight,22,'YOQA STOYKA · 2 dona','COLLAR_STAND',7);
+ var standY=Math.max(frontData.bounds.height,backData.bounds.height)+80;
+ var standData=s.addPiece(stand.points,stand.allowances,stand.label,0,standY,{id:stand.id,allowance:7});
+ var fall=curvedStrip(fullNeck+m.buttonOverlap,m.collarWidth,35,'QAYTARMA YOQA BARGI · 2 dona','COLLAR_FALL',7);
+ var fallY=standY+standData.bounds.height+70;
+ var fallData=s.addPiece(fall.points,fall.allowances,fall.label,0,fallY,{id:fall.id,allowance:7});
+ // Two-piece cuff: finished height doubled for folding; overlap is added beyond joining length.
+ var cuffJoin=m.wrist+m.wristEase, cuffLength=cuffJoin+m.buttonOverlap, cuffHeight=m.cuffFinished*2;
+ var cuffPts=[p(0,0),p(cuffLength,0),p(cuffLength,cuffHeight),p(0,cuffHeight)];
+ var cuffData=s.addPiece(cuffPts,[m.seam,m.seam,m.seam,m.seam],'MANJET · 2 dona',sleeveX,sideY+120,{id:'CLASSIC_OVERSIZE_CUFF',allowance:m.seam});
+ s.line(p(sleeveX+20,sideY+120+cuffHeight/2),p(sleeveX+cuffLength-20,sideY+120+cuffHeight/2),'fold');
+ // Separate button placket; cut two mirrored strips.
+ var placketW=65,placketH=m.length;
+ var placketPts=[p(0,0),p(placketW,0),p(placketW,placketH),p(0,placketH)];
+ var placketData=s.addPiece(placketPts,[m.seam,m.seam,m.seam,m.seam],'OLD PLANKA · 2 dona',backX,fallY+fallData.bounds.height+70,{id:'CLASSIC_OVERSIZE_PLACKET',allowance:m.seam});
+ // Waist balance line uses separate front/back body lengths while side-seam height stays balanced.
+ s.line(p(0,front.waistCenterY),p(front.waistWidth,front.waistSideY),'seam');
+ s.line(p(backX,back.waistCenterY),p(backX+back.waistWidth,back.waistSideY),'seam');
+ // Body grainlines and back-on-fold reference.
+ s.line(p(105,120),p(105,580),'grain');
+ s.line(p(backX+105,120),p(backX+105,580),'grain');
+ s.line(p(backX,22),p(backX,650),'fold');
+ // Notches and balance marks.
+ function markNotch(curve,t,dx,dy){var idx=Math.min(curve.length-1,Math.max(0,Math.round(t*(curve.length-1)))),q=curve[idx];s.line(p(dx+q.x-6,dy+q.y),p(dx+q.x+6,dy+q.y),'notch');}
+ markNotch(front.arm,.55,0,0);markNotch(back.arm,.55,backX,0);
+ // Scale reference and labels.
+ var bottom=Math.max(s.y2*10,placketData.bounds.y+placketData.bounds.height)+50;
+ s.line(p(20,bottom),p(120,bottom),'seam');s.line(p(20,bottom-5),p(20,bottom+5),'seam');s.line(p(120,bottom-5),p(120,bottom+5),'seam');s.text(25,bottom+22,'10 sm nazorat chizig‘i · 1:1','lbl');
+ s.text(10,bottom+48,'48-RAZMER AYOLLAR KOFTASI · KLASSIK OVERSIZE · BAZAVIY KONSTRUKSIYA','ttl');
+ var report={units:'mm',baseMeasurements:{bust:m.bust,waist:m.waist,hip:m.hip},ease:{bust:m.bustEase,waist:m.waistEase,hip:m.hipEase},armholes:{front:front.armLength,back:back.armLength},sleeveCap:{front:capFront.length,back:capBack.length,frontEase:capFront.length-front.armLength,backEase:capBack.length-back.armLength},sideSeams:{front:front.sideLength,back:back.sideLength,difference:Math.abs(front.sideLength-back.sideLength)},neckline:{front:front.neckLength,back:back.neckLength,half:halfNeck,full:fullNeck},cuff:{join:cuffJoin,cutLength:cuffLength,overlap:m.buttonOverlap},pieces:[front.label,back.label,'YENG · 2 dona','YOQA STOYKA · 2 dona','QAYTARMA YOQA BARGI · 2 dona','MANJET · 2 dona','OLD PLANKA · 2 dona'],status:'draft',productionApproved:false,warnings:['48 razmer bazasi: ko‘krak 96, bel 80, bo‘ksa 104 sm deb olindi.','Oversize erkinligi alohida qo‘shildi: ko‘krak +20, bel +16, bo‘ksa +16 sm.','Yeng boshi qo‘ltiq o‘miziga hisobiy ravishda moslandi; maketda tekshirish shart.','Yoqa egri chizig‘i dastlabki geometriya; stoyka va bargni bo‘yinga maketda moslang.','Chok haqi kesish konturiga offset qilindi. Buklama qirrasi orqa bo‘lakda 0 mm.','Bu avtomatik bazaviy konstruksiya; bichishdan oldin 1:1 maket tiking va andazachi tasdiqlasin.']};
+ if(report.sideSeams.difference>8)report.warnings.push('Old/orqa yon chok uzunligi farqi 8 mm dan katta; yon chokni tekislash kerak.');
+ if(s.offsetFallback)report.warnings.push('Ayrim detalda chetma-chet chok haqi offseti o‘zini kesdi; xavfsiz kichik radiusli offset qo‘llandi. Bichishdan oldin chok haqini andazachi tekshirsin.');
+ return{sheet:s,w:s.x2-s.x1,h:s.y2-s.y1,note:report.warnings.join(' '),report:report};
+}
+root.TikuvCADClassicOversize={build:build};
+if(typeof module!=='undefined'&&module.exports)module.exports=root.TikuvCADClassicOversize;
+})(typeof window!=='undefined'?window:globalThis);

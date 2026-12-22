@@ -6,9 +6,26 @@ const PM = require('../assets/garment-piece-model.js');
 const P = require('../assets/production-engine.js');
 const vm = require('node:vm');
 const fs = require('node:fs');
-const patternContext = {window:{}};
+const engineContext = {window:{TikuvCADGeometry:G}};
+vm.runInNewContext(fs.readFileSync(require.resolve('../assets/classic-oversize-engine.js'),'utf8'), engineContext);
+const patternContext = {window:{TikuvCADGeometry:G,TikuvCADClassicOversize:engineContext.window.TikuvCADClassicOversize}};
 vm.runInNewContext(fs.readFileSync(require.resolve('../assets/patterns.js'),'utf8'), patternContext);
 const TC = patternContext.window.TC;
+
+const classic48 = engineContext.window.TikuvCADClassicOversize.build({
+  bust:96,waist:80,hip:104,bustEase:20,waistEase:16,hipEase:16,
+  armDepth:210,length:650,sleeveLength:600,upperArm:320,upperArmEase:80,
+  wrist:180,wristEase:20,buttonOverlap:25,seam:10,hem:30,
+  standHeight:35,collarWidth:65,cuffFinished:60
+});
+assert.ok(classic48.sheet.p.length >= 10, 'classic oversize engine must produce pattern contours');
+assert.ok(classic48.report.pieces.length >= 7, 'classic oversize engine must produce all named pieces');
+assert.ok(classic48.report.sleeveCap.frontEase >= 7 && classic48.report.sleeveCap.frontEase <= 9);
+assert.ok(classic48.report.sleeveCap.backEase >= 11 && classic48.report.sleeveCap.backEase <= 13);
+assert.ok(classic48.report.sideSeams.difference < 8, 'front and back side seams must be balanced');
+assert.ok(classic48.report.cuff.join < classic48.report.cuff.cutLength, 'cuff overlap must be separate from join length');
+assert.equal(classic48.report.productionApproved, false, 'draft must never be silently marked production-approved');
+
 
 function rectangle(x, y, w, h, reverse) {
   const pts = [{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}];
@@ -1078,11 +1095,11 @@ console.log('Stage 54 DXF seamline layer classification and conservative pairing
     YoqaK:4.5,ManjB:6,Tugma:2.5};
   const draft=TC.buildSVG('oversize',m);
   assert.equal(draft.name,'48-razmer Oversize kofta');
-  assert.match(draft.svg,/Oversize old bo‘lak/);
-  assert.match(draft.svg,/Oversize orqa bo‘lak/);
-  assert.match(draft.svg,/Yeng/);
-  assert.match(draft.svg,/Yoqa bargi/);
-  assert.match(draft.svg,/Manjet/);
+  assert.match(draft.svg,/OLD BO‘LAK/);
+  assert.match(draft.svg,/ORQA BO‘LAK/);
+  assert.match(draft.svg,/YENG/);
+  assert.match(draft.svg,/QAYTARMA YOQA BARGI/);
+  assert.match(draft.svg,/MANJET/);
   assert.ok(draft.w>100 && draft.h>100);
   assert.match(draft.note,/Ko‘krak erkinligi \+20 sm/);
   const html=fs.readFileSync(require.resolve('../assets/index.html'),'utf8');
@@ -1107,7 +1124,7 @@ console.log('Stage 65 women size-48 oversize blouse pattern: PASS');
   assert.equal(cuff.difference,0);
   assert.equal(cuff.passed,true);
   const draft=TC.buildSVG('oversize',m);
-  assert.match(draft.svg,/Manjet/);
+  assert.match(draft.svg,/MANJET/);
 }
 console.log('Stage 66 oversize sleeve-to-cuff seam matching: PASS');
 
@@ -1144,7 +1161,7 @@ console.log('Stage 67 oversize shoulder and side seam audit: PASS');
   assert.equal(fit.unit,'sm');
   assert.equal(fit.tolerance,0.05);
   const draft=TC.buildSVG('oversize',m);
-  assert.match(draft.svg,/Yoqa bargi/);
+  assert.match(draft.svg,/QAYTARMA YOQA BARGI/);
   const app=fs.readFileSync(require.resolve('../assets/app.js'),'utf8');
   assert.match(app,/Qaytarma yoqa tutashuvi/);
 }
