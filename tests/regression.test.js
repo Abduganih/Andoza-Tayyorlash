@@ -6,9 +6,26 @@ const PM = require('../assets/garment-piece-model.js');
 const P = require('../assets/production-engine.js');
 const vm = require('node:vm');
 const fs = require('node:fs');
-const patternContext = {window:{}};
+const engineContext = {window:{TikuvCADGeometry:G}};
+vm.runInNewContext(fs.readFileSync(require.resolve('../assets/classic-oversize-engine.js'),'utf8'), engineContext);
+const patternContext = {window:{TikuvCADGeometry:G,TikuvCADClassicOversize:engineContext.window.TikuvCADClassicOversize}};
 vm.runInNewContext(fs.readFileSync(require.resolve('../assets/patterns.js'),'utf8'), patternContext);
 const TC = patternContext.window.TC;
+
+const classic48 = engineContext.window.TikuvCADClassicOversize.build({
+  bust:96,waist:80,hip:104,bustEase:20,waistEase:16,hipEase:16,
+  armDepth:210,length:650,sleeveLength:600,upperArm:320,upperArmEase:80,
+  wrist:180,wristEase:20,buttonOverlap:25,seam:10,hem:30,
+  standHeight:35,collarWidth:65,cuffFinished:60
+});
+assert.ok(classic48.sheet.p.length >= 10, 'classic oversize engine must produce pattern contours');
+assert.ok(classic48.report.pieces.length >= 7, 'classic oversize engine must produce all named pieces');
+assert.ok(classic48.report.sleeveCap.frontEase >= 7 && classic48.report.sleeveCap.frontEase <= 9);
+assert.ok(classic48.report.sleeveCap.backEase >= 11 && classic48.report.sleeveCap.backEase <= 13);
+assert.ok(classic48.report.sideSeams.difference < 8, 'front and back side seams must be balanced');
+assert.ok(classic48.report.cuff.join < classic48.report.cuff.cutLength, 'cuff overlap must be separate from join length');
+assert.equal(classic48.report.productionApproved, false, 'draft must never be silently marked production-approved');
+
 
 function rectangle(x, y, w, h, reverse) {
   const pts = [{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}];
