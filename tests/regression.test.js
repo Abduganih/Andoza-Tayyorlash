@@ -1264,7 +1264,11 @@ console.log('Stage 75 AI proxy hardening, session-only token and Android asset s
   const androidApp = fs.readFileSync('app/src/main/assets/www/app.js', 'utf8');
   assert.match(proxy, /pathname === '\/health'/, 'health endpoint must be available for configuration checks');
   assert.match(proxy, /appTokenConfigured: Boolean\(APP_API_TOKEN\)/);
-  assert.match(proxy, /freeProvidersConfigured/);\n  assert.match(proxy, /Boolean\(GEMINI_API_KEY\)/);\n  assert.match(proxy, /Boolean\(GROQ_API_KEY\)/);\n  assert.match(proxy, /Boolean\(OPENROUTER_API_KEY\)/);
+  assert.match(proxy, /freeProvidersConfigured/);
+  assert.match(proxy, /Boolean\(GEMINI_API_KEY\)/);
+  assert.match(proxy, /Boolean\(GROQ_API_KEY\)/);
+  assert.match(proxy, /Boolean\(OPENROUTER_API_KEY\)/);
+  assert.ok(proxy.includes("'gemini-3.5-flash-lite'"), 'Gemini default must use the currently supported free-tier model');
   assert.match(proxy, /auth=' \+ \(authorized \? 'accepted' : 'rejected'\)/, 'logs must show auth result without printing the token');
   assert.match(proxy, /provider=' \+ name \+ ' status=success/, 'logs must expose selected provider without secrets');
   assert.ok(proxy.includes("authorization.replace(/^Bearer\\s+/i, '')"), 'Bearer prefix must be stripped using whitespace matching');
