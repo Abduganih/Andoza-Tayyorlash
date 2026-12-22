@@ -60,6 +60,18 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      # Always produce a directly installable APK; release signing is optional.
+      - name: Build debug APK
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: TikuvCAD-0.53.6-stage76-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Check persistent release signing configuration
         id: signing
         env:
@@ -70,13 +82,13 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_B64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
-            echo "Persistent release signing is configured."
+            echo "Persistent release signing secrets are present."
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Release APK was not built: configure all four repository Actions secrets (TIKUVCAD_KEYSTORE_BASE64, TIKUVCAD_STORE_PASSWORD, TIKUVCAD_KEY_ALIAS, TIKUVCAD_KEY_PASSWORD). Debug APK workflow remains available."
+            echo "::warning::Signed release skipped because one or more TIKUVCAD signing secrets are missing. Debug APK has already been built and uploaded."
           fi
 
-      - name: Restore persistent signing key
+      - name: Restore and validate persistent signing key
         if: steps.signing.outputs.ready == 'true'
         env:
           KEYSTORE_B64: ${{ secrets.TIKUVCAD_KEYSTORE_BASE64 }}
@@ -85,12 +97,16 @@ jobs:
           KEY_PASSWORD: ${{ secrets.TIKUVCAD_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/tikuvcad-release.jks"
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/tikuvcad-release.jks"
+          test -s "$RUNNER_TEMP/tikuvcad-release.jks"
           keytool -list -keystore "$RUNNER_TEMP/tikuvcad-release.jks" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
-          echo "TIKUVCAD_KEYSTORE_PATH=$RUNNER_TEMP/tikuvcad-release.jks" >> "$GITHUB_ENV"
-          echo "TIKUVCAD_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
-          echo "TIKUVCAD_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
-          echo "TIKUVCAD_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+          keytool -list -v -keystore "$RUNNER_TEMP/tikuvcad-release.jks" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+          {
+            echo "TIKUVCAD_KEYSTORE_PATH=$RUNNER_TEMP/tikuvcad-release.jks"
+            echo "TIKUVCAD_STORE_PASSWORD=$STORE_PASSWORD"
+            echo "TIKUVCAD_KEY_ALIAS=$KEY_ALIAS"
+            echo "TIKUVCAD_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
 
       - name: Build signed release APK
         if: steps.signing.outputs.ready == 'true'
