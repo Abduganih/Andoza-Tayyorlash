@@ -1324,7 +1324,7 @@ console.log('Stage 79 CAD auto-fit, centering, labels and Android asset sync: PA
   assert.match(proxy, /universal AI yordamchisisiz/);
   assert.match(proxy, /tarjima, matn yozish, tushuntirish, reja, hisob-kitob va umumiy savollarga/);
   assert.match(proxy, /Andoza so‘ralsa kiyim turi, model, razmer/);
-  assert.match(proxy, /boshqa kiyim andozasi so‘ralsa rad etmang/i);
+  assert.match(proxy, /Agar foydalanuvchi libos, yubka, shim, yeng yoki yoqa andozasini CADga chizishni so‘rasa/);
   assert.match(proxy, /CAD chizmasi hozircha avtomatik yaratilmasligini ochiq ayting/);
   assert.match(proxy, /action=apply_oversize48/);
   assert.match(proxy, /result\.action === 'apply_oversize48'/);
