@@ -1095,11 +1095,11 @@ console.log('Stage 54 DXF seamline layer classification and conservative pairing
     YoqaK:4.5,ManjB:6,Tugma:2.5};
   const draft=TC.buildSVG('oversize',m);
   assert.equal(draft.name,'48-razmer Oversize kofta');
-  assert.match(draft.svg,/Oversize old bo‘lak/);
-  assert.match(draft.svg,/Oversize orqa bo‘lak/);
-  assert.match(draft.svg,/Yeng/);
-  assert.match(draft.svg,/Yoqa bargi/);
-  assert.match(draft.svg,/Manjet/);
+  assert.match(draft.svg,/OLD BO‘LAK/);
+  assert.match(draft.svg,/ORQA BO‘LAK/);
+  assert.match(draft.svg,/YENG/);
+  assert.match(draft.svg,/QAYTARMA YOQA BARGI/);
+  assert.match(draft.svg,/MANJET/);
   assert.ok(draft.w>100 && draft.h>100);
   assert.match(draft.note,/Ko‘krak erkinligi \+20 sm/);
   const html=fs.readFileSync(require.resolve('../assets/index.html'),'utf8');
