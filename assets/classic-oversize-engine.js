@@ -79,15 +79,17 @@ function build(input){
  var sleeveW=m.upperArm+m.upperArmEase,capH=Math.max(115,m.armDepth*.58);
  var capFront=fitCap(sleeveW,capH,front.armLength+8,'front'),capBack=fitCap(sleeveW,capH,back.armLength+12,'back');
  var wristW=m.wrist+m.wristEase,sideY=m.sleeveLength;
- var sleevePts=[p(0,sideY),p(0,capH)];
+ var wristLeft=(sleeveW-wristW)/2,wristRight=sleeveW-wristLeft;
+ var sleevePts=[p(wristLeft,sideY)];
+ var leftSide=sample(p(wristLeft,sideY),p(wristLeft-8,sideY*.62),p(0,capH+55),p(0,capH),18);append(sleevePts,leftSide);
  var fcurve=sample(capFront.p0,capFront.p1,capFront.p2,capFront.p3,36);append(sleevePts,fcurve);
  var bcurve=sample(capBack.p3,capBack.p2,capBack.p1,capBack.p0,36);append(sleevePts,bcurve);
- sleevePts.push(p(sleeveW,sideY));
+ var rightSide=sample(p(sleeveW,capH),p(sleeveW,capH+55),p(wristRight+8,sideY*.62),p(wristRight,sideY),18);append(sleevePts,rightSide);
  var sleeveAllow=allowances(sleevePts,function(i,count){return(i===count-1||i===0)?m.seam:m.seam;});
  var sleeveX=backX+backData.bounds.width+60;
  var sleeveData=s.addPiece(sleevePts,sleeveAllow,'YENG · 2 dona',sleeveX,0,{id:'CLASSIC_OVERSIZE_SLEEVE',allowance:m.seam});
- // Sleeve wrist line and grainline.
- s.line(p(sleeveX+20,sideY*.28),p(sleeveX+sleeveW-20,sideY*.28),'fold');
+ // Sleeve wrist line and grainline; the wrist edge equals the cuff joining edge.
+ s.line(p(sleeveX+wristLeft,sideY),p(sleeveX+wristRight,sideY),'fold');
  s.line(p(sleeveX+sleeveW/2,90),p(sleeveX+sleeveW/2,sideY-70),'grain');
  // Stand and collar fall are separate curved pieces, based on the measured half-neckline.
  var halfNeck=front.neckLength+back.neckLength,fullNeck=2*halfNeck;
@@ -106,6 +108,10 @@ function build(input){
  var placketW=65,placketH=m.length;
  var placketPts=[p(0,0),p(placketW,0),p(placketW,placketH),p(0,placketH)];
  var placketData=s.addPiece(placketPts,[m.seam,m.seam,m.seam,m.seam],'OLD PLANKA · 2 dona',backX,fallY+fallData.bounds.height+70,{id:'CLASSIC_OVERSIZE_PLACKET',allowance:m.seam});
+ // Body grainlines and back-on-fold reference.
+ s.line(p(105,120),p(105,580),'grain');
+ s.line(p(backX+105,120),p(backX+105,580),'grain');
+ s.line(p(backX,22),p(backX,650),'fold');
  // Notches and balance marks.
  function markNotch(curve,t,dx,dy){var idx=Math.min(curve.length-1,Math.max(0,Math.round(t*(curve.length-1)))),q=curve[idx];s.line(p(dx+q.x-6,dy+q.y),p(dx+q.x+6,dy+q.y),'notch');}
  markNotch(front.arm,.55,0,0);markNotch(back.arm,.55,backX,0);
