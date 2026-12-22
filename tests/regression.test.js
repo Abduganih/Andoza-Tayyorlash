@@ -1277,6 +1277,20 @@ console.log('Stage 75 AI proxy hardening, session-only token and Android asset s
   assert.equal(fs.readFileSync('assets/style.css', 'utf8'), fs.readFileSync('app/src/main/assets/www/style.css', 'utf8'));
 }
 console.log('Stage 82 compact AI chat workspace and mobile controls: PASS');
+{
+ const html=fs.readFileSync('assets/index.html','utf8');
+ const app=fs.readFileSync('assets/app.js','utf8');
+ const proxy=fs.readFileSync('server/ai-proxy.mjs','utf8');
+ assert.match(html,/id="aiModel"/,'one AI model selector must exist');
+ for(const name of ['Gemini','ChatGPT','Claude','Meta AI','Microsoft Copilot','DeepSeek','Grok','Perplexity']) assert.ok(html.includes('>'+name+'</option>'),'AI selector must include '+name);
+ assert.doesNotMatch(html,/id="aiList"/,'separate provider cards must be removed');
+ assert.match(app,/X-TikuvCAD-Model/,'selected model must be sent to the proxy');
+ for(const key of ['chatgpt','claude','meta','copilot','deepseek','grok','perplexity']) assert.ok(proxy.includes(key+':'),'proxy model allowlist missing '+key);
+ assert.match(proxy,/OPENROUTER_API_KEY/,'OpenRouter server key must be read from environment');
+ assert.match(proxy,/selectedModel === 'gemini'/,'Gemini provider routing must remain available');
+}
+console.log('Stage 84 unified AI provider selector and proxy routing: PASS');
+
 
 
 
