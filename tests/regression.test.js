@@ -1290,6 +1290,19 @@ console.log('Stage 82 compact AI chat workspace and mobile controls: PASS');
  assert.match(proxy,/selectedModel === 'gemini'/,'Gemini provider routing must remain available');
 }
 console.log('Stage 84 unified AI provider selector and proxy routing: PASS');
+{
+ const base=Object.assign({},TC.DEFAULTS.ayol);
+ for(const key of ['libos','yubka','shim','yeng','yoqa','oversize']){
+  const out=TC.buildSVG(key,base);
+  assert.match(out.svg,new RegExp('data-pattern-key="'+key+'"'),'SVG must identify its construction');
+  assert.match(out.svg,/data-units="cm"/,'pattern geometry must declare centimetre units');
+  assert.match(out.svg,/data-construction-status="draft"/,'unverified construction must not be presented as production-certified');
+  assert.ok(out.w>0&&out.h>0&&out.svg.includes('<path'),'pattern output must contain geometry');
+ }
+ assert.throws(()=>TC.buildSVG('unknown-pattern',base),/konstruksiyasi mavjud emas/,'unknown pattern must not silently become a dress');
+}
+console.log('Stage 85 pattern dispatcher, unit metadata and unknown-key safety: PASS');
+
 
 
 
