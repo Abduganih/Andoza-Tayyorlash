@@ -1301,5 +1301,20 @@ console.log('Stage 77 Gemini-only AI provider configuration: PASS');
   assert.match(proxy, /Pattern Engine hisoblab, CAD oynasiga joylaydi/);
   assert.match(proxy, /else if \(result\.action === 'apply_oversize48'\)/);
 }
+
 console.log('Stage 78 deterministic 48 oversize preset routing: PASS');
+
+// Stage 79: CAD import automatically centers and fits every imported contour.
+{
+  const cad = fs.readFileSync('assets/cad-workbench.js', 'utf8');
+  const androidCad = fs.readFileSync('app/src/main/assets/www/cad-workbench.js', 'utf8');
+  assert.match(cad, /function fitToContent\(\)/, 'CAD must calculate content bounds for automatic fitting');
+  assert.match(cad, /state\.pan=\{x:vw\/2-\(b\.x\+b\.width\/2\)\*state\.zoom,y:vh\/2-\(b\.y\+b\.height\/2\)\*state\.zoom\}/, 'CAD must center imported content in the viewport');
+  assert.match(cad, /fitToContent\(\);el\('cadStatus'\)/, 'import must run auto-fit after geometry import');
+  assert.match(cad, /cad-piece-label/, 'closed pattern pieces must show their names');
+  assert.match(cad, /el\('cadFit'\)\.onclick=function\(\)\{fitToContent\(\);\}/, 'Fit button must fit content, not reset to origin');
+  assert.equal(cad, androidCad, 'Android CAD workbench must match source CAD workbench');
+}
+console.log('Stage 79 CAD auto-fit, centering, labels and Android asset sync: PASS');
+
 
