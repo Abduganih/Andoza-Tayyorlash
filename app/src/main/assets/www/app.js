@@ -32,6 +32,22 @@ function renderSleeveFit(){
  var box=$('sleeveFitReport');if(!box)return;
  try{
   var rd=function(v){return Math.round(v*100)/100;},html='';
+  if(state.pat==='oversize'){
+   var draft=TC.buildSVG('oversize',state.m),q=draft.report;
+   if(!q)throw new Error('Konstruksiya hisoboti mavjud emas');
+   var cm=function(v){return rd(v/10);};
+   html+='<h4>48-razmer klassik oversize — konstruktiv nazorat</h4><div class="grid">';
+   html+='<div><b>Old qo‘l o‘mizi</b><br>'+cm(q.armholes.front)+' sm</div><div><b>Orqa qo‘l o‘mizi</b><br>'+cm(q.armholes.back)+' sm</div>';
+   html+='<div><b>Old yeng boshi</b><br>'+cm(q.sleeveCap.front)+' sm</div><div><b>Orqa yeng boshi</b><br>'+cm(q.sleeveCap.back)+' sm</div>';
+   html+='<div><b>Old yeng yig‘imi</b><br>'+cm(q.sleeveCap.frontEase)+' sm</div><div><b>Orqa yeng yig‘imi</b><br>'+cm(q.sleeveCap.backEase)+' sm</div>';
+   html+='<div><b>Old yon chok</b><br>'+cm(q.sideSeams.front)+' sm</div><div><b>Orqa yon chok</b><br>'+cm(q.sideSeams.back)+' sm</div>';
+   html+='<div><b>Yon chok farqi</b><br>'+cm(q.sideSeams.difference)+' sm</div><div><b>Bo‘yin o‘mizi jami</b><br>'+cm(q.neckline.full)+' sm</div>';
+   html+='<div><b>Manjet tikiladigan cheti</b><br>'+cm(q.cuff.join)+' sm</div><div><b>Manjet bichim uzunligi</b><br>'+cm(q.cuff.cutLength)+' sm</div></div>';
+   html+='<h4>Andoza detallari</h4><p>'+q.pieces.join(' · ')+'</p>';
+   html+='<h4>Tekshiruv ogohlantirishlari</h4><ul>'+q.warnings.map(function(w){return '<li>'+w+'</li>';}).join('')+'</ul>';
+   html+='<p class="hint">Holat: '+(q.productionApproved?'Ishlab chiqarishga tasdiqlangan':'Bazaviy loyiha — maket sinovi shart')+'</p>';
+   box.innerHTML=html;return;
+  }
   if(state.pat==='libos'||state.pat==='yeng'||state.pat==='oversize'){
    var fitMeasures=state.m;if(state.pat==='oversize')fitMeasures=Object.assign({},state.m,{Sg:state.m.Sg+6,St:state.m.St+7,Sb:state.m.Sb+5,Bal:state.m.Bal+2,OversizeDraft:true});var f=TC.debug.sleeveFitInfo(fitMeasures);
    html+='<h4>Yeng va qo‘l o‘mizi</h4><div class="grid"><div><b>Old qo‘l o‘mizi</b><br>'+rd(f.frontArmhole)+' sm</div><div><b>Orqa qo‘l o‘mizi</b><br>'+rd(f.backArmhole)+' sm</div><div><b>Old yeng boshi</b><br>'+rd(f.sleeveCapLeft)+' sm</div><div><b>Orqa yeng boshi</b><br>'+rd(f.sleeveCapRight)+' sm</div><div><b>Jami qo‘l o‘mizi</b><br>'+rd(f.totalArmhole)+' sm</div><div><b>Jami yeng boshi</b><br>'+rd(f.sleeveCap)+' sm</div></div><p>Old yeng yig‘imi: '+rd(f.frontEase)+' sm · Orqa yeng yig‘imi: '+rd(f.backEase)+' sm · Yuqori qo‘l erkinligi: '+rd(state.m.YuqoriQolQoshimcha)+' sm</p><p class="hint">'+f.warning+'</p>';
