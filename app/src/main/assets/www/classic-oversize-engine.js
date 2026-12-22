@@ -144,6 +144,38 @@ function build(input){
  if(s.offsetFallback)report.warnings.push('Ayrim detalda chetma-chet chok haqi offseti o‘zini kesdi; xavfsiz kichik radiusli offset qo‘llandi. Bichishdan oldin chok haqini andazachi tekshirsin.');
  return{sheet:s,w:s.x2-s.x1,h:s.y2-s.y1,note:report.warnings.join(' '),report:report};
 }
-root.TikuvCADClassicOversize={build:build};
+function buildSizeSeries(baseInput,options){
+ options=options||{};
+ var chart=[
+  {name:'42',bust:99,waist:81,hip:106},
+  {name:'44',bust:103,waist:85,hip:110},
+  {name:'46',bust:107,waist:89,hip:114},
+  {name:'48',bust:113,waist:95,hip:120},
+  {name:'50',bust:119,waist:101,hip:126},
+  {name:'52',bust:125,waist:107,hip:132},
+  {name:'54',bust:131,waist:113,hip:138}
+ ];
+ var selected=options.sizes||chart.map(function(x){return x.name;});
+ if(!Array.isArray(selected)||!selected.length)throw new Error('Gradatsiya uchun razmerlar tanlanmagan');
+ var seen={};
+ return selected.map(function(name){
+  var row=chart.filter(function(x){return x.name===String(name);})[0];
+  if(!row)throw new Error('Noma’lum razmer: '+name);
+  if(seen[row.name])throw new Error('Razmer takrorlangan: '+row.name);
+  seen[row.name]=true;
+  var input=Object.assign({},baseInput||{},{bust:row.bust,waist:row.waist,hip:row.hip});
+  var result=build(input);
+  result.sizeName=row.name;
+  result.sizeMeasurements={bust:row.bust,waist:row.waist,hip:row.hip};
+  result.gradingMethod='measurement-redraft';
+  result.gradingSource='KnipMode PDF size chart, women, height 172 cm, cup C (reference table)';
+  result.report.sizeName=row.name;
+  result.report.gradingMethod='measurement-redraft';
+  result.report.gradingSource=result.gradingSource;
+  result.report.warnings.push('Bu razmer PDFdagi o‘lchov jadvalidan qayta qurildi; foydalanuvchining individual gavda o‘lchovlari bilan almashtirilmagan.');
+  return result;
+ });
+}
+root.TikuvCADClassicOversize={build:build,buildSizeSeries:buildSizeSeries};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.TikuvCADClassicOversize;
 })(typeof window!=='undefined'?window:globalThis);
