@@ -1325,7 +1325,7 @@ console.log('Stage 76 AI health diagnostics, safe auth logs and token validation
   assert.match(proxy, /return \{ raw, provider: 'Gemini' \}/);
   assert.match(proxy, /freeProvidersConfigured: \{ gemini: Boolean\(GEMINI_API_KEY\), openrouter: Boolean\(OPENROUTER_API_KEY\) \}/);
   assert.match(proxy, /providerOrder: \['Gemini', 'OpenRouter'\]/);
-  assert.match(proxy, /openrouter\\.ai/);
+  assert.ok(proxy.includes('https://openrouter.ai/api/v1/chat/completions'));
 }
 
 console.log('Stage 77 Gemini-only AI provider configuration: PASS');
