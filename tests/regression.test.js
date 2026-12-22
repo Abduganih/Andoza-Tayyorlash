@@ -1324,7 +1324,7 @@ console.log('Stage 76 AI health diagnostics, safe auth logs and token validation
   assert.match(proxy, /if \(!GEMINI_API_KEY\) throw new Error/);
   assert.match(proxy, /return \{ raw, provider: 'Gemini' \}/);
   assert.match(proxy, /freeProvidersConfigured: \{ gemini: Boolean\(GEMINI_API_KEY\), openrouter: Boolean\(OPENROUTER_API_KEY\) \}/);
-  assert.match(proxy, /providerOrder: \['Gemini'\]/);
+  assert.match(proxy, /providerOrder: \['Gemini', 'OpenRouter'\]/);
   assert.match(proxy, /openrouter\\.ai/);
 }
 
