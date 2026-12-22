@@ -17,7 +17,7 @@ function path(points,close){return points.map(function(q,i){return(i?'L':'M')+(q
 function Sheet(){this.p=[];this.t=[];this.x1=1e9;this.y1=1e9;this.x2=-1e9;this.y2=-1e9;}
 Sheet.prototype.bounds=function(points){points.forEach(function(q){this.x1=Math.min(this.x1,q.x/10);this.y1=Math.min(this.y1,q.y/10);this.x2=Math.max(this.x2,q.x/10);this.y2=Math.max(this.y2,q.y/10);},this);};
 Sheet.prototype.addPiece=function(points,allowances,label,dx,dy,meta){
- var cut=G.offsetPolygonByEdges(points,allowances,8),move=function(a){return a.map(function(q){return p(q.x+dx,q.y+dy);});};
+ var cut=G.offsetPolygonByEdges(points,allowances,40),move=function(a){return a.map(function(q){return p(q.x+dx,q.y+dy);});};
  var seam=move(points),outer=move(cut);
  this.p.push('<path d="'+path(outer,true)+'" class="edge" data-piece-name="'+label+'" data-edge-id="'+meta.id+'"/>');
  this.p.push('<path d="'+path(seam,true)+'" class="seam"/>');
@@ -78,7 +78,7 @@ function build(input){
  // Sleeve cap curves are fitted to the measured front/back armhole curves, with controlled ease.
  var sleeveW=m.upperArm+m.upperArmEase,capH=Math.max(115,m.armDepth*.58);
  var capFront=fitCap(sleeveW,capH,front.armLength+8,'front'),capBack=fitCap(sleeveW,capH,back.armLength+12,'back');
- var wristW=m.wrist+m.wristEase,sideY=m.sleeveLength*10;
+ var wristW=m.wrist+m.wristEase,sideY=m.sleeveLength;
  var sleevePts=[p(0,sideY),p(0,capH)];
  var fcurve=sample(capFront.p0,capFront.p1,capFront.p2,capFront.p3,36);append(sleevePts,fcurve);
  var bcurve=sample(capBack.p3,capBack.p2,capBack.p1,capBack.p0,36);append(sleevePts,bcurve);
