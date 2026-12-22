@@ -1228,7 +1228,7 @@ assert.match(app74, /function applyOversize48ToPattern/);
 assert.doesNotMatch(app74, /OPENAI_API_KEY/);
 assert.match(proxy74, /generativelanguage\.googleapis\.com/);
 assert.doesNotMatch(proxy74, /api\.groq\.com\/openai\/v1\/chat\/completions/);
-assert.doesNotMatch(proxy74, /openrouter\.ai\/api\/v1\/chat\/completions/);
+assert.match(proxy74, /openrouter\.ai\/api\/v1\/chat\/completions/);
 assert.match(proxy74, /APP_API_TOKEN/);
 assert.match(proxy74, /TIKUVCAD_APP_TOKEN/);
 assert.ok(proxy74.includes('/api/tikuvcad/yordamchi'));
