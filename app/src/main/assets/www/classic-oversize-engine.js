@@ -44,7 +44,7 @@ function bodyPiece(m,front,layoutX){
  var pts=neck.slice();pts.push(shoulder);append(pts,arm);append(pts,side1);append(pts,side2);pts.push(hemPoint,p(0,hemY));
  // Front centre is a sewn/open edge; back centre is placed on fold and gets zero allowance.
  var seamAllow=allowances(pts,function(i,count){if(i===count-1)return front?10:0;if(i>=count-4)return 30;if(i<24||(i>=25&&i<65))return 3;return 10;});
- var label=front?'OLD BO‘LAK · 1 dona':'ORQA BO‘LAK · buklama · 1 dona';
+ var label=front?'OLD BO‘LAK · 2 dona':'ORQA BO‘LAK · buklama · 1 dona';
  var result={points:pts,allowances:seamAllow,arm:arm,armLength:length(armStart,c1,c2,armEnd),sideLength:length(armEnd,p(bust-5,underY+80),p(waist+5,waistY-60),waistPoint)+length(waistPoint,p(waist,waistY+70),p(hip-5,hipY-55),hipPoint)+Math.abs(hemY-hipY),neckLength:length(p(0,neckDepth),p(20,neckDepth*.25),p(48,0),p(neckW,0)),label:label,layoutX:layoutX};
  return result;
 }
@@ -70,7 +70,7 @@ function curvedStrip(total,width,sag,label,id,allowance){
 function build(input){
  var m=Object.assign({bust:96,waist:80,hip:104,bustEase:20,waistEase:16,hipEase:16,shoulder:130,armDepth:230,frontWaistLength:430,backWaistLength:400,length:650,sleeveLength:600,upperArm:320,upperArmEase:80,wrist:180,wristEase:20,neckWidth:75,frontNeckDepth:85,backNeckDepth:22,standHeight:35,collarWidth:65,cuffFinished:60,buttonOverlap:25,seam:10,hem:30},input||{});
  ['bust','waist','hip','bustEase','waistEase','hipEase','armDepth','length','sleeveLength','upperArm','upperArmEase','wrist','wristEase','buttonOverlap','seam','hem'].forEach(function(k){m[k]=n(m[k],k, k.indexOf('Ease')>=0?0:1,3000);});
- if(m.armDepth>=m.length*10)throw new Error('Qo‘ltiq chuqurligi kofta uzunligidan kichik bo‘lishi kerak');
+ if(m.armDepth>=m.length)throw new Error('Qo‘ltiq chuqurligi kofta uzunligidan kichik bo‘lishi kerak');
  var s=new Sheet(),front=bodyPiece(m,true,0),back=bodyPiece(m,false,0);
  var frontData=s.addPiece(front.points,front.allowances,front.label,0,0,{id:'CLASSIC_OVERSIZE_FRONT',allowance:m.seam});
  var bodyGap=60,backX=frontData.bounds.width+bodyGap;
