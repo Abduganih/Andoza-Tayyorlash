@@ -41,7 +41,7 @@ function radialOffset(points,edgeAllowances,keepFold){
 }
 function bodyPiece(m,front,layoutX){
  var bust=(m.bust+m.bustEase)/4*10,waist=(m.waist+m.waistEase)/4*10,hip=(m.hip+m.hipEase)/4*10;
- var underY=m.armDepth,waistY=415,hipY=580,hemY=m.length;
+ var underY=m.armDepth,waistY=front?m.frontWaistLength:m.backWaistLength,hipY=Math.min(m.length-50,waistY+180),hemY=m.length;
  var neckW=m.neckWidth,neckDepth=front?m.frontNeckDepth:m.backNeckDepth,shoulder=p(m.shoulder,35);
  var neck=sample(p(0,neckDepth),p(20,neckDepth*.25),p(48,0),p(neckW,0),24);
  var armStart=shoulder,armEnd=p(bust,underY);
@@ -54,7 +54,7 @@ function bodyPiece(m,front,layoutX){
  // Front centre is a sewn/open edge; back centre is placed on fold and gets zero allowance.
  var seamAllow=allowances(pts,function(i,count){if(i===count-1)return front?10:0;if(i>=count-4)return 30;if(i<24||(i>=25&&i<65))return 3;return 10;});
  var label=front?'OLD BO‘LAK · 2 dona':'ORQA BO‘LAK · buklama · 1 dona';
- var result={points:pts,allowances:seamAllow,arm:arm,waistCenterY:front?m.frontWaistLength:m.backWaistLength,waistSideY:waistY,waistWidth:waist,armLength:length(armStart,c1,c2,armEnd),sideLength:length(armEnd,p(bust-5,underY+80),p(waist+5,waistY-60),waistPoint)+length(waistPoint,p(waist,waistY+70),p(hip-5,hipY-55),hipPoint)+Math.abs(hemY-hipY),neckLength:length(p(0,neckDepth),p(20,neckDepth*.25),p(48,0),p(neckW,0)),label:label,layoutX:layoutX};
+ var result={points:pts,allowances:seamAllow,arm:arm,waistCenterY:waistY,waistSideY:waistY,waistWidth:waist,armLength:length(armStart,c1,c2,armEnd),sideLength:length(armEnd,p(bust-5,underY+80),p(waist+5,waistY-60),waistPoint)+length(waistPoint,p(waist,waistY+70),p(hip-5,hipY-55),hipPoint)+Math.abs(hemY-hipY),neckLength:length(p(0,neckDepth),p(20,neckDepth*.25),p(48,0),p(neckW,0)),label:label,layoutX:layoutX};
  return result;
 }
 function fitCap(width,capHeight,target,side){
