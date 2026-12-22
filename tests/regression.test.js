@@ -1290,4 +1290,16 @@ console.log('Stage 76 AI health diagnostics, safe auth logs and token validation
   assert.match(proxy, /providerOrder: \['Gemini'\]/);
   assert.doesNotMatch(proxy, /GROQ_API_KEY|OPENROUTER_API_KEY|api\\.groq\\.com|openrouter\\.ai/);
 }
+
 console.log('Stage 77 Gemini-only AI provider configuration: PASS');
+
+// Stage 78: recognized 48 oversize requests always expose the existing CAD preset action.
+{
+  const proxy = fs.readFileSync('server/ai-proxy.mjs', 'utf8');
+  assert.match(proxy, /if \(isKnownPresetRequest\) \{/);
+  assert.match(proxy, /result\.action = 'apply_oversize48'/);
+  assert.match(proxy, /Pattern Engine hisoblab, CAD oynasiga joylaydi/);
+  assert.match(proxy, /else if \(result\.action === 'apply_oversize48'\)/);
+}
+console.log('Stage 78 deterministic 48 oversize preset routing: PASS');
+
