@@ -473,10 +473,14 @@
     return{ok:errors.length===0,errors:errors};
   }
   function buildSVG(key,m){
-    var check=validateMeasurements(m);if(!check.ok)throw new Error(check.errors.join('; '));var res=(DRAW[key]||libos)(m),s=res.sheet,pad=8,x1=s.x1-pad,y1=s.y1-pad,w=Math.max(s.x2-s.x1+pad*2,20),h=Math.max(s.y2-s.y1+pad*2,20);
+    if(typeof key!=='string'||!Object.prototype.hasOwnProperty.call(DRAW,key))throw new Error('Bu andoza konstruksiyasi mavjud emas: '+String(key));
+    var check=validateMeasurements(m);if(!check.ok)throw new Error(check.errors.join('; '));
+    var res=DRAW[key](m),s=res.sheet;
+    if(!s||!s.p||!s.p.length||!isFinite(s.x1)||!isFinite(s.y1)||!isFinite(s.x2)||!isFinite(s.y2))throw new Error('Konstruksiya bo‘sh yoki koordinatalari noto‘g‘ri');
+    var pad=8,x1=s.x1-pad,y1=s.y1-pad,w=Math.max(s.x2-s.x1+pad*2,20),h=Math.max(s.y2-s.y1+pad*2,20);
     var css='.edge{fill:#fdfefd;stroke:#12211f;stroke-width:.42;stroke-linejoin:round}.dart{fill:none;stroke:#b45309;stroke-width:.34}.fold{stroke:#b45309;stroke-width:.2;stroke-dasharray:1.2 .8}.seam{fill:none;stroke:#0f766e;stroke-width:.3;stroke-dasharray:1.4 1}.grain{stroke:#0e7490;stroke-width:.28}.grainfill{fill:#0e7490}.lbl{font-family:sans-serif;font-size:1.5px;fill:#5d716d}.panel{font-family:sans-serif;font-size:2px;font-weight:700;fill:#12211f;letter-spacing:.3px}.ttl{font-family:sans-serif;font-size:1.9px;font-weight:700;fill:#0f766e}';
-    var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+R(w)+'cm" height="'+R(h)+'cm" viewBox="'+R(x1)+' '+R(y1)+' '+R(w)+' '+R(h)+'"><style>'+css+'</style><rect x="'+R(x1)+'" y="'+R(y1)+'" width="'+R(w)+'" height="'+R(h)+'" fill="#fff"/>'+s.p.join('')+s.t.join('')+'</svg>';
-    return{svg:svg,note:NOTES[key]||'',name:NAMES[key]||key,w:w,h:h};
+    var svg='<svg xmlns="http://www.w3.org/2000/svg" data-pattern-key="'+key+'" data-units="cm" data-construction-status="draft" width="'+R(w)+'cm" height="'+R(h)+'cm" viewBox="'+R(x1)+' '+R(y1)+' '+R(w)+' '+R(h)+'"><style>'+css+'</style><rect x="'+R(x1)+'" y="'+R(y1)+'" width="'+R(w)+'" height="'+R(h)+'" fill="#fff"/>'+s.p.join('')+s.t.join('')+'</svg>';
+    return{svg:svg,note:NOTES[key]||'',name:NAMES[key]||key,w:w,h:h,unit:'cm',constructionStatus:'draft',patternKey:key};
   }
   window.TC={FIELDS:FIELDS,DEFAULTS:DEFAULTS,MEASUREMENT_DICTIONARY:MEASUREMENT_DICTIONARY,PATTERN_POINT_DICTIONARY:PATTERN_POINT_DICTIONARY,validateMeasurements:validateMeasurements,buildSVG:buildSVG,NAMES:NAMES,NOTES:NOTES,debug:{neckInfo:neckInfo,neckFitInfo:neckFitInfo,bodiceSideSeamLengths:bodiceSideSeamLengths,armholeLengths:armholeLengths,arcPts:arcPts,plen:plen,cubicAtFraction:cubicAtFraction,sleeveNotchMap:sleeveNotchMap,sleeveFitInfo:sleeveFitInfo,sleeveCapGeometry:sleeveCapGeometry,cuffFitInfo:cuffFitInfo,collarFitInfo:collarFitInfo,oversizeSeamAllowancePlan:oversizeSeamAllowancePlan,oversizeBodySeamFitInfo:oversizeBodySeamFitInfo,auditSleeveFitSeries:auditSleeveFitSeries}};
 })();
