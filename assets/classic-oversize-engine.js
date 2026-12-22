@@ -147,13 +147,13 @@ function build(input){
 function buildSizeSeries(baseInput,options){
  options=options||{};
  var chart=[
-  {name:'42',bust:99,waist:81,hip:106},
-  {name:'44',bust:103,waist:85,hip:110},
-  {name:'46',bust:107,waist:89,hip:114},
-  {name:'48',bust:113,waist:95,hip:120},
-  {name:'50',bust:119,waist:101,hip:126},
-  {name:'52',bust:125,waist:107,hip:132},
-  {name:'54',bust:131,waist:113,hip:138}
+  {name:'42',bust:84,waist:68,hip:92},
+  {name:'44',bust:88,waist:72,hip:96},
+  {name:'46',bust:92,waist:76,hip:100},
+  {name:'48',bust:96,waist:80,hip:104},
+  {name:'50',bust:100,waist:84,hip:108},
+  {name:'52',bust:104,waist:88,hip:112},
+  {name:'54',bust:108,waist:92,hip:116}
  ];
  var selected=options.sizes||chart.map(function(x){return x.name;});
  if(!Array.isArray(selected)||!selected.length)throw new Error('Gradatsiya uchun razmerlar tanlanmagan');
@@ -168,11 +168,11 @@ function buildSizeSeries(baseInput,options){
   result.sizeName=row.name;
   result.sizeMeasurements={bust:row.bust,waist:row.waist,hip:row.hip};
   result.gradingMethod='measurement-redraft';
-  result.gradingSource='KnipMode PDF size chart, women, height 172 cm, cup C (reference table)';
+  result.gradingSource='Provisional size series anchored to the user-provided 48 base (96/80/104 cm); +4 cm per two-size step. Confirm against the target brand/body chart.';
   result.report.sizeName=row.name;
   result.report.gradingMethod='measurement-redraft';
   result.report.gradingSource=result.gradingSource;
-  result.report.warnings.push('Bu razmer PDFdagi o‘lchov jadvalidan qayta qurildi; foydalanuvchining individual gavda o‘lchovlari bilan almashtirilmagan.');
+  result.report.warnings.push('42–54 jadvali 48-razmer 96/80/104 sm bazasidan tuzilgan sinov gradatsiyasi (+4 sm har ikki razmerda); ishlab chiqarish jadvali emas.');
   return result;
  });
 }
