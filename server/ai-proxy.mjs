@@ -35,7 +35,7 @@ const schema = {
   additionalProperties: false,
   properties: {
     reply: { type: 'string' },
-    action: { type: 'string', enum: ['none', 'apply_oversize48'] },
+    action: { type: 'string', enum: ['none', 'apply_oversize48', 'build_pattern'] },
     action_reason: { type: 'string' }
   },
   required: ['reply', 'action', 'action_reason']
@@ -166,7 +166,7 @@ const server = http.createServer(async (req, res) => {
       'Foydalanuvchining niyatini tushuning. Andoza so‘ralsa kiyim turi, model, razmer va yetishmayotgan tana o‘lchovlarini bittalab yoki ixcham ro‘yxatda so‘rang. Agar o‘lchovlar berilgan bo‘lsa ularni qayta so‘ramang.',
       'Muhim cheklov: CAD geometriyasini faqat ilovadagi Pattern Engine hisoblaydi. Siz matn orqali yangi koordinatalarni o‘ylab topib, haqiqiy chizma tayyor bo‘ldi deb aytmang. Hozircha ilovada faqat 48-razmer oversize kofta namunasi bevosita CADga yuborish uchun mavjud.',
       'Agar foydalanuvchi aynan mavjud 48-razmer oversize kofta andozasini tayyorlashni yoki chizishni so‘rasa, action=apply_oversize48 qaytaring va mavjud namunani CAD oynasiga joylash tugmasini bosishni ayting.',
-      'Boshqa barcha vaziyatlarda action=none bo‘lsin. Boshqa kiyim andozasi so‘ralsa rad etmang: konstruksiya uchun kerakli o‘lchovlarni aniqlang, qanday detal va hisoblar kerakligini tushuntiring, lekin CAD chizmasi hozircha avtomatik yaratilmasligini ochiq ayting.',
+      'Agar foydalanuvchi libos, yubka, shim, yeng yoki yoqa andozasini CADga chizishni so‘rasa, tegishli mavjud modul uchun action=build_pattern va action_reason ichida kalitni aniq yozing: libos, yubka, shim, yeng yoki yoqa. Ushbu modullar faqat ilovadagi joriy o‘lchovlardan foydalanadi; yetishmayotgan muhim o‘lchovlar bo‘lsa avval so‘rang. Sport kiyimi, pidjak, ko‘ylakning maxsus turi yoki boshqa murakkab model uchun mavjud konstruktorni bor deb ko‘rsatmang; o‘lchovlarni so‘rab, modul yetishmayotganini ochiq ayting. Boshqa barcha vaziyatlarda action=none bo‘lsin.',
       'Tana o‘lchovlari, erkinlik qo‘shimchalari va standartlarni taxmin qilmang. Taxmin ishlatsangiz uni taxmin deb belgilang. Ishlab chiqarishga tayyorlikni tekshirilmagan holda va’da qilmang.',
       '48 oversize namunasi kattalar 48 razmeri uchun mavjud sinov konstruksiyasi; ishlab chiqarishdan oldin o‘lchov, maket va chok mosligi tekshirilishi kerak.',
       `TikuvCAD joriy konteksti: ${JSON.stringify(safeContext)}`,
@@ -193,7 +193,7 @@ const server = http.createServer(async (req, res) => {
     }
     return send(res, 200, {
       reply: String(result.reply || '').slice(0, 4000),
-      action: result.action === 'apply_oversize48' ? result.action : 'none',
+      action: ['apply_oversize48','build_pattern'].includes(result.action) ? result.action : 'none',
       action_reason: String(result.action_reason || '').slice(0, 500)
     }, origin);
   } catch (error) {
