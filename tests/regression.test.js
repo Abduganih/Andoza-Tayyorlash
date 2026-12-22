@@ -1223,7 +1223,7 @@ assert.match(html74, /id="aiPrompt"/);
 assert.match(html74, /id="aiEndpoint"/);
 assert.match(html74, /id="aiApplyPattern"/);
 assert.match(app74, /fetch\(endpoint/);
-assert.match(app74, /window\.TikuvCADCAD\.importPatternSvg\(svg,'48 Oversize kofta'\)/);
+assert.match(app74, /window\.TikuvCADCAD\.importPatternSvg\(result\.svg,result\.name\|\|key\)/);
 assert.match(app74, /function applyOversize48ToPattern/);
 assert.doesNotMatch(app74, /OPENAI_API_KEY/);
 assert.match(proxy74, /generativelanguage\.googleapis\.com/);
