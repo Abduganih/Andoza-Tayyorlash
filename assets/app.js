@@ -90,7 +90,7 @@ function printPdf(){
 }
 function sharePat(){var txt=renderSummary();if(isAndroid()&&window.Android.shareText){window.Android.shareText(txt);return;}if(navigator.share){navigator.share({title:'TikuvCAD andoza',text:txt}).catch(function(){});return;}copy(txt);}
 function copy(t){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Nusxalandi');}catch(e){toast('Nusxalab boʻlmadi');}ta.remove();}
-function renderAI(){var model=$('aiModel');if(model&&!model.value)model.value='gemini';}).join('');box.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){openUrl(AI[+b.dataset.i].u);});});}
+function renderAI(){var model=$('aiModel');if(model&&!model.value)model.value='gemini';}
 function digits(){return($('phone').value||'').replace(/[^0-9]/g,'');}
 function wa(phone){return phone?'https://wa.me/'+phone:'https://web.whatsapp.com';}
 function tg(phone){return phone?'https://t.me/+'+phone:'https://web.telegram.org';}
