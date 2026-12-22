@@ -1302,6 +1302,21 @@ console.log('Stage 84 unified AI provider selector and proxy routing: PASS');
  assert.throws(()=>TC.buildSVG('unknown-pattern',base),/konstruksiyasi mavjud emas/,'unknown pattern must not silently become a dress');
 }
 console.log('Stage 85 pattern dispatcher, unit metadata and unknown-key safety: PASS');
+{
+ const base=Object.assign({},TC.DEFAULTS.ayol);
+ const custom=Object.assign({},base,{SonAylana:58,TizzaAylana:40,PochaAylana:36,IchkiUzunlik:76});
+ const measured=TC.buildSVG('shim',custom);
+ assert.match(measured.svg,/Shim old bo‘lak/);
+ assert.match(measured.svg,/Shim orqa bo‘lak/);
+ assert.match(measured.svg,/Shim belbog‘i/);
+ assert.match(measured.svg,/ichki 76 sm/);
+ assert.throws(()=>TC.buildSVG('shim',Object.assign({},custom,{IchkiUzunlik:120})),/ichki uzunligi yon uzunligidan kichik/);
+ assert.throws(()=>TC.buildSVG('shim',Object.assign({},custom,{SonAylana:20})),/nomuvofiq/);
+ const legacy=TC.buildSVG('shim',base);
+ assert.ok(legacy.svg.includes('Shim old bo‘lak'),'older saved projects without optional trouser measurements must remain compatible');
+}
+console.log('Stage 86 measured trouser thigh/knee/hem/inseam inputs and legacy compatibility: PASS');
+
 
 
 
