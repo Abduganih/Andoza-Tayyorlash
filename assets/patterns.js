@@ -366,45 +366,16 @@
   // Ayollar 48-razmer oversize kofta: klassik bel vitochkasisiz, erkin yon siluet.
   // Sg/St/Sb tana yarim aylanalari; model erkinligi bu konstruksiyada alohida qo‘shiladi.
   function oversizeKofta(m){
-    var s=new Sheet(),d=Object.assign({},m);
-    // 48 razmer ko‘krak 96 sm: ko‘krakka +20 sm, bel/bo‘ksaga +16 sm model erkinligi.
-    d.Sg=m.Sg+6; d.St=m.St+7; d.Sb=m.Sb+5; d.Bal=m.Bal+2; d.OversizeDraft=true;
-    var chest=(d.Sg+4)/2,waist=(d.St+1)/2,hip=(d.Sb+3)/2;
-    var neckW=Math.max(3.5,d.Boyin/3+.6),slope=Math.min(3.2,Math.max(1.6,d.Shp*.19));
-    var armY=Math.max(d.Bal,8),hemY=d.Uzunlik,hipDrop=18;
-    function panel(front){
-      var g=new Sheet(),waistY=front?d.Dtp:d.Dts,neckDepth=front?Math.min(neckW+2.4,10):1.9;
-      var shoulderY=.35+slope+(front?.35:0),armX=chest,shoulderX=d.Shp;
-      var arm1x=d.OversizeDraft?Math.max(shoulderX+2,Math.min(armX-1,front?d.KokrakKengligi:d.Shg)):shoulderX+(front?3.8:2.6),arm2x=armX-(front?2.8:3.4);
-      var waistY2=waistY+hipDrop,hemWidth=Math.max(hip,waist);
-      var side=' C'+R(armX-.7)+','+R(armY+(waistY-armY)*.48)+' '+R(waist+.7)+','+R(waistY-3)+' '+R(waist)+','+R(waistY)+
-        ' C'+R(waist+.8)+','+R(waistY+6)+' '+R(hip-.4)+','+R(waistY2-5)+' '+R(hip)+','+R(waistY2)+
-        ' L'+R(hemWidth)+','+R(hemY)+' L0,'+R(hemY)+' Z';
-      var path='M0,'+R(neckDepth)+
-        ' C'+R(neckW*.18)+','+R(neckDepth*.38)+' '+R(neckW*.62)+',.48 '+R(neckW)+',.35'+
-        ' L'+R(shoulderX)+','+R(shoulderY)+
-        ' C'+R(arm1x)+','+R(armY*.34)+' '+R(arm2x)+','+R(armY*.57)+' '+R(armX)+','+R(armY)+side;
-      g.path(path,'edge',{pieceName:front?'Oversize old bo‘lak':'Oversize orqa bo‘lak',edgeId:front?'OVERSIZE_FRONT_OUTER':'OVERSIZE_BACK_OUTER',edgeName:'Tashqi kontur'});
-      g.line(0,neckDepth,0,hemY,'fold');
-      g.line(1.8,6,1.8,hemY-12,'grain');g.path('M1.8,'+R(hemY-12)+' l-1,2.6 l2,0 Z','grainfill');
-      g.txt(chest*.53,hemY-3,front?'OLD · 48 OVERSIZE':'ORQA · 48 OVERSIZE','panel','middle');
-      g.txt(neckW+2,front?neckDepth-1:2.2,front?'old bo‘yin':'orqa bo‘yin','lbl');
-      g.txt(armX-8,armY-1,front?'old qo‘l o‘mizi':'orqa qo‘l o‘mizi','lbl');
-      g.txt(waist*.55,waistY+5,'erkin bel · vitochkasiz','lbl','middle');
-      g.txt(.8,hemY+4,front?'old o‘rta':'orqa o‘rta · buklama','lbl');
-      return g;
-    }
-    var back=panel(false),front=panel(true);
-    s.merge(back,0,0);s.merge(front,chest+12,0);
-    var bodyBottom=Math.max(back.y2,front.y2);
-    // Yeng geometriyasi shu kengaytirilgan qo‘l o‘mizi bilan qayta hisoblanadi.
-    var sleeve=yeng(d);sleeve.sheet.p.pop();sleeve.sheet.t=sleeve.sheet.t.filter(function(t){return t.indexOf('>5 sm</text>')<0&&t.indexOf('yeng · eni')<0;});s.merge(sleeve.sheet,chest*2+34,0);
-    // Qaytarma yoqa (stoyka + barg) va manjet alohida kesim detallari.
-    var collar=yoqa(d);collar.sheet.p.pop();collar.sheet.t=collar.sheet.t.filter(function(t){return t.indexOf('>5 sm</text>')<0&&t.indexOf('yoqa + manjet ·')<0;});s.merge(collar.sheet,0,bodyBottom+16);
-    var bottom=Math.max(s.y2,bodyBottom+16+collar.h);
-    calib(s,2,bottom+10);
-    s.txt(2,bottom+26,'48 OVERSIZE KOFTA · ko‘krak erkinligi +20 sm · bel/bo‘ksa +16 sm · uzunlik '+R(m.Uzunlik)+' sm','ttl');
-    return{sheet:s,w:s.x2-s.x1,h:bottom,note:'48-razmer ayollar oversize koftasi. Ko‘krak aylanasi 96 sm deb olindi; model erkinligi ko‘krakka +20 sm, bel va bo‘ksaga +16 sm. Old/orqa bo‘lak vitochkasiz, uzun yeng, qaytarma yoqa (stoyka+barg) va manjet chiziladi. Qo‘ltiq chuqurligiga 2 sm oversize qo‘shimcha qo‘shildi. Dtp=43 sm va Bal=19 sm standart boshlang‘ich qiymatlar; foydalanuvchi o‘lchovi bilan tekshiring. Chok haqi CAD Offset orqali alohida qo‘llanadi; namunada kiyib tekshirmasdan bichmang.'};
+    if(!window.TikuvCADClassicOversize)throw new Error('Klassik oversize konstruksiya dvigateli yuklanmagan');
+    return window.TikuvCADClassicOversize.build({
+      bust:m.Sg*2,waist:m.St*2,hip:m.Sb*2,
+      bustEase:20,waistEase:16,hipEase:16,
+      armDepth:(m.Bal+2)*10,length:m.Uzunlik*10,sleeveLength:m.Yeng*10,
+      upperArm:m.YuqoriQol*2*10,upperArmEase:80,
+      wrist:m.Bilak*2*10,wristEase:20,
+      buttonOverlap:(m.Tugma||2.5)*10,seam:10,hem:30,
+      standHeight:35,collarWidth:(m.YoqaK||6.5)*10,cuffFinished:(m.ManjB||6)*10
+    });
   }
   var DRAW={libos:libos,yubka:yubka,shim:shim,yeng:yeng,yoqa:yoqa,oversize:oversizeKofta};
   var NAMES={libos:'Libos asosi',yubka:'Yubka',shim:'Shim',yeng:'Yeng',yoqa:'Yoqa + manjet',oversize:'48-razmer Oversize kofta'};
