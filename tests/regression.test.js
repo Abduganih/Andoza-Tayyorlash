@@ -1457,3 +1457,17 @@ console.log('Stage 81 parametric detail modules and AI-to-CAD routing: PASS');
 }
 console.log('Stage 83 women trouser construction detail regression: PASS');
 
+
+// Stage 87: reference-chart size series is rebuilt from measurements, not scaled uniformly.
+{
+ const engine=engineContext.window.TikuvCADClassicOversize;
+ const series=engine.buildSizeSeries({bustEase:20,waistEase:16,hipEase:16,armDepth:230,frontWaistLength:430,backWaistLength:400,length:650,sleeveLength:600,upperArm:320,upperArmEase:80,wrist:180,wristEase:20,neckWidth:75,frontNeckDepth:85,backNeckDepth:22,standHeight:35,collarWidth:65,cuffFinished:60,buttonOverlap:25,seam:10,hem:30});
+ assert.deepEqual(series.map(x=>x.sizeName),['42','44','46','48','50','52','54']);
+ assert.deepEqual(series[0].sizeMeasurements,{bust:99,waist:81,hip:106});
+ assert.deepEqual(series[3].sizeMeasurements,{bust:113,waist:95,hip:120});
+ assert.deepEqual(series[6].sizeMeasurements,{bust:131,waist:113,hip:138});
+ assert.ok(series.every(x=>x.report.productionApproved===false));
+ assert.ok(series.every(x=>x.gradingMethod==='measurement-redraft'));
+ assert.throws(()=>engine.buildSizeSeries({}, {sizes:['56']}),/Noma’lum razmer/);
+}
+console.log('Stage 87 reference-chart 42–54 measurement-driven size rebuild: PASS');
