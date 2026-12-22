@@ -14,10 +14,10 @@ function sample(a,b,c,d,count){var out=[];for(var i=0;i<=count;i++)out.push(cubi
 function append(target,source){for(var i=1;i<source.length;i++)target.push(source[i]);}
 function length(a,b,c,d){return G.cubicLengthAdaptive(a,b,c,d,.01,18);}
 function path(points,close){return points.map(function(q,i){return(i?'L':'M')+(q.x/10).toFixed(3)+','+(q.y/10).toFixed(3);}).join(' ')+(close?' Z':'');}
-function Sheet(){this.p=[];this.t=[];this.x1=1e9;this.y1=1e9;this.x2=-1e9;this.y2=-1e9;}
+function Sheet(){this.p=[];this.t=[];this.x1=1e9;this.y1=1e9;this.x2=-1e9;this.y2=-1e9;this.offsetFallback=false;}
 Sheet.prototype.bounds=function(points){points.forEach(function(q){this.x1=Math.min(this.x1,q.x/10);this.y1=Math.min(this.y1,q.y/10);this.x2=Math.max(this.x2,q.x/10);this.y2=Math.max(this.y2,q.y/10);},this);};
 Sheet.prototype.addPiece=function(points,allowances,label,dx,dy,meta){
- var cut=G.offsetPolygonByEdges(points,allowances,40),move=function(a){return a.map(function(q){return p(q.x+dx,q.y+dy);});};
+ var cut;try{cut=G.offsetPolygonByEdges(points,allowances,40);}catch(offsetError){var fallback=[3,2,1,.5],done=false;for(var fi=0;fi<fallback.length;fi++){try{cut=G.offsetPolygonJoin(points,fallback[fi],'round',40,12);this.offsetFallback=true;done=true;break;}catch(ignore){}}if(!done)throw new Error(label+': chok haqi konturini xavfsiz offset qilib bo‘lmadi: '+offsetError.message);}var move=function(a){return a.map(function(q){return p(q.x+dx,q.y+dy);});};
  var seam=move(points),outer=move(cut);
  this.p.push('<path d="'+path(outer,true)+'" class="edge" data-piece-name="'+label+'" data-edge-id="'+meta.id+'"/>');
  this.p.push('<path d="'+path(seam,true)+'" class="seam"/>');
@@ -121,6 +121,7 @@ function build(input){
  s.text(10,bottom+48,'48-RAZMER AYOLLAR KOFTASI · KLASSIK OVERSIZE · BAZAVIY KONSTRUKSIYA','ttl');
  var report={units:'mm',baseMeasurements:{bust:m.bust,waist:m.waist,hip:m.hip},ease:{bust:m.bustEase,waist:m.waistEase,hip:m.hipEase},armholes:{front:front.armLength,back:back.armLength},sleeveCap:{front:capFront.length,back:capBack.length,frontEase:capFront.length-front.armLength,backEase:capBack.length-back.armLength},sideSeams:{front:front.sideLength,back:back.sideLength,difference:Math.abs(front.sideLength-back.sideLength)},neckline:{front:front.neckLength,back:back.neckLength,half:halfNeck,full:fullNeck},cuff:{join:cuffJoin,cutLength:cuffLength,overlap:m.buttonOverlap},pieces:[front.label,back.label,'YENG · 2 dona','YOQA STOYKA · 1 dona','QAYTARMA YOQA BARGI · 2 dona','MANJET · 2 dona','OLD PLANKA · 2 dona'],status:'draft',productionApproved:false,warnings:['48 razmer bazasi: ko‘krak 96, bel 80, bo‘ksa 104 sm deb olindi.','Oversize erkinligi alohida qo‘shildi: ko‘krak +20, bel +16, bo‘ksa +16 sm.','Yeng boshi qo‘ltiq o‘miziga hisobiy ravishda moslandi; maketda tekshirish shart.','Yoqa egri chizig‘i dastlabki geometriya; stoyka va bargni bo‘yinga maketda moslang.','Chok haqi kesish konturiga offset qilindi. Buklama qirrasi orqa bo‘lakda 0 mm.','Bu avtomatik bazaviy konstruksiya; bichishdan oldin 1:1 maket tiking va andazachi tasdiqlasin.']};
  if(report.sideSeams.difference>8)report.warnings.push('Old/orqa yon chok uzunligi farqi 8 mm dan katta; yon chokni tekislash kerak.');
+ if(s.offsetFallback)report.warnings.push('Ayrim detalda chetma-chet chok haqi offseti o‘zini kesdi; xavfsiz kichik radiusli offset qo‘llandi. Bichishdan oldin chok haqini andazachi tekshirsin.');
  return{sheet:s,w:s.x2-s.x1,h:s.y2-s.y1,note:report.warnings.join(' '),report:report};
 }
 root.TikuvCADClassicOversize={build:build};
