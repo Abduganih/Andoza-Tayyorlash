@@ -5,6 +5,7 @@ const PORT = Number(process.env.PORT || 8787);
 const APP_API_TOKEN = (process.env.APP_API_TOKEN || process.env.TIKUVCAD_APP_TOKEN || '').trim();
 const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || '').trim();
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+const OPENROUTER_API_KEY = (process.env.OPENROUTER_API_KEY || '').trim();
 const MAX_BODY = 32 * 1024;
 const DEFAULT_ALLOWED_ORIGINS = 'null,https://andoza-tayyorlash.onrender.com,https://appassets.androidplatform.net';
 const ALLOWED_ORIGINS = new Set((process.env.ALLOWED_ORIGINS || DEFAULT_ALLOWED_ORIGINS).split(',').map(x => x.trim()).filter(Boolean));
@@ -106,6 +107,33 @@ async function callGemini(prompt) {
   return content;
 }
 
+const OPENROUTER_MODELS = {
+  chatgpt: 'openai/gpt-4o-mini',
+  claude: 'anthropic/claude-3.5-haiku',
+  meta: 'meta-llama/llama-3.3-70b-instruct',
+  copilot: 'microsoft/phi-4',
+  deepseek: 'deepseek/deepseek-chat',
+  grok: 'x-ai/grok-3-mini',
+  perplexity: 'perplexity/sonar'
+};
+async function callOpenRouter(prompt, model) {
+  if (!OPENROUTER_API_KEY) throw new Error('Bu model uchun serverda OPENROUTER_API_KEY sozlanmagan.');
+  const modelId = OPENROUTER_MODELS[model];
+  if (!modelId) throw new Error('Tanlangan AI modeli qo‘llab-quvvatlanmaydi.');
+  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    signal: AbortSignal.timeout(45_000), method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + OPENROUTER_API_KEY, 'HTTP-Referer': 'https://andoza-tayyorlash.onrender.com', 'X-Title': 'TikuvCAD' },
+    body: JSON.stringify({ model: modelId, temperature: 0.3, messages: [
+      { role: 'system', content: 'Siz TikuvCAD tikuv konstruktori yordamchisisiz. O‘zbek tilida lotin yozuvida javob bering. Faqat JSON qaytaring: {"reply":"...","action":"none","action_reason":""}. action faqat none, apply_oversize48 yoki build_pattern bo‘lsin; build_pattern uchun action_reason: libos, yubka, shim, yeng yoki yoqa.' },
+      { role: 'user', content: prompt }
+    ] })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error('OpenRouter: ' + (data.error?.message || response.status));
+  const content = data.choices?.[0]?.message?.content;
+  if (!content) throw new Error('OpenRouter bo‘sh javob qaytardi');
+  return content;
+}
 async function getFreeAiReply(prompt) {
   if (!GEMINI_API_KEY) throw new Error('Gemini API kaliti sozlanmagan. Render Environment ga GEMINI_API_KEY kiriting.');
   const raw = await callGemini(prompt);
@@ -126,8 +154,8 @@ const server = http.createServer(async (req, res) => {
       ok: true,
       service: 'TikuvCAD AI proxy',
       appTokenConfigured: Boolean(APP_API_TOKEN),
-      freeProvidersConfigured: { gemini: Boolean(GEMINI_API_KEY) },
-      providerOrder: ['Gemini'],
+      freeProvidersConfigured: { gemini: Boolean(GEMINI_API_KEY), openrouter: Boolean(OPENROUTER_API_KEY) },
+      providerOrder: ['Gemini', 'OpenRouter'],
       revision: process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT || 'unknown'
     }, origin);
   }
@@ -146,7 +174,10 @@ const server = http.createServer(async (req, res) => {
     return send(res, 401, { error: APP_API_TOKEN ? 'Ilovaga kiritilgan token Render dagi APP_API_TOKEN bilan mos emas. Ikkala qiymat aynan bir xil bo‘lishi kerak.' : 'Render serverida APP_API_TOKEN sozlanmagan.' }, origin);
   }
   if (isRateLimited(req.socket.remoteAddress || 'unknown')) return send(res, 429, { error: 'So‘rovlar limiti tugadi. Bir daqiqadan keyin qayta urinib ko‘ring.' }, origin);
-  if (!GEMINI_API_KEY) return send(res, 503, { error: 'Render serverida GEMINI_API_KEY sozlanmagan.' }, origin);
+  const selectedModel = String((req.headers['x-tikuvcad-model'] || 'gemini')).toLowerCase();
+  if (selectedModel !== 'gemini' && !OPENROUTER_MODELS[selectedModel]) return send(res, 400, { error: 'AI modeli noto‘g‘ri tanlangan.' }, origin);
+  if (selectedModel === 'gemini' && !GEMINI_API_KEY) return send(res, 503, { error: 'Render serverida GEMINI_API_KEY sozlanmagan.' }, origin);
+  if (selectedModel !== 'gemini' && !OPENROUTER_API_KEY) return send(res, 503, { error: 'Tanlangan model uchun Render Environment ga OPENROUTER_API_KEY qo‘shish kerak.' }, origin);
 
   try {
     const body = await readBody(req);
@@ -173,7 +204,7 @@ const server = http.createServer(async (req, res) => {
       `Foydalanuvchi topshirig‘i: ${message}`
     ].join('\n\n');
 
-    const ai = await getFreeAiReply(prompt);
+    const ai = selectedModel === 'gemini' ? await getFreeAiReply(prompt) : { raw: await callOpenRouter(prompt, selectedModel), provider: selectedModel };
     let result;
     try { result = JSON.parse(ai.raw); }
     catch { return send(res, 502, { error: ai.provider + ' javobini JSON shaklida o‘qib bo‘lmadi' }, origin); }
@@ -205,5 +236,6 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`TikuvCAD AI proxy listening on :${PORT}`);
   console.log('Gemini AI configured: ' + Boolean(GEMINI_API_KEY));
+  console.log('OpenRouter configured: ' + Boolean(OPENROUTER_API_KEY));
   console.log(`Allowed origins: ${[...ALLOWED_ORIGINS].join(', ') || '(server-to-server only)'}`);
 });
