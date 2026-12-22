@@ -51,7 +51,7 @@ function send(res, status, data, origin) {
   };
   if (origin && ALLOWED_ORIGINS.has(origin)) {
     headers['Access-Control-Allow-Origin'] = origin;
-    headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization';
+    headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-TikuvCAD-Model';
     headers['Access-Control-Allow-Methods'] = 'POST, OPTIONS';
   }
   res.writeHead(status, headers);
