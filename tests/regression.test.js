@@ -1377,3 +1377,24 @@ console.log('Stage 80 universal AI intent handling and honest CAD capability bou
  assert.match(proxy,/build_pattern/);
 }
 console.log('Stage 81 parametric detail modules and AI-to-CAD routing: PASS');
+ 
+// Stage 83: women's trouser draft includes front/back contours, shaping guides and a separate waistband.
+{
+ const m=Object.assign({},TC.DEFAULTS.ayol);
+ const result=TC.buildSVG('shim',m);
+ const svg=result.svg;
+ assert.match(svg,/TROUSER_FRONT_OUTER/,'front trouser piece must be present');
+ assert.match(svg,/TROUSER_BACK_OUTER/,'back trouser piece must be present');
+ assert.match(svg,/TROUSER_WAISTBAND_OUTER/,'separate waistband must be present');
+ assert.match(svg,/OLD BO‘LAK/,'front piece label must be present');
+ assert.match(svg,/ORQA BO‘LAK/,'back piece label must be present');
+ assert.match(svg,/BELBOG‘/,'waistband label must be present');
+ assert.match(svg,/BO‘KSA/,'hip construction line must be labelled');
+ assert.match(svg,/TIZZA/,'knee line must be labelled');
+ assert.match(svg,/POCHA/,'hem line must be labelled');
+ assert.match(svg,/grainfill/,'grainline arrow must be present');
+ assert.ok(result.w>m.Sb*2 && result.h>m.Uzunlik,'draft sheet must contain the complete layout');
+ assert.equal(TC.validateMeasurements(m).ok,true);
+}
+console.log('Stage 83 women trouser construction detail regression: PASS');
+
