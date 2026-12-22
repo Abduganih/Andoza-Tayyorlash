@@ -1124,7 +1124,7 @@ console.log('Stage 65 women size-48 oversize blouse pattern: PASS');
   assert.equal(cuff.difference,0);
   assert.equal(cuff.passed,true);
   const draft=TC.buildSVG('oversize',m);
-  assert.match(draft.svg,/Manjet/);
+  assert.match(draft.svg,/MANJET/);
 }
 console.log('Stage 66 oversize sleeve-to-cuff seam matching: PASS');
 
@@ -1161,7 +1161,7 @@ console.log('Stage 67 oversize shoulder and side seam audit: PASS');
   assert.equal(fit.unit,'sm');
   assert.equal(fit.tolerance,0.05);
   const draft=TC.buildSVG('oversize',m);
-  assert.match(draft.svg,/Yoqa bargi/);
+  assert.match(draft.svg,/QAYTARMA YOQA BARGI/);
   const app=fs.readFileSync(require.resolve('../assets/app.js'),'utf8');
   assert.match(app,/Qaytarma yoqa tutashuvi/);
 }
