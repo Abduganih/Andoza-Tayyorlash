@@ -32,3 +32,13 @@ So'ng GitHub → Actions → **Build TikuvCAD 0.53.1 APK** natijasini oching. Fa
 `npm test` va `npm run check` ushbu manba arxivida PASS. Bu Android APK kompilyatsiya qilinganini anglatmaydi. Hozirgi ish muhitida Android SDK, `android.jar` va Gradle yo'q; shu sababli bu yerda APK build/install/device test bajarilmagan.
 
 Marker moduli hozir kontur/uch nuqta moslashtirishli bottom-left qidiruvi va panjara fallback'dan foydalanadi; u sanoat darajasidagi optimal nesting emas. DXF qo'llab-quvvatlashi ham to'liq AAMA/ASTM PDS standarti degani emas. Ishlab chiqarishdan oldin o'lcham, chok, gradatsiya, marker va eksportni real CAD hamda tikuv namunalarida tekshirish zarur.
+
+
+## AI chat workspace — Stage 82
+
+- AI chat yuqorisidagi katta tanishtiruv banneri olib tashlandi; ixcham sarlavha qoldirildi.
+- Suhbat oynasi telefon ekranidan ko‘proq foydalanadi; kengaytirish tugmasi vaqtincha to‘liq ekran ko‘rinishini yoqadi.
+- Shim, ko‘ylak, sport kiyimi va yeng/yoqa uchun tezkor buyruqlar qo‘shildi.
+- Enter yuboradi, Shift+Enter yangi qator kiritadi; chatni tozalash tasdiq so‘raydi.
+- Android ichidagi `app/src/main/assets/www` nusxalari `assets/` manbalari bilan regressiya testida tekshiriladi.
+- Qurilma sinovi va APK build natijasi alohida tasdiqlanishi kerak.
