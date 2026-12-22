@@ -59,13 +59,16 @@ function bodyPiece(m,front,layoutX){
 }
 function fitCap(width,capHeight,target,side){
  var half=width/2,p0=side==='front'?p(0,capHeight):p(width,capHeight),p3=p(half,0);
- var best=null,lo=0,hi=4;
- for(var k=0;k<55;k++){
-  var v=(lo+hi)/2;
-  var p1=side==='front'?p(0,capHeight*(.45+v*.16)):p(width,capHeight*(.45+v*.16));
-  var p2=side==='front'?p(half*.70,-capHeight*(.04+v*.20)):p(width-half*.70,-capHeight*(.04+v*.20));
+ var dx=p3.x-p0.x,dy=p3.y-p0.y,chord=Math.hypot(dx,dy);
+ if(target<chord-.5)throw new Error((side==='front'?'Old':'Orqa')+' yeng boshi uchun kenglik/chuqurlik mos emas; yuqori qo‘l o‘lchovini tekshiring.');
+ var nx=-dy/chord,ny=dx/chord,sign=side==='front'?-1:1;
+ var lo=0,hi=Math.max(width,capHeight)*1.5,best=null;
+ for(var k=0;k<60;k++){
+  var bulge=(lo+hi)/2;
+  var p1=p(p0.x+dx/3+nx*bulge*sign,p0.y+dy/3+ny*bulge*sign);
+  var p2=p(p0.x+dx*2/3+nx*bulge*sign,p0.y+dy*2/3+ny*bulge*sign);
   var L=length(p0,p1,p2,p3);best={p0:p0,p1:p1,p2:p2,p3:p3,length:L};
-  if(L<target)lo=v;else hi=v;
+  if(L<target)lo=bulge;else hi=bulge;
  }
  if(!best||Math.abs(best.length-target)>1.5)throw new Error((side==='front'?'Old':'Orqa')+' yeng boshi qo‘ltiq o‘miziga mos kelmadi. Yuqori qo‘l va qo‘ltiq o‘lchovlarini tekshiring.');
  return best;
