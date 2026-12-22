@@ -43,7 +43,7 @@ function bodyPiece(m,front,layoutX){
  var side2=sample(waistPoint,p(waist,waistY+70),p(hip-5,hipY-55),hipPoint,24);
  var pts=neck.slice();pts.push(shoulder);append(pts,arm);append(pts,side1);append(pts,side2);pts.push(hemPoint,p(0,hemY));
  // Front centre is a sewn/open edge; back centre is placed on fold and gets zero allowance.
- var seamAllow=allowances(pts,function(i,count){if(i===count-1)return front?10:0;if(i>=count-4)return 30;if(i<24||(i>=25&&i<65))return 7;return 10;});
+ var seamAllow=allowances(pts,function(i,count){if(i===count-1)return front?10:0;if(i>=count-4)return 30;if(i<24||(i>=25&&i<65))return 3;return 10;});
  var label=front?'OLD BO‘LAK · 1 dona':'ORQA BO‘LAK · buklama · 1 dona';
  var result={points:pts,allowances:seamAllow,arm:arm,armLength:length(armStart,c1,c2,armEnd),sideLength:length(armEnd,p(bust-5,underY+80),p(waist+5,waistY-60),waistPoint)+length(waistPoint,p(waist,waistY+70),p(hip-5,hipY-55),hipPoint)+Math.abs(hemY-hipY),neckLength:length(p(0,neckDepth),p(20,neckDepth*.25),p(48,0),p(neckW,0)),label:label,layoutX:layoutX};
  return result;
