@@ -1315,6 +1315,21 @@ console.log('Stage 78 deterministic 48 oversize preset routing: PASS');
   assert.match(cad, /el\('cadFit'\)\.onclick=function\(\)\{fitToContent\(\);\}/, 'Fit button must fit content, not reset to origin');
   assert.equal(cad, androidCad, 'Android CAD workbench must match source CAD workbench');
 }
+
 console.log('Stage 79 CAD auto-fit, centering, labels and Android asset sync: PASS');
+
+// Stage 80: AI accepts general tasks and arbitrary garment-pattern requests without falsely claiming CAD support.
+{
+  const proxy = fs.readFileSync('server/ai-proxy.mjs', 'utf8');
+  assert.match(proxy, /universal AI yordamchisisiz/);
+  assert.match(proxy, /tarjima, matn yozish, tushuntirish, reja, hisob-kitob va umumiy savollarga/);
+  assert.match(proxy, /Andoza so‘ralsa kiyim turi, model, razmer/);
+  assert.match(proxy, /boshqa kiyim andozasi so‘ralsa rad etmang/);
+  assert.match(proxy, /CAD chizmasi hozircha avtomatik yaratilmasligini ochiq ayting/);
+  assert.match(proxy, /action=apply_oversize48/);
+  assert.match(proxy, /result\.action === 'apply_oversize48'/);
+}
+console.log('Stage 80 universal AI intent handling and honest CAD capability boundaries: PASS');
+
 
 
