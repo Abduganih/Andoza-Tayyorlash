@@ -59,7 +59,7 @@ function bodyPiece(m,front,layoutX){
 }
 function fitCap(width,capHeight,target,side){
  var half=width/2,p0=side==='front'?p(0,capHeight):p(width,capHeight),p3=p(half,0);
- var best=null,lo=0,hi=2;
+ var best=null,lo=0,hi=4;
  for(var k=0;k<55;k++){
   var v=(lo+hi)/2;
   var p1=side==='front'?p(0,capHeight*(.45+v*.16)):p(width,capHeight*(.45+v*.16));
@@ -85,8 +85,13 @@ function build(input){
  var bodyGap=60,backX=frontData.bounds.width+bodyGap;
  var backData=s.addPiece(back.points,back.allowances,back.label,backX,0,{id:'CLASSIC_OVERSIZE_BACK',allowance:m.seam});
  // Sleeve cap curves are fitted to the measured front/back armhole curves, with controlled ease.
- var sleeveW=m.upperArm+m.upperArmEase,capH=Math.max(115,m.armDepth*.58);
- var capFront=fitCap(sleeveW,capH,front.armLength+8,'front'),capBack=fitCap(sleeveW,capH,back.armLength+12,'back');
+ var frontCapTarget=front.armLength+8,backCapTarget=back.armLength+12;
+ var sleeveW=Math.min(m.upperArm+m.upperArmEase,Math.min(frontCapTarget,backCapTarget)*1.9);
+ sleeveW=Math.max(m.upperArm+30,sleeveW);
+ var halfSleeve=sleeveW/2,minCapTarget=Math.min(frontCapTarget,backCapTarget),chordTarget=minCapTarget*.97;
+ if(chordTarget<=halfSleeve){sleeveW=Math.max(m.upperArm+10,minCapTarget*1.85);halfSleeve=sleeveW/2;}
+ var capH=Math.sqrt(Math.max(40*40,chordTarget*chordTarget-halfSleeve*halfSleeve));
+ var capFront=fitCap(sleeveW,capH,frontCapTarget,'front'),capBack=fitCap(sleeveW,capH,backCapTarget,'back');
  var wristW=m.wrist+m.wristEase,sideY=m.sleeveLength;
  var wristLeft=(sleeveW-wristW)/2,wristRight=sleeveW-wristLeft;
  var sleevePts=[p(wristLeft,sideY)];
