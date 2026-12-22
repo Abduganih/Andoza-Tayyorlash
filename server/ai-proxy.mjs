@@ -2,9 +2,13 @@ import http from 'node:http';
 import { timingSafeEqual } from 'node:crypto';
 
 const PORT = Number(process.env.PORT || 8787);
-const OPENAI_API_KEY = (process.env.OPENAI_API_KEY || '').trim();
 const APP_API_TOKEN = (process.env.APP_API_TOKEN || process.env.TIKUVCAD_APP_TOKEN || '').trim();
-const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-6.3-astra';
+const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || '').trim();
+const GROQ_API_KEY = (process.env.GROQ_API_KEY || '').trim();
+const OPENROUTER_API_KEY = (process.env.OPENROUTER_API_KEY || '').trim();
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || 'google/gemma-4-31b-it:free';
 const MAX_BODY = 32 * 1024;
 const DEFAULT_ALLOWED_ORIGINS = 'null,https://andoza-tayyorlash.onrender.com,https://appassets.androidplatform.net';
 const ALLOWED_ORIGINS = new Set((process.env.ALLOWED_ORIGINS || DEFAULT_ALLOWED_ORIGINS).split(',').map(x => x.trim()).filter(Boolean));
@@ -87,6 +91,75 @@ function outputText(response) {
   return '';
 }
 
+async function callOpenAICompatible({ provider, url, key, model, prompt, headers = {} }) {
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(45_000),
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: 'system', content: 'Return only a valid JSON object with keys reply (string), action (none or apply_oversize48), action_reason (string). Answer in Uzbek Latin.' },
+        { role: 'user', content: prompt }
+      ],
+      response_format: { type: 'json_object' },
+      temperature: 0.3
+    })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(`${provider}: ${data.error?.message || response.status}`);
+  const content = data.choices?.[0]?.message?.content;
+  if (typeof content !== 'string' || !content.trim()) throw new Error(`${provider}: bo‘sh javob`);
+  return content;
+}
+
+async function callGemini(prompt) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(45_000),
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: 'Siz TikuvCAD tikuv konstruktori yordamchisisiz. O‘zbek tilida lotin yozuvida javob bering. Faqat JSON qaytaring: {"reply":"...","action":"none","action_reason":""}. action faqat none yoki apply_oversize48 bo‘lsin.' }] },
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.3, responseMimeType: 'application/json' }
+    })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(`Gemini: ${data.error?.message || response.status}`);
+  const content = data.candidates?.[0]?.content?.parts?.map(x => x.text || '').join('').trim();
+  if (!content) throw new Error('Gemini: bo‘sh javob');
+  return content;
+}
+
+async function getFreeAiReply(prompt) {
+  const providers = [];
+  if (GEMINI_API_KEY) providers.push(['Gemini', () => callGemini(prompt)]);
+  if (GROQ_API_KEY) providers.push(['Groq', () => callOpenAICompatible({
+    provider: 'Groq', url: 'https://api.groq.com/openai/v1/chat/completions',
+    key: GROQ_API_KEY, model: GROQ_MODEL, prompt
+  })]);
+  if (OPENROUTER_API_KEY) providers.push(['OpenRouter', () => callOpenAICompatible({
+    provider: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions',
+    key: OPENROUTER_API_KEY, model: OPENROUTER_MODEL, prompt,
+    headers: { 'HTTP-Referer': 'https://andoza-tayyorlash.onrender.com', 'X-Title': 'TikuvCAD' }
+  })]);
+  if (!providers.length) throw new Error('Bepul AI kalitlari sozlanmagan. Render Environment ga GEMINI_API_KEY, GROQ_API_KEY yoki OPENROUTER_API_KEY kiriting.');
+  const errors = [];
+  for (const [name, call] of providers) {
+    try {
+      const raw = await call();
+      console.log('[AI] provider=' + name + ' status=success');
+      return { raw, provider: name };
+    } catch (error) {
+      const detail = String(error.message || error).slice(0, 240);
+      console.warn('[AI] provider=' + name + ' failed: ' + detail);
+      errors.push(detail);
+    }
+  }
+  throw new Error('Barcha bepul AI xizmatlari hozir javob bermadi: ' + errors.join(' | '));
+}
+
 const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin;
   const pathname = req.url.split('?')[0];
@@ -100,8 +173,12 @@ const server = http.createServer(async (req, res) => {
       ok: true,
       service: 'TikuvCAD AI proxy',
       appTokenConfigured: Boolean(APP_API_TOKEN),
-      openAiApiKeyConfigured: Boolean(OPENAI_API_KEY),
-      model: OPENAI_MODEL,
+      freeProvidersConfigured: {
+        gemini: Boolean(GEMINI_API_KEY),
+        groq: Boolean(GROQ_API_KEY),
+        openrouter: Boolean(OPENROUTER_API_KEY)
+      },
+      providerOrder: ['Gemini', 'Groq', 'OpenRouter'],
       revision: process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT || 'unknown'
     }, origin);
   }
@@ -120,7 +197,7 @@ const server = http.createServer(async (req, res) => {
     return send(res, 401, { error: APP_API_TOKEN ? 'Ilovaga kiritilgan token Render dagi APP_API_TOKEN bilan mos emas. Ikkala qiymat aynan bir xil bo‘lishi kerak.' : 'Render serverida APP_API_TOKEN sozlanmagan.' }, origin);
   }
   if (isRateLimited(req.socket.remoteAddress || 'unknown')) return send(res, 429, { error: 'So‘rovlar limiti tugadi. Bir daqiqadan keyin qayta urinib ko‘ring.' }, origin);
-  if (!OPENAI_API_KEY) return send(res, 503, { error: 'Serverda OPENAI_API_KEY sozlanmagan' }, origin);
+  if (!GEMINI_API_KEY && !GROQ_API_KEY && !OPENROUTER_API_KEY) return send(res, 503, { error: 'Render serverida bepul AI kalitlaridan kamida bittasi sozlanmagan (GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY).' }, origin);
 
   try {
     const body = await readBody(req);
@@ -145,35 +222,10 @@ const server = http.createServer(async (req, res) => {
       `Foydalanuvchi buyruği: ${message}`
     ].join('\n\n');
 
-    const apiResponse = await fetch('https://api.openai.com/v1/responses', {
-      signal: AbortSignal.timeout(45_000),
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${OPENAI_API_KEY}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        model: OPENAI_MODEL,
-        input: prompt,
-        text: {
-          format: {
-            type: 'json_schema',
-            name: 'tikuvcad_assistant_reply',
-            strict: true,
-            schema
-          }
-        }
-      })
-    });
-    const apiData = await apiResponse.json();
-    console.log('[AI] OpenAI response status=' + apiResponse.status);
-    if (!apiResponse.ok) {
-      const message = apiData.error?.message || `OpenAI API xatosi: ${apiResponse.status}`;
-      return send(res, 502, { error: message }, origin);
-    }
+    const ai = await getFreeAiReply(prompt);
     let result;
-    try { result = JSON.parse(outputText(apiData)); }
-    catch { return send(res, 502, { error: 'AI javobini JSON shaklida o‘qib bo‘lmadi' }, origin); }
+    try { result = JSON.parse(ai.raw); }
+    catch { return send(res, 502, { error: ai.provider + ' javobini JSON shaklida o‘qib bo‘lmadi' }, origin); }
 
     // Server-side allow-list: model cannot trigger arbitrary CAD commands.
     const isKnownPresetRequest = /48/.test(message) && /(oversize|oversayz)/i.test(message) && /(kofta|bluz|shkol)/i.test(message);
@@ -191,6 +243,6 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`TikuvCAD AI proxy listening on :${PORT}`);
-  console.log(`Model: ${OPENAI_MODEL}; API key is read from server environment only.`);
+  console.log('Free AI providers configured: ' + JSON.stringify({ gemini: Boolean(GEMINI_API_KEY), groq: Boolean(GROQ_API_KEY), openrouter: Boolean(OPENROUTER_API_KEY) }));
   console.log(`Allowed origins: ${[...ALLOWED_ORIGINS].join(', ') || '(server-to-server only)'}`);
 });
