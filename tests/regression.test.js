@@ -1303,9 +1303,9 @@ console.log('Stage 84 unified AI provider selector and proxy routing: PASS');
   assert.match(proxy, /appTokenConfigured: Boolean\(APP_API_TOKEN\)/);
   assert.match(proxy, /freeProvidersConfigured/);
   assert.match(proxy, /Boolean\(GEMINI_API_KEY\)/);
-  assert.doesNotMatch(proxy, /GROQ_API_KEY|OPENROUTER_API_KEY|GROQ_MODEL|OPENROUTER_MODEL/);
-  assert.match(proxy, /providerOrder: \['Gemini'\]/);
-  assert.doesNotMatch(proxy, /Groq|OpenRouter/);
+  assert.match(proxy, /OPENROUTER_API_KEY/);
+  assert.match(proxy, /providerOrder: \['Gemini', 'OpenRouter'\]/);
+  assert.match(proxy, /OpenRouter/);
   assert.ok(proxy.includes("'gemini-3.5-flash-lite'"), 'Gemini default must use the currently supported free-tier model');
   assert.match(proxy, /auth=' \+ \(authorized \? 'accepted' : 'rejected'\)/, 'logs must show auth result without printing the token');
   assert.match(proxy, /provider=Gemini status=success/, 'logs must expose Gemini provider without secrets');
@@ -1323,9 +1323,9 @@ console.log('Stage 76 AI health diagnostics, safe auth logs and token validation
   const proxy = fs.readFileSync('server/ai-proxy.mjs', 'utf8');
   assert.match(proxy, /if \(!GEMINI_API_KEY\) throw new Error/);
   assert.match(proxy, /return \{ raw, provider: 'Gemini' \}/);
-  assert.match(proxy, /freeProvidersConfigured: \{ gemini: Boolean\(GEMINI_API_KEY\) \}/);
+  assert.match(proxy, /freeProvidersConfigured: \{ gemini: Boolean\(GEMINI_API_KEY\), openrouter: Boolean\(OPENROUTER_API_KEY\) \}/);
   assert.match(proxy, /providerOrder: \['Gemini'\]/);
-  assert.doesNotMatch(proxy, /GROQ_API_KEY|OPENROUTER_API_KEY|api\\.groq\\.com|openrouter\\.ai/);
+  assert.match(proxy, /openrouter\\.ai/);
 }
 
 console.log('Stage 77 Gemini-only AI provider configuration: PASS');
