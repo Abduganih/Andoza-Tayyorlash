@@ -1271,7 +1271,7 @@ console.log('Stage 75 AI proxy hardening, session-only token and Android asset s
   assert.doesNotMatch(proxy, /Groq|OpenRouter/);
   assert.ok(proxy.includes("'gemini-3.5-flash-lite'"), 'Gemini default must use the currently supported free-tier model');
   assert.match(proxy, /auth=' \+ \(authorized \? 'accepted' : 'rejected'\)/, 'logs must show auth result without printing the token');
-  assert.match(proxy, /provider=' \+ name \+ ' status=success/, 'logs must expose selected provider without secrets');
+  assert.match(proxy, /provider=Gemini status=success/, 'logs must expose Gemini provider without secrets');
   assert.ok(proxy.includes("authorization.replace(/^Bearer\\s+/i, '')"), 'Bearer prefix must be stripped using whitespace matching');
   assert.ok(!proxy.includes("authorization.replace(/^Bearer\\\\s+/i, '')"), 'Bearer regex must not match a literal backslash');
   assert.match(app, /if\(!token\)/, 'empty token must be caught before sending');
