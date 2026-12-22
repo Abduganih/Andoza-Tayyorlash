@@ -11,7 +11,11 @@
     ['Uzunlik', 'Mahsulot uzunligi', 'Di'], ['Yeng', 'Yeng uzunligi', 'Dr'],
     ['Bilak', 'Bilak yarim aylana', 'Oz'], ['YuqoriQol', 'Yuqori qo‘l yarim aylanasi', 'Yuqori qo‘l'],
     ['YuqoriQolQoshimcha', 'Yuqori qo‘l uchun erkinlik', 'sm'], ['YengYigimOld', 'Old yeng boshi yig‘imi', 'sm'], ['YengYigimOrqa', 'Orqa yeng boshi yig‘imi', 'sm'], ['YengTirsakVitochka', 'Yeng tirsak vitochkasi (0 = o‘chiq)', 'sm'], ['YoqaK', 'Yoqa kengligi', 'Shq'],
-    ['ManjB', 'Manjet balandligi', 'Vm'], ['Tugma', 'Tugma haqi (ustma-ust)', 'Th']
+    ['ManjB', 'Manjet balandligi', 'Vm'], ['Tugma', 'Tugma haqi (ustma-ust)', 'Th'],
+    ['SonAylana', 'Son aylanasi (to‘liq, shim uchun)', 'sm', 'optional'],
+    ['TizzaAylana', 'Tizza aylanasi (to‘liq, shim uchun)', 'sm', 'optional'],
+    ['PochaAylana', 'Pocha aylanasi (to‘liq, shim uchun)', 'sm', 'optional'],
+    ['IchkiUzunlik', 'Shim ichki uzunligi (qadam)', 'sm', 'optional']
   ];
   var DEFAULTS = {
     ayol:{Sg:46,St:36,Sb:50,Boyin:18,Shp:13.5,Shg:17.5,KokrakKengligi:17.5,Dts:40,Dtp:43,Bal:19,Otir:28,Uzunlik:100,Yeng:58,Bilak:9,YuqoriQol:16,YuqoriQolQoshimcha:2,YengYigimOld:0,YengYigimOrqa:0,YengTirsakVitochka:0,YoqaK:4.5,ManjB:6,Tugma:2.5},
@@ -83,16 +87,19 @@
     // Otir — o‘tirish balandligi, Uzunlik — yon uzunlik. Son/tizza/pocha qiymatlari
     // hozircha standart 48 siluetiga mos hosila; individual o‘lchov bilan almashtirilishi kerak.
     var s=new Sheet(),ease=4,hipQ=(m.Sb+ease)/2,waistQ=(m.St+2)/2;
-    var seat=Math.max(m.Otir,18),side=Math.max(m.Uzunlik,seat+38),inseam=side-seat;
+    var seat=Math.max(m.Otir,18),side=Math.max(m.Uzunlik,seat+38),inseam=m.IchkiUzunlik>0?m.IchkiUzunlik:side-seat;
+    if(inseam>=side)throw new Error('Shim ichki uzunligi yon uzunligidan kichik bo‘lishi kerak');
     var frontW=hipQ,backW=hipQ+2.2;
     var frontCrotch=hipQ*.13+1.2,backCrotch=frontCrotch+hipQ*.13+2.2;
     var kneeY=seat+inseam*.53,hemY=side;
-    var frontHem=Math.max(20,hipQ*.31),backHem=frontHem+2;
-    var frontKnee=Math.max(frontHem+1,hipQ*.34),backKnee=frontKnee+1.5;
+    var frontHem=Math.max(8,m.PochaAylana>0?m.PochaAylana/4:hipQ*.31),backHem=frontHem+1;
+    var frontKnee=Math.max(frontHem+1,m.TizzaAylana>0?m.TizzaAylana/4:hipQ*.34),backKnee=frontKnee+1;
+    var thighW=m.SonAylana>0?m.SonAylana/4:hipQ*.58;
+    if(thighW<=frontCrotch/2||frontKnee>=thighW*1.8||frontHem>=frontKnee*1.8)throw new Error('Son, tizza va pocha o‘lchovlari o‘zaro nomuvofiq; qayta tekshiring');
     var frontWaist=Math.min(frontW,waistQ),backWaist=Math.min(backW,waistQ+1.5);
     var gap=14,front=new Sheet(),back=new Sheet();
     var fx0=0,fxWaist=frontWaist,fxHip=frontW,fxCrotch=frontW+frontCrotch;
-    var fxKneeOuter=frontW*.93,fxKneeInner=fxKneeOuter-frontKnee;
+    var fxKneeOuter=thighW*.94,fxKneeInner=fxKneeOuter-frontKnee;
     var fxHemOuter=frontW*.88,fxHemInner=fxHemOuter-frontHem;
     var fd='M0,0 L'+R(fxWaist)+',0 C'+R(fxWaist+1)+',5 '+R(fxHip)+','+R(seat*.55)+' '+R(fxHip)+','+R(seat)+
       ' C'+R(fxHip+frontCrotch*.25)+','+R(seat+2)+' '+R(fxCrotch)+','+R(seat+5)+' '+R(fxCrotch)+','+R(seat+7)+
@@ -114,7 +121,7 @@
     s.merge(front,0,0);
 
     var bxWaist=backWaist,bxHip=backW,bxCrotch=backW+backCrotch;
-    var bxKneeOuter=backW*.96,bxKneeInner=bxKneeOuter-backKnee;
+    var bxKneeOuter=thighW*1.04,bxKneeInner=bxKneeOuter-backKnee;
     var bxHemOuter=backW*.91,bxHemInner=bxHemOuter-backHem;
     var bd='M0,0 L'+R(bxWaist)+',0 C'+R(bxWaist+1.5)+',5 '+R(bxHip)+','+R(seat*.48)+' '+R(bxHip)+','+R(seat)+
       ' C'+R(bxHip+backCrotch*.3)+','+R(seat+2)+' '+R(bxCrotch)+','+R(seat+6)+' '+R(bxCrotch)+','+R(seat+9)+
@@ -143,7 +150,7 @@
     s.merge(belt,0,side+13);
     calib(s,2,side+26);
     s.txt(2,side+43,'48-RAZMER AYOLLAR SHIMI · bel '+(m.St*2)+' sm · bo‘ksa '+(m.Sb*2)+' sm','ttl');
-    s.txt(2,side+48,'Yon uzunlik '+R(side)+' sm · o‘tirish '+R(seat)+' sm · chok haqi: 1 sm (alohida qo‘shiladi)','lbl');
+    s.txt(2,side+48,'Yon '+R(side)+' sm · ichki '+R(inseam)+' sm · son '+(m.SonAylana||'hosila')+' · tizza '+(m.TizzaAylana||'hosila')+' · pocha '+(m.PochaAylana||'hosila')+' sm','lbl');
     return{sheet:s,w:Math.max(backOffset+bxCrotch+4,beltLen),h:side+54};
   }
   // Old va orqa qo'l o'mizi alohida o'lchanadi; har bir yeng boshi egri chizig'i
@@ -456,7 +463,8 @@
     var errors=[],required=FIELDS.map(function(f){return f[0];});
     if(!m||typeof m!=='object')return{ok:false,errors:['O‘lchovlar kiritilmagan']};
     required.forEach(function(k){
-      var v=m[k],allowZero=k==='YuqoriQolQoshimcha'||k==='YengYigimOld'||k==='YengYigimOrqa'||k==='YengTirsakVitochka';
+      var v=m[k],optional=FIELDS.some(function(f){return f[0]===k&&f[3]==='optional';}),allowZero=k==='YuqoriQolQoshimcha'||k==='YengYigimOld'||k==='YengYigimOrqa'||k==='YengTirsakVitochka';
+      if(optional&&(v===undefined||v===null||v===''))return;
       if(typeof v!=='number'||!isFinite(v)||(allowZero?v<0:v<=0)||v>300)errors.push(k+': qiymat '+(allowZero?'0 dan':'0 dan katta')+' va 300 sm dan oshmasligi kerak');
     });
     ['Sg','St','Sb','Boyin','Shp','Shg','Bilak','YuqoriQol'].forEach(function(k){
