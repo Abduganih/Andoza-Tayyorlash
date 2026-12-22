@@ -30,15 +30,15 @@ Etakni bukib tikish,Universal,1.5
 Dazmollash,Dazmol,1.0</textarea><button class="btn" id="prodOperationCalc">Texnologik kartani hisoblash</button><div id="prodOperationResult" class="hint"></div></div></section>
 <section class="view" id="v-ai">
 <div class="card ai-chat-card">
- <div class="ai-hero">
-  <div class="ai-hero-mark">✦</div>
-  <div class="ai-hero-copy"><span class="ai-eyebrow">TIKUVCHILIK UCHUN SUN’IY INTELLEKT</span><h2>TikuvCAD AI</h2><p>Andoza, o‘lchov va tikuv texnologiyasi bo‘yicha yordamchi.</p></div>
+ <div class="ai-chat-heading">
+  <div><h2>TikuvCAD AI yordamchi</h2><p>Andoza, o‘lchov va tikuv texnologiyasi</p></div>
   <span class="ai-status" id="aiConnectionStatus">Ulanmagan</span>
  </div>
  <div class="ai-chat-log" id="aiChatLog" aria-live="polite"><div class="ai-msg assistant"><b>Assalomu alaykum!</b><br>Qanday kiyim andozasini tayyorlaymiz? Model, razmer va o‘lchovlarni yozing. Masalan: 48-razmer, uzun yengli oversize kofta.</div></div>
  <div class="ai-prompt-label"><span>YANGI XABAR</span><button class="btn ghost ai-clear" id="aiClearChat" type="button">Chatni tozalash</button></div>
  <textarea id="aiPrompt" rows="3" placeholder="Masalan: 48-razmer oversize kofta andozasini tayyorla..."></textarea>
  <div class="ai-compose-actions"><button class="btn primary" id="aiSend">➤ <span>Yuborish</span></button><button class="btn ai-quick" id="aiQuickOversize">48-razmer oversize namunasi</button></div>
+ <div class="ai-shortcuts"><button type="button" class="btn ghost" id="aiPromptKofta">Kofta andozasi</button><button type="button" class="btn ghost" id="aiPromptMeasure">O‘lchovlarni tekshirish</button></div>
  <div id="aiPatternAction" class="ai-pattern-action" hidden><b>AI taklifi</b><p id="aiPatternActionText"></p><button class="btn primary" id="aiApplyPattern">Andozani Pattern Engine’da hisobla va CADga yubor</button></div>
  <details class="ai-settings">
   <summary><span>Ulanish sozlamalari</span><small>Server manzili va maxfiy token</small></summary>
