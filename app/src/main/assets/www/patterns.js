@@ -79,13 +79,72 @@
     s.merge(panel('orqa'),0,0);s.merge(panel('old'),hw+14,0);calib(s,2,L+12);s.txt(2,L+26,'yubka · bel '+m.St+' · boʻksa '+m.Sb,'ttl');return{sheet:s,w:hw*2+14,h:L};
   }
   function shim(m){
-    var s=new Sheet(),e=4,hip=(m.Sb+e)/4,waist=(m.St+2)/4,S=Math.max(m.Otir,16),L=Math.max(m.Uzunlik*.95,S+30),stepF=hip*.22+1,stepB=stepF+hip*.14+2,hemF=Math.max(10,hip*.62),hemB=hemF+3;
-    var f=new Sheet(),cf=waist+1.5,crotchX=cf+stepF,hemIn=.6+hemF;
-    var p='M0,0 L'+R(cf)+',0 L'+R(cf)+','+R(S*.55)+' C'+R(cf+stepF*.45)+','+R(S*.78)+' '+R(crotchX-.8)+','+R(S*.9)+' '+R(crotchX)+','+R(S)+' C'+R(crotchX-.4)+','+R(S+(L-S)*.45)+' '+R(hemIn+1.2)+','+R(L-8)+' '+R(hemIn)+','+R(L)+' L.6,'+R(L)+' L0,0 Z';
-    f.path(p,'edge',{pieceName:'Shim old bo‘lak',edgeId:'TROUSER_FRONT_OUTER',edgeName:'Tashqi kontur'});f.line(cf*.5,4,cf*.5,L-12,'grain');f.path('M'+R(cf*.5)+','+R(L-12)+' l-1,2.6 l2,0 Z','grainfill');f.txt(cf*.55,L-3,'OLD','panel','middle');f.txt(.4,S+4,'yon','lbl');f.txt(crotchX-8,S-1.5,'qadam','lbl');s.merge(f,0,0);
-    var bk=new Sheet(),cfB=waist+3.5,crotchXB=cfB+stepB,hemInB=2.5+hemB;
-    var q='M0,0 L'+R(cfB)+',0 L'+R(cfB)+','+R(S*.5)+' C'+R(cfB+stepB*.5)+','+R(S*.8)+' '+R(crotchXB-1)+','+R(S*.9)+' '+R(crotchXB)+','+R(S)+' C'+R(crotchXB-.5)+','+R(S+(L-S)*.45)+' '+R(hemInB+1.4)+','+R(L-8)+' '+R(hemInB)+','+R(L)+' L2.5,'+R(L)+' L0,0 Z';
-    bk.path(q,'edge',{pieceName:'Shim orqa bo‘lak',edgeId:'TROUSER_BACK_OUTER',edgeName:'Tashqi kontur'});dart(bk,cfB*.5,0,2.4,12);bk.line(cfB*.72,4,cfB*.72,L-12,'grain');bk.path('M'+R(cfB*.72)+','+R(L-12)+' l-1,2.6 l2,0 Z','grainfill');bk.txt(cfB*.6,L-3,'ORQA','panel','middle');bk.txt(.4,S+4,'yon','lbl');s.merge(bk,crotchXB+14,0);calib(s,2,L+12);s.txt(2,L+26,'shim · bel '+m.St+' · oʻtirish '+m.Otir,'ttl');return{sheet:s,w:crotchXB*2+14,h:L};
+    // Ayollar klassik shimining boshlang‘ich konstruksiyasi. St/Sb — yarim aylana,
+    // Otir — o‘tirish balandligi, Uzunlik — yon uzunlik. Son/tizza/pocha qiymatlari
+    // hozircha standart 48 siluetiga mos hosila; individual o‘lchov bilan almashtirilishi kerak.
+    var s=new Sheet(),ease=4,hipQ=(m.Sb+ease)/2,waistQ=(m.St+2)/2;
+    var seat=Math.max(m.Otir,18),side=Math.max(m.Uzunlik,seat+38),inseam=side-seat;
+    var frontW=hipQ*.50,backW=hipQ*.50+2.2;
+    var frontCrotch=hipQ*.13+1.2,backCrotch=frontCrotch+hipQ*.13+2.2;
+    var kneeY=seat+inseam*.53,hemY=side;
+    var frontHem=Math.max(20,hipQ*.31),backHem=frontHem+2;
+    var frontKnee=Math.max(frontHem+1,hipQ*.34),backKnee=frontKnee+1.5;
+    var frontWaist=Math.min(frontW,waistQ*.48+1),backWaist=Math.min(backW,waistQ*.52+1.5);
+    var gap=14,front=new Sheet(),back=new Sheet();
+    var fx0=0,fxWaist=frontWaist,fxHip=frontW,fxCrotch=frontW+frontCrotch;
+    var fxKneeOuter=frontW*.93,fxKneeInner=fxKneeOuter-frontKnee;
+    var fxHemOuter=frontW*.88,fxHemInner=fxHemOuter-frontHem;
+    var fd='M0,0 L'+R(fxWaist)+',0 C'+R(fxWaist+1)+',5 '+R(fxHip)+','+R(seat*.55)+' '+R(fxHip)+','+R(seat)+
+      ' C'+R(fxHip+frontCrotch*.25)+','+R(seat+2)+' '+R(fxCrotch)+','+R(seat+5)+' '+R(fxCrotch)+','+R(seat+7)+
+      ' C'+R(fxCrotch-1)+','+R(seat+inseam*.25)+' '+R(fxKneeInner+1)+','+R(kneeY-5)+' '+R(fxKneeInner)+','+R(kneeY)+
+      ' L'+R(fxHemInner)+','+R(hemY)+' L'+R(fxHemOuter)+','+R(hemY)+' L'+R(fxKneeOuter)+','+R(kneeY)+
+      ' C'+R(fxKneeOuter+1)+','+R(kneeY-8)+' '+R(fxHip+1)+','+R(seat+8)+' '+R(fxHip)+','+R(seat)+
+      ' L'+R(fxWaist)+',0 Z';
+    front.path(fd,'edge',{pieceName:'Shim old bo‘lak',edgeId:'TROUSER_FRONT_OUTER',edgeName:'Tikish konturi'});
+    front.line(fxWaist*.5,5,fxWaist*.5,side-12,'grain');
+    front.path('M'+R(fxWaist*.5)+','+R(side-12)+' l-1,2.6 l2,0 Z','grainfill');
+    front.line(0,seat,fxHip,seat,'fold');front.line(0,kneeY,fxKneeOuter,kneeY,'fold');
+    front.line(fxHemInner,hemY-1,fxHemOuter,hemY-1,'fold');
+    front.line(fxWaist*.5,seat+2,fxWaist*.5+1.2,seat+2,'notch');
+    front.txt(fxWaist*.5,side-4,'OLD BO‘LAK','panel','middle');
+    front.txt(fxHip*.48,seat-2,'BO‘KSA','lbl','middle');
+    front.txt(fxKneeOuter+1,kneeY,'TIZZA','lbl');
+    front.txt(fxHemOuter+1,hemY-2,'POCHA','lbl');
+    front.txt(fxCrotch-2,seat+11,'OLD O‘TIRISH','lbl','end');
+    s.merge(front,0,0);
+
+    var bxWaist=backWaist,bxHip=backW,bxCrotch=backW+backCrotch;
+    var bxKneeOuter=backW*.96,bxKneeInner=bxKneeOuter-backKnee;
+    var bxHemOuter=backW*.91,bxHemInner=bxHemOuter-backHem;
+    var bd='M0,0 L'+R(bxWaist)+',0 C'+R(bxWaist+1.5)+',5 '+R(bxHip)+','+R(seat*.48)+' '+R(bxHip)+','+R(seat)+
+      ' C'+R(bxHip+backCrotch*.3)+','+R(seat+2)+' '+R(bxCrotch)+','+R(seat+6)+' '+R(bxCrotch)+','+R(seat+9)+
+      ' C'+R(bxCrotch-1)+','+R(seat+inseam*.28)+' '+R(bxKneeInner+1)+','+R(kneeY-5)+' '+R(bxKneeInner)+','+R(kneeY)+
+      ' L'+R(bxHemInner)+','+R(hemY)+' L'+R(bxHemOuter)+','+R(hemY)+' L'+R(bxKneeOuter)+','+R(kneeY)+
+      ' C'+R(bxKneeOuter+1)+','+R(kneeY-8)+' '+R(bxHip+1)+','+R(seat+8)+' '+R(bxHip)+','+R(seat)+
+      ' L'+R(bxWaist)+',0 Z';
+    back.path(bd,'edge',{pieceName:'Shim orqa bo‘lak',edgeId:'TROUSER_BACK_OUTER',edgeName:'Tikish konturi'});
+    dart(back,bxWaist*.56,0,2.8,11);
+    back.line(bxWaist*.72,5,bxWaist*.72,side-12,'grain');
+    back.path('M'+R(bxWaist*.72)+','+R(side-12)+' l-1,2.6 l2,0 Z','grainfill');
+    back.line(0,seat,bxHip,seat,'fold');back.line(0,kneeY,bxKneeOuter,kneeY,'fold');
+    back.line(bxHemInner,hemY-1,bxHemOuter,hemY-1,'fold');
+    back.txt(bxWaist*.52,side-4,'ORQA BO‘LAK','panel','middle');
+    back.txt(bxHip*.48,seat-2,'BO‘KSA','lbl','middle');
+    back.txt(bxCrotch-2,seat+13,'ORQA O‘TIRISH','lbl','end');
+    var backOffset=frontW+frontCrotch+gap;
+    s.merge(back,backOffset,0);
+
+    // Belbog‘ alohida detal: uzunligi bel aylanasi + 3 sm ulash/ustma-ust zaxira.
+    var belt=new Sheet(),beltLen=m.St*2+3,beltH=7;
+    belt.path('M0,0 L'+R(beltLen)+',0 L'+R(beltLen)+','+R(beltH)+' L0,'+R(beltH)+' Z','edge',
+      {pieceName:'Shim belbog‘i',edgeId:'TROUSER_WAISTBAND_OUTER',edgeName:'Belbog‘ konturi'});
+    belt.line(0,beltH/2,beltLen,beltH/2,'fold');
+    belt.txt(beltLen/2,beltH/2-1,'BELBOG‘ · 2 QAVAT','panel','middle');
+    s.merge(belt,0,side+13);
+    calib(s,2,side+26);
+    s.txt(2,side+43,'48-RAZMER AYOLLAR SHIMI · bel '+(m.St*2)+' sm · bo‘ksa '+(m.Sb*2)+' sm','ttl');
+    s.txt(2,side+48,'Yon uzunlik '+R(side)+' sm · o‘tirish '+R(seat)+' sm · chok haqi: 1 sm (alohida qo‘shiladi)','lbl');
+    return{sheet:s,w:Math.max(backOffset+bxCrotch+4,beltLen),h:side+54};
   }
   // Old va orqa qo'l o'mizi alohida o'lchanadi; har bir yeng boshi egri chizig'i
   // o'zining chok uzunligiga moslab kubik Bezier sifatida quriladi.
