@@ -30,16 +30,28 @@ Etakni bukib tikish,Universal,1.5
 Dazmollash,Dazmol,1.0</textarea><button class="btn" id="prodOperationCalc">Texnologik kartani hisoblash</button><div id="prodOperationResult" class="hint"></div></div></section>
 <section class="view" id="v-ai">
 <div class="card ai-chat-card">
- <div class="ai-chat-title"><div><h2>TikuvCAD AI Konstruktor</h2><p class="hint">ChatGPT API orqali modelni tushunish; chizma geometriyasini TikuvCAD Pattern Engine hisoblaydi.</p></div><span class="ai-status" id="aiConnectionStatus">Server ulanmagan</span></div>
- <label>AI server manzili<input id="aiEndpoint" type="url" placeholder="https://andoza-tayyorlash.onrender.com/api/tikuvcad/assistant" autocomplete="url"></label>
- <label>Ilova ulanish tokeni<input id="aiAppToken" type="password" placeholder="Renderdagi TIKUVCAD_APP_TOKEN qiymati" autocomplete="off"></label>
- <div class="ai-chat-log" id="aiChatLog" aria-live="polite"><div class="ai-msg assistant">Assalomu alaykum. Kiyim modelini va razmerini yozing. Masalan: “Qizlar uchun oq oversize shkolniy kofta, 48-razmer, uzun yengli”.</div></div>
- <label>Buyruq<textarea id="aiPrompt" rows="3" placeholder="Masalan: 48-razmer oversize shkolniy kofta andozasini tayyorla..."></textarea></label>
- <div class="row wrap"><button class="btn primary" id="aiSend">AI ga yuborish</button><button class="btn" id="aiQuickOversize">48 oversize namunaviy chizmasi</button><button class="btn ghost" id="aiClearChat">Chatni tozalash</button></div>
- <div id="aiPatternAction" class="ai-pattern-action" hidden><b>AI taklifi:</b><p id="aiPatternActionText"></p><button class="btn primary" id="aiApplyPattern">Andozani Pattern Engine’da hisobla va CADga yubor</button></div>
- <p class="hint">Xavfsizlik: OpenAI API kaliti APK ichiga kiritilmaydi. U faqat serverda saqlanadi. Server javobi avtomatik ravishda bichishga ruxsat bermaydi — andozani tekshirib, maketda sinash kerak.</p>
+ <div class="ai-hero">
+  <div class="ai-hero-mark">✦</div>
+  <div class="ai-hero-copy"><span class="ai-eyebrow">TIKUVCHILIK UCHUN SUN’IY INTELLEKT</span><h2>TikuvCAD AI</h2><p>Andoza, o‘lchov va tikuv texnologiyasi bo‘yicha yordamchi.</p></div>
+  <span class="ai-status" id="aiConnectionStatus">Ulanmagan</span>
+ </div>
+ <div class="ai-chat-log" id="aiChatLog" aria-live="polite"><div class="ai-msg assistant"><b>Assalomu alaykum!</b><br>Qanday kiyim andozasini tayyorlaymiz? Model, razmer va o‘lchovlarni yozing. Masalan: 48-razmer, uzun yengli oversize kofta.</div></div>
+ <div class="ai-prompt-label"><span>YANGI XABAR</span><button class="btn ghost ai-clear" id="aiClearChat" type="button">Chatni tozalash</button></div>
+ <textarea id="aiPrompt" rows="3" placeholder="Masalan: 48-razmer oversize kofta andozasini tayyorla..."></textarea>
+ <div class="ai-compose-actions"><button class="btn primary" id="aiSend">➤ <span>Yuborish</span></button><button class="btn ai-quick" id="aiQuickOversize">48-razmer oversize namunasi</button></div>
+ <div id="aiPatternAction" class="ai-pattern-action" hidden><b>AI taklifi</b><p id="aiPatternActionText"></p><button class="btn primary" id="aiApplyPattern">Andozani Pattern Engine’da hisobla va CADga yubor</button></div>
+ <details class="ai-settings">
+  <summary><span>Ulanish sozlamalari</span><small>Server manzili va maxfiy token</small></summary>
+  <div class="ai-settings-body">
+   <label>AI server manzili<input id="aiEndpoint" type="url" placeholder="https://andoza-tayyorlash.onrender.com/api/tikuvcad/assistant" autocomplete="url"></label>
+   <label>Ilova ulanish tokeni<input id="aiAppToken" type="password" placeholder="Renderdagi APP_API_TOKEN qiymati" autocomplete="off"></label>
+   <p>OpenAI API kaliti faqat serverda saqlanadi. Ilova tokeni telefon xotirasiga yozilmaydi.</p>
+  </div>
+ </details>
+ <p class="ai-safety-note">AI tavsiyasi avtomatik bichishga ruxsat bermaydi. Andozani CAD oynasida tekshirib, maketda sinang.</p>
 </div>
-<div class="card"><h2>AI yordamchilar</h2><p class="hint">Ilovada AI hisobi saqlanmaydi va toʻlov talab qilinmaydi — har bir tugma rasmiy bepul veb-versiyani brauzerda ochadi. Hisobingizga oʻzingiz kirasiz.</p><div class="aiList" id="aiList"></div></div><div class="card note"><h3>Tashqi AI xizmatlari</h3><p>Yuqoridagi ichki konstruktor alohida server va OpenAI API kalitini talab qiladi. Boshqa AI xizmatlari rasmiy sayt orqali ochiladi.</p></div></section>
+<div class="card"><h2>AI yordamchilar</h2><p class="hint">Qo‘shimcha AI xizmatlarini rasmiy saytlar orqali oching.</p><div class="aiList" id="aiList"></div></div>
+</section>
 <section class="view" id="v-share"><div class="card"><h2>Ustaxona bilan aloqa</h2><p class="hint">Telegram va WhatsApp ilova ichiga qurilmaydi (bu ularning rasmiy ilovalari). Quyidagi tugmalar ularni ochadi yoki andozani toʻgʻridan-toʻgʻri suhbatga yuboradi.</p><div class="row wrap"><button class="btn tg" id="btnTg">✈️ Telegram</button><button class="btn wa" id="btnWa">💬 WhatsApp</button><button class="btn" id="btnNativeShare">📤 Boshqa ilova</button></div></div>
 <div class="card"><h2>Raqamlar</h2><label class="fl">Telefon (xalqaro format)<input id="phone" type="tel" value="998" inputmode="tel"></label><div class="row wrap"><button class="btn ghost" id="btnWaPhone">WhatsApp ochish</button><button class="btn ghost" id="btnTgPhone">Telegram yozish</button></div></div>
 <div class="card"><h2>Andoza xulosasi</h2><pre id="summary" class="summary"></pre><button class="btn ghost" id="btnCopy">Nusxalash</button></div></section>
