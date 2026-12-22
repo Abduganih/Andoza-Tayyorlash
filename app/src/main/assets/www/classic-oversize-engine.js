@@ -31,8 +31,8 @@ Sheet.prototype.line=function(a,b,cls){this.p.push('<line x1="'+(a.x/10).toFixed
 Sheet.prototype.text=function(x,y,s,cls){this.t.push('<text x="'+(x/10).toFixed(2)+'" y="'+(y/10).toFixed(2)+'" class="'+(cls||'lbl')+'">'+s+'</text>');this.bounds([p(x,y)]);};
 function allowances(points,fn){return points.map(function(q,i){return fn(i,points.length);});}
 function bodyPiece(m,front,layoutX){
- var bust=(m.bust+m.bustEase)/4,waist=(m.waist+m.waistEase)/4,hip=(m.hip+m.hipEase)/4;
- var underY=m.armDepth,waistY=420,hipY=580,hemY=m.length*10;
+ var bust=(m.bust+m.bustEase)/4*10,waist=(m.waist+m.waistEase)/4*10,hip=(m.hip+m.hipEase)/4*10;
+ var underY=m.armDepth,waistY=415,hipY=580,hemY=m.length;
  var neckW=75,neckDepth=front?85:22,shoulder=p(130,35);
  var neck=sample(p(0,neckDepth),p(20,neckDepth*.25),p(48,0),p(neckW,0),24);
  var armStart=shoulder,armEnd=p(bust,underY);
@@ -79,7 +79,7 @@ function build(input){
  var sleeveW=m.upperArm+m.upperArmEase,capH=Math.max(115,m.armDepth*.58);
  var capFront=fitCap(sleeveW,capH,front.armLength+8,'front'),capBack=fitCap(sleeveW,capH,back.armLength+12,'back');
  var wristW=m.wrist+m.wristEase,sideY=m.sleeveLength*10;
- var sleevePts=[p(0,sideY),p(0,capH*10)];
+ var sleevePts=[p(0,sideY),p(0,capH)];
  var fcurve=sample(capFront.p0,capFront.p1,capFront.p2,capFront.p3,36);append(sleevePts,fcurve);
  var bcurve=sample(capBack.p3,capBack.p2,capBack.p1,capBack.p0,36);append(sleevePts,bcurve);
  sleevePts.push(p(sleeveW,sideY));
@@ -103,14 +103,14 @@ function build(input){
  var cuffData=s.addPiece(cuffPts,[m.seam,m.seam,m.seam,m.seam],'MANJET · 2 dona',sleeveX,sideY+120,{id:'CLASSIC_OVERSIZE_CUFF',allowance:m.seam});
  s.line(p(sleeveX+20,sideY+120+cuffHeight/2),p(sleeveX+cuffLength-20,sideY+120+cuffHeight/2),'fold');
  // Separate button placket; cut two mirrored strips.
- var placketW=65,placketH=m.length*10;
+ var placketW=65,placketH=m.length;
  var placketPts=[p(0,0),p(placketW,0),p(placketW,placketH),p(0,placketH)];
  var placketData=s.addPiece(placketPts,[m.seam,m.seam,m.seam,m.seam],'OLD PLANKA · 2 dona',backX,fallY+fallData.bounds.height+70,{id:'CLASSIC_OVERSIZE_PLACKET',allowance:m.seam});
  // Notches and balance marks.
  function markNotch(curve,t,dx,dy){var idx=Math.min(curve.length-1,Math.max(0,Math.round(t*(curve.length-1)))),q=curve[idx];s.line(p(dx+q.x-6,dy+q.y),p(dx+q.x+6,dy+q.y),'notch');}
  markNotch(front.arm,.55,0,0);markNotch(back.arm,.55,backX,0);
  // Scale reference and labels.
- var bottom=Math.max(s.y2,placketData.bounds.y+placketData.bounds.height)+50;
+ var bottom=Math.max(s.y2*10,placketData.bounds.y+placketData.bounds.height)+50;
  s.line(p(20,bottom),p(120,bottom),'seam');s.line(p(20,bottom-5),p(20,bottom+5),'seam');s.line(p(120,bottom-5),p(120,bottom+5),'seam');s.text(25,bottom+22,'10 sm nazorat chizig‘i · 1:1','lbl');
  s.text(10,bottom+48,'48-RAZMER AYOLLAR KOFTASI · KLASSIK OVERSIZE · BAZAVIY KONSTRUKSIYA','ttl');
  var report={units:'mm',baseMeasurements:{bust:m.bust,waist:m.waist,hip:m.hip},ease:{bust:m.bustEase,waist:m.waistEase,hip:m.hipEase},armholes:{front:front.armLength,back:back.armLength},sleeveCap:{front:capFront.length,back:capBack.length,frontEase:capFront.length-front.armLength,backEase:capBack.length-back.armLength},sideSeams:{front:front.sideLength,back:back.sideLength,difference:Math.abs(front.sideLength-back.sideLength)},neckline:{front:front.neckLength,back:back.neckLength,half:halfNeck,full:fullNeck},cuff:{join:cuffJoin,cutLength:cuffLength,overlap:m.buttonOverlap},pieces:[front.label,back.label,'YENG · 2 dona','YOQA STOYKA · 1 dona','QAYTARMA YOQA BARGI · 2 dona','MANJET · 2 dona','OLD PLANKA · 2 dona'],status:'draft',productionApproved:false,warnings:['48 razmer bazasi: ko‘krak 96, bel 80, bo‘ksa 104 sm deb olindi.','Oversize erkinligi alohida qo‘shildi: ko‘krak +20, bel +16, bo‘ksa +16 sm.','Yeng boshi qo‘ltiq o‘miziga hisobiy ravishda moslandi; maketda tekshirish shart.','Yoqa egri chizig‘i dastlabki geometriya; stoyka va bargni bo‘yinga maketda moslang.','Chok haqi kesish konturiga offset qilindi. Buklama qirrasi orqa bo‘lakda 0 mm.','Bu avtomatik bazaviy konstruksiya; bichishdan oldin 1:1 maket tiking va andazachi tasdiqlasin.']};
