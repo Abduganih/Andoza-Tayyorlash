@@ -30,7 +30,8 @@ Etakni bukib tikish,Universal,1.5
 Dazmollash,Dazmol,1.0</textarea><button class="btn" id="prodOperationCalc">Texnologik kartani hisoblash</button><div id="prodOperationResult" class="hint"></div></div></section>
 <section class="view" id="v-ai">
 <div class="card ai-chat-card">
- <div class="ai-chat-toolbar"><div><b>TikuvCAD AI</b><span class="ai-status" id="aiConnectionStatus">Ulanmagan</span></div><button class="btn ghost" id="aiExpandChat" type="button" aria-pressed="false">⛶ Kengaytirish</button></div>
+ <div class="ai-chat-toolbar"><div><b>TikuvCAD AI markazi</b><span class="ai-status" id="aiConnectionStatus">Ulanmagan</span></div><button class="btn ghost" id="aiExpandChat" type="button" aria-pressed="false">⛶ Kengaytirish</button></div>
+ <label class="ai-model-picker">AI model <select id="aiModel"><option value="gemini">Gemini</option><option value="chatgpt">ChatGPT</option><option value="claude">Claude</option><option value="meta">Meta AI</option><option value="copilot">Microsoft Copilot</option><option value="deepseek">DeepSeek</option><option value="grok">Grok</option><option value="perplexity">Perplexity</option></select></label>
  <div class="ai-chat-log" id="aiChatLog" role="log" aria-live="polite" aria-relevant="additions"><div class="ai-msg assistant"><b>Assalomu alaykum!</b><br>Qanday kiyim andozasini tayyorlaymiz? Model, razmer va o‘lchovlarni yozing. Masalan: 48-razmer, uzun yengli oversize kofta.</div></div>
  <div class="ai-prompt-label"><span>YANGI XABAR</span><button class="btn ghost ai-clear" id="aiClearChat" type="button">Chatni tozalash</button></div>
  <div class="ai-quick-prompts" aria-label="Tezkor buyruqlar"><button type="button" data-ai-prompt="48-razmer shim andozasini tayyorla">👖 Shim</button><button type="button" data-ai-prompt="48-razmer ayollar ko‘ylagi andozasini tayyorla">👗 Ko‘ylak</button><button type="button" data-ai-prompt="Sport kostyum: ustki qism va shim andozasini tayyorlash uchun kerakli o‘lchovlarni so‘ra">🏃 Sport kiyimi</button><button type="button" data-ai-prompt="Yeng va yoqa konstruksiyasini tayyorlash uchun o‘lchovlarni so‘ra">📐 Yeng / yoqa</button></div>
@@ -42,12 +43,12 @@ Dazmollash,Dazmol,1.0</textarea><button class="btn" id="prodOperationCalc">Texno
   <div class="ai-settings-body">
    <label>AI server manzili<input id="aiEndpoint" type="url" placeholder="https://andoza-tayyorlash.onrender.com/api/tikuvcad/assistant" autocomplete="url"></label>
    <label>Ilova ulanish tokeni<input id="aiAppToken" type="password" placeholder="Renderdagi APP_API_TOKEN qiymati" autocomplete="off"></label>
-   <p>OpenAI API kaliti faqat serverda saqlanadi. Ilova tokeni telefon xotirasiga yozilmaydi.</p>
+   <p>AI provayder kalitlari faqat serverda saqlanadi. Telefon ichiga provayder kalitlari yozilmaydi.</p>
   </div>
  </details>
  <p class="ai-safety-note">AI tavsiyasi avtomatik bichishga ruxsat bermaydi. Andozani CAD oynasida tekshirib, maketda sinang.</p>
 </div>
-<div class="card"><h2>AI yordamchilar</h2><p class="hint">Qo‘shimcha AI xizmatlarini rasmiy saytlar orqali oching.</p><div class="aiList" id="aiList"></div></div>
+
 </section>
 <section class="view" id="v-share"><div class="card"><h2>Ustaxona bilan aloqa</h2><p class="hint">Telegram va WhatsApp ilova ichiga qurilmaydi (bu ularning rasmiy ilovalari). Quyidagi tugmalar ularni ochadi yoki andozani toʻgʻridan-toʻgʻri suhbatga yuboradi.</p><div class="row wrap"><button class="btn tg" id="btnTg">✈️ Telegram</button><button class="btn wa" id="btnWa">💬 WhatsApp</button><button class="btn" id="btnNativeShare">📤 Boshqa ilova</button></div></div>
 <div class="card"><h2>Raqamlar</h2><label class="fl">Telefon (xalqaro format)<input id="phone" type="tel" value="998" inputmode="tel"></label><div class="row wrap"><button class="btn ghost" id="btnWaPhone">WhatsApp ochish</button><button class="btn ghost" id="btnTgPhone">Telegram yozish</button></div></div>
