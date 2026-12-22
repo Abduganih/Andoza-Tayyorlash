@@ -164,8 +164,8 @@ const server = http.createServer(async (req, res) => {
       'Javobni o‘zbek tilida, lotin yozuvida bering.',
       'Siz CAD geometriyasini o‘zingiz chizmaysiz. Haqiqiy koordinatalarni TikuvCAD Pattern Engine hisoblaydi.',
       'O‘lchovlar va erkinlik qo‘shimchalarini taxmin qilib, tasdiqlangan deb ko‘rsatmang. Yetishmayotgan tana o‘lchovlarini so‘rang.',
-      'Faqat mavjud 48-razmer oversize kofta namunasi aniq so‘ralganda action=apply_oversize48 bo‘lishi mumkin.',
-      'Boshqa barcha vaziyatlarda action=none bo‘lsin. Hech qachon o‘zingiz yangi action nomi yoki geometriya buyruqlari chiqarmang.',
+      'Agar foydalanuvchi 48-razmer oversize kofta andozasini tayyorlashni yoki chizishni so‘rasa, action=apply_oversize48 qaytaring va mavjud namunani CAD oynasiga joylash tugmasini bosishni ayting.',
+      'Boshqa vaziyatlarda action=none bo‘lsin. Hech qachon yangi action nomi yoki tasdiqlanmagan geometriya koordinatalarini o‘ylab topmang.',
       '48 oversize namunasi kattalar 48 razmeri uchun mavjud sinov konstruksiyasi; ishlab chiqarishdan oldin maket va chok mosligi tekshirilishi kerak.',
       `TikuvCAD joriy konteksti: ${JSON.stringify(safeContext)}`,
       `Foydalanuvchi buyruği: ${message}`
@@ -178,7 +178,17 @@ const server = http.createServer(async (req, res) => {
 
     // Server-side allow-list: model cannot trigger arbitrary CAD commands.
     const isKnownPresetRequest = /48/.test(message) && /(oversize|oversayz)/i.test(message) && /(kofta|bluz|shkol)/i.test(message);
-    if (result.action === 'apply_oversize48' && !isKnownPresetRequest) result.action = 'none';
+    // Deterministic allow-listed routing: a known preset request must expose the CAD apply action,
+    // even if the free-tier model returns explanatory prose and forgets the action field.
+    if (isKnownPresetRequest) {
+      result.action = 'apply_oversize48';
+      result.action_reason = 'Mavjud 48-razmer oversize kofta konstruksiyasini Pattern Engine hisoblab, CAD oynasiga joylaydi.';
+      if (!String(result.reply || '').trim() || /koordinatalarni.*berolmayman|json.*berolmayman/i.test(String(result.reply))) {
+        result.reply = '48-razmer oversize kofta uchun mavjud namunaviy konstruksiya topildi. Uni CAD oynasiga joylash uchun quyidagi tugmani bosing. Bu sinov namunasi; bichishdan oldin o‘lchov va chok mosligini tekshiring.';
+      }
+    } else if (result.action === 'apply_oversize48') {
+      result.action = 'none';
+    }
     return send(res, 200, {
       reply: String(result.reply || '').slice(0, 4000),
       action: result.action === 'apply_oversize48' ? result.action : 'none',
