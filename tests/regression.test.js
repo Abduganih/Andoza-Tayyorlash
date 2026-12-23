@@ -1498,3 +1498,39 @@ console.log('Stage 83 women trouser construction detail regression: PASS');
  assert.throws(()=>engine.buildSizeSeries({}, {sizes:['56']}),/Noma’lum razmer/);
 }
 console.log('Stage 87 provisional 48-base 42–54 measurement-driven size rebuild: PASS');
+
+ 
+// Stage 88: unified garment production pipeline — construction, seam audit, grading, marker and 1:1 exports.
+{
+ const PP=require('../assets/garment-production-pipeline.js');
+ const source=[{id:'FRONT_A',name:'Old bo‘lak',category:'front',quantity:2,seamAllowanceMm:5,
+  outline:[{x:0,y:0},{x:100,y:0},{x:100,y:160},{x:0,y:160}],
+  vertexRules:{v0:{x:{bust:.5}},v1:{x:{bust:.5}},v2:{x:{bust:.5}},v3:{x:{bust:.5}}},
+  notches:[{anchorVertex:1,label:'Qo‘ltiq kertigi'}],
+  grainline:{a:{x:50,y:20},b:{x:50,y:140}}}];
+ const built=PP.construct(source);
+ assert.equal(built.units,'mm');
+ assert.equal(built.pieces.length,1);
+ assert.equal(built.pieces[0].cutline.length,4);
+ assert.equal(built.pieces[0].notches.length,1);
+ const qc=PP.audit(built.pieces);
+ assert.equal(qc.ready,true);
+ const graded=PP.grade(built.pieces,{bust:90},[
+  {name:'44',measurements:{bust:90}},
+  {name:'46',measurements:{bust:94}},
+  {name:'48',measurements:{bust:98}}
+ ]);
+ assert.equal(graded.sizes.length,3);
+ assert.ok(graded.sizes[2].pieces[0].outline[0].x>graded.sizes[0].pieces[0].outline[0].x);
+ const marker=PP.marker(built.pieces,150,{gap:5,step:10,maxLength:500,angleStep:90});
+ assert.equal(marker.placed.length,2);
+ assert.ok(marker.length>0);
+ const dxf=PP.exportDxf(built.pieces);
+ assert.match(dxf,/\$INSUNITS/);
+ assert.match(dxf,/CUT/);
+ const pdf=PP.exportPdf(built.pieces,{pageWidthCm:19,pageHeightCm:27.7,overlapCm:.5});
+ assert.match(pdf.pdf,/^%PDF-1\.4/);
+ assert.equal(pdf.scale,'1:1');
+ assert.ok(pdf.plan.tiles.length>=1);
+}
+console.log('Stage 88 unified garment production pipeline: PASS');
