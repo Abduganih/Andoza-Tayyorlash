@@ -36,7 +36,7 @@ function renderSleeveFit(){
    var draft=TC.buildSVG('oversize',state.m),q=draft.report;
    if(!q)throw new Error('Konstruksiya hisoboti mavjud emas');
    var cm=function(v){return rd(v/10);};
-   html+='<h4>Klassik oversize — konstruktiv nazorat</h4><div class="grid"><div><b>Ko‘krak / bel / bo‘ksa</b><br>'+cm(q.baseMeasurements.bust)+' / '+cm(q.baseMeasurements.waist)+' / '+cm(q.baseMeasurements.hip)+' sm</div><div><b>Erkinlik qo‘shimchasi</b><br>+'+cm(q.ease.bust)+' / +'+cm(q.ease.waist)+' / +'+cm(q.ease.hip)+' sm</div>';
+   html+='<h4>Klassik oversize — konstruktiv nazorat</h4><div class="grid"><div><b>Ko‘krak / bel / bo‘ksa</b><br>'+rd(q.baseMeasurements.bust)+' / '+rd(q.baseMeasurements.waist)+' / '+rd(q.baseMeasurements.hip)+' sm</div><div><b>Erkinlik qo‘shimchasi</b><br>+'+rd(q.ease.bust)+' / +'+rd(q.ease.waist)+' / +'+rd(q.ease.hip)+' sm</div>';
    html+='<div><b>Old qo‘l o‘mizi</b><br>'+cm(q.armholes.front)+' sm</div><div><b>Orqa qo‘l o‘mizi</b><br>'+cm(q.armholes.back)+' sm</div>';
    html+='<div><b>Old yeng boshi</b><br>'+cm(q.sleeveCap.front)+' sm</div><div><b>Orqa yeng boshi</b><br>'+cm(q.sleeveCap.back)+' sm</div>';
    html+='<div><b>Old yeng yig‘imi</b><br>'+cm(q.sleeveCap.frontEase)+' sm</div><div><b>Orqa yeng yig‘imi</b><br>'+cm(q.sleeveCap.backEase)+' sm</div>';
