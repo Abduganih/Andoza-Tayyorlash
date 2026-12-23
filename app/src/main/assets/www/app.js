@@ -235,6 +235,59 @@ function initAIChat(){if(!$('aiSend'))return;try{$('aiEndpoint').value=localStor
  $('aiExpandChat').addEventListener('click',function(){var on=$('v-ai').querySelector('.ai-chat-card').classList.toggle('ai-expanded');this.setAttribute('aria-pressed',String(on));this.textContent=on?'⤢ Oddiy ko‘rinish':'⛶ Kengaytirish';});
  $('aiPrompt').addEventListener('input',function(){this.style.height='auto';this.style.height=Math.min(this.scrollHeight,150)+'px';});
 }
+
+function initGarmentProductionEngine(){
+ var run=$('garmentRunGrade'),out=$('garmentGradeResult');
+ if(!run||!out)return;
+ function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+ function mm(v,fallback){var n=Number(v);return Number.isFinite(n)&&n>0?n*fallback:undefined;}
+ run.addEventListener('click',function(){
+  try{
+   var E=window.TikuvCADClassicOversize;
+   if(!E||typeof E.buildSizeSeries!=='function')throw Error('Garment Detail Engine yuklanmagan');
+   var m=state.m||TC.DEFAULTS.ayol;
+   var base={
+    bust:mm(m.Sg,20)||960,waist:mm(m.St,20)||800,hip:mm(m.Sb,20)||1040,
+    bustEase:200,waistEase:160,hipEase:160,
+    shoulder:mm(m.Shp,10)||130,shoulderDrop:35,armDepth:mm(m.Bal,10)||230,
+    frontWaistLength:mm(m.Dtp,10)||430,backWaistLength:mm(m.Dts,10)||400,
+    length:mm(m.Uzunlik,10)||650,sleeveLength:mm(m.Yeng,10)||600,
+    upperArm:mm(m.YuqoriQol,20)||320,upperArmEase:mm(m.YuqoriQolQoshimcha,10)||20,
+    wrist:mm(m.Bilak,20)||180,wristEase:20,
+    neckWidth:Math.max(55,Math.min(95,(Number(m.Boyin)||18)*4.2)),
+    frontNeckDepth:85,backNeckDepth:22,standHeight:35,
+    collarWidth:65,cuffFinished:mm(m.ManjB,10)||60,
+    buttonOverlap:mm(m.Tugma,10)||25,seam:10,hem:30
+   };
+   var sizes=E.buildSizeSeries(base,{sizes:['42','44','46','48','50','52','54']});
+   var allPass=sizes.every(function(s){return s.report.fitChecks&&s.report.fitChecks.passed;});
+   var html='<p><b>7 razmer qayta konstruksiya qilindi.</b> Bazaviy o‘lchovlar mm da; joriy kiritilgan o‘lchovlardan olindi.</p>';
+   html+='<div class="table-wrap"><table><thead><tr><th>Razmer</th><th>Ko‘krak</th><th>Old/orqa yon chok</th><th>Yoqa</th><th>Manjet</th><th>Offset</th><th>Holat</th></tr></thead><tbody>';
+   sizes.forEach(function(s){
+    var r=s.report,f=r.fitChecks||{},ok=!!f.passed;
+    html+='<tr><td><b>'+esc(s.sizeName)+'</b></td><td>'+r.baseMeasurements.bust+' mm</td><td>'+r.sideSeams.difference.toFixed(1)+' mm</td><td>'+r.collar.standToFallDifference.toFixed(1)+' mm</td><td>'+r.wrist.difference.toFixed(1)+' mm</td><td>'+(f.offsetStable?'OK':'Tekshir')+'</td><td>'+(ok?'Matematik tekshiruvdan o‘tdi':'Ogohlantirish')+'</td></tr>';
+   });
+   html+='</tbody></table></div>';
+   html+='<h4>Har bir razmerdagi detallar</h4>';
+   sizes.forEach(function(s){
+    html+='<details><summary>'+esc(s.sizeName)+' razmer · '+s.report.pieceDimensions.length+' detal</summary><ul>';
+    s.report.pieceDimensions.forEach(function(p){html+='<li>'+esc(p.name)+' — '+p.width.toFixed(1)+' × '+p.height.toFixed(1)+' mm · '+p.quantity+' dona · chok '+p.seamAllowance+' mm</li>';});
+    html+='</ul><p>'+s.report.warnings.map(esc).join('<br>')+'</p></details>';
+   });
+   html+='<p><b>Natija:</b> '+(allPass?'Barcha matematik fit-checklar o‘tdi.':'Kamida bitta fit-check ogohlantirish berdi.')+'</p>';
+   html+='<p class="hint">Bu 42–54 sinov gradatsiyasi: 48 bazadan har ikki razmerda tana aylanalari ±40 mm o‘zgaradi. Ishlab chiqarishdan oldin korxona razmer jadvali, maket va tikuv sinovi bilan tasdiqlang.</p>';
+   out.innerHTML=html;
+   out.dataset.result=JSON.stringify(sizes.map(function(s){return{name:s.sizeName,measurements:s.sizeMeasurements,fitChecks:s.report.fitChecks,pieces:s.report.pieceDimensions,warnings:s.report.warnings};}));
+   var save=$('garmentSaveReport');if(save)save.disabled=false;
+  }catch(e){out.textContent='Hisoblash xatosi: '+e.message;var save=$('garmentSaveReport');if(save)save.disabled=true;}
+ });
+ var save=$('garmentSaveReport');
+ if(save)save.addEventListener('click',function(){
+  try{var data=out.dataset.result;if(!data)throw Error('Avval 7 razmerni hisoblang');var blob=new Blob([JSON.stringify(JSON.parse(data),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='tikuvcad-shirt-42-54-production-report.json';a.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);}
+  catch(e){out.textContent='Hisobotni saqlash xatosi: '+e.message;}
+ });
+}
+
 function init(){
 if(!load())state.m=Object.assign({},TC.DEFAULTS.ayol);
 document.querySelectorAll('#typeChips .chip').forEach(function(c){c.addEventListener('click',function(){setType(c.dataset.type);});c.classList.toggle('active',c.dataset.type===state.type);});
@@ -249,7 +302,7 @@ $('btnTg').addEventListener('click',function(){openUrl(tg(digits()));});$('btnWa
 $('btnWaPhone').addEventListener('click',function(){if(!digits()){toast('Avval telefon raqamini kiriting');return;}openUrl(wa(digits()));});
 $('btnTgPhone').addEventListener('click',function(){if(!digits()){toast('Avval telefon raqamini kiriting');return;}openUrl(tg(digits()));});
 $('btnCopy').addEventListener('click',function(){copy(renderSummary());});$('btnHelp').addEventListener('click',function(){$('modal').classList.add('on');});$('btnCloseModal').addEventListener('click',function(){$('modal').classList.remove('on');});$('modal').addEventListener('click',function(e){if(e.target===$('modal'))$('modal').classList.remove('on');});
-renderAI();renderFields();renderMeasurementDictionary();initProductionPanel();initAIChat();draw();$('typeHint').textContent='Ayollar uchun namuna o‘lchovlari. Ishlatishdan oldin tanadan o‘lchab, qiymatlarni kiriting.';
+renderAI();renderFields();renderMeasurementDictionary();initProductionPanel();initGarmentProductionEngine();initAIChat();draw();$('typeHint').textContent='Ayollar uchun namuna o‘lchovlari. Ishlatishdan oldin tanadan o‘lchab, qiymatlarni kiriting.';
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
