@@ -1555,3 +1555,19 @@ console.log('Stage 88 unified garment production pipeline: PASS');
  assert.ok(seamAudit.missing.length>0);
 }
 console.log('Shirt pattern part specification: PASS');
+
+{
+ const gradedShirt=TC.buildSVG('shirt',TC.DEFAULTS.ayol);
+ assert.equal(gradedShirt.patternKey,'shirt');
+ assert.equal(gradedShirt.unit,'cm');
+ assert.match(gradedShirt.svg,/data-grade-size="42"/);
+ assert.match(gradedShirt.svg,/data-grade-size="44"/);
+ assert.match(gradedShirt.svg,/data-grade-size="46"/);
+ assert.match(gradedShirt.svg,/data-grade-size="50"/);
+ assert.match(gradedShirt.svg,/data-grade-size="52"/);
+ assert.match(gradedShirt.svg,/data-grade-size="54"/);
+ assert.match(gradedShirt.svg,/data-pattern-key="shirt"/);
+ assert.ok(gradedShirt.report&&gradedShirt.report.pieceDimensions.length===9);
+}
+console.log('Professional graded shirt SVG: PASS');
+
