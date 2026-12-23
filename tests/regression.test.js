@@ -24,7 +24,7 @@ assert.equal(classic48.report.pieceDimensions.length, 7, 'all seven cut pieces m
 assert.ok(classic48.report.pieceDimensions.every(p => Number.isFinite(p.width) && p.width > 0 && Number.isFinite(p.height) && p.height > 0 && Number.isFinite(p.seamAllowance) && p.seamAllowance > 0));
 assert.ok(Number.isFinite(classic48.report.shoulders.front) && classic48.report.shoulders.front > 0);
 assert.ok(Number.isFinite(classic48.report.collar.standTop) && Number.isFinite(classic48.report.collar.fallJoin));
-assert.ok(classic48.report.collar.standToFallDifference >= 0);
+assert.ok(classic48.report.collar.standToFallDifference <= 1, 'collar stand top and collar-fall joining edge must match within 1 mm');
 assert.ok(classic48.report.wrist.difference < 0.001, 'sleeve wrist and cuff joining lengths must match');
 assert.equal(classic48.report.pieceDimensions[0].quantity, 2, 'front bodice must be cut as a pair');
 assert.ok(classic48.report.sleeveCap.frontEase >= 7 && classic48.report.sleeveCap.frontEase <= 9);
@@ -1146,6 +1146,7 @@ console.log('Stage 66 oversize sleeve-to-cuff seam matching: PASS');
   assert.ok(fit.front.shoulder>0 && fit.back.shoulder>0);
   assert.ok(fit.front.side>0 && fit.back.side>0);
   assert.ok(fit.shoulderDifference>=0 && fit.sideDifference>=0);
+  assert.ok(fit.shoulderDifference < 0.001, 'debug shoulder audit must match the engine shoulder geometry');
   assert.equal(fit.unit,'sm');
   assert.equal(fit.tolerance,0.3);
   assert.match(fit.note,/andazachi yuritib tekshiradi/);
