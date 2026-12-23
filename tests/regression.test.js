@@ -1571,3 +1571,13 @@ console.log('Shirt pattern part specification: PASS');
 }
 console.log('Professional graded shirt SVG: PASS');
 
+
+{
+ const source=fs.readFileSync(require.resolve('../assets/app.js'),'utf8');
+ const markup=fs.readFileSync(require.resolve('../assets/index.html'),'utf8');
+ assert.match(source,/function initGarmentProductionEngine\(/,'integrated garment detail/grading UI must exist');
+ assert.match(source,/E\.buildSizeSeries\(base,\{sizes:\['42','44','46','48','50','52','54'\]\}\)/,'UI must rebuild the complete 42–54 series');
+ assert.match(markup,/id="garmentRunGrade"/,'pattern screen must expose the production grading action');
+ assert.match(markup,/id="garmentGradeResult"/,'pattern screen must expose the fit report');
+}
+console.log('Garment Detail + 42–54 grading UI integration: PASS');
