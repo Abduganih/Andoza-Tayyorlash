@@ -290,8 +290,9 @@
     var armY=Math.max(d.Bal,8),hemY=d.Uzunlik,hipDrop=18;
     function part(front){
       var waistY=front?d.Dtp:d.Dts,neckDepth=front?Math.min(neckW+2.4,10):1.9;
-      var shoulderY=.35+slope+(front?.35:0), shoulderX=d.Shp;
-      var shoulder=Math.sqrt(shoulderX*shoulderX+(shoulderY-neckDepth)*(shoulderY-neckDepth));
+      var shoulderX=d.Shp;
+      // Match the classic engine shoulder segment: neck endpoint (neckW,0) to shoulder (Shp,35 mm).
+      var shoulder=Math.sqrt(Math.pow(shoulderX-neckW,2)+Math.pow(3.5,2));
       var waistX=waist,hipY=waistY+hipDrop;
       var c1=plen(bezPts([chest,armY],[chest-.7,armY+(waistY-armY)*.48],[waist+.7,waistY-3],[waistX,waistY],600));
       var c2=plen(bezPts([waistX,waistY],[waistX+.8,waistY+6],[hip-.4,hipY-5],[hip,hipY],600));
