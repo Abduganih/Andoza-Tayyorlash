@@ -1567,7 +1567,7 @@ console.log('Shirt pattern part specification: PASS');
  assert.equal(shirtDraft.report.pieceCount,10);
  assert.equal(shirtDraft.constructionStatus,'draft');
 }
-console.log('Independent men's shirt SVG: PASS');
+console.log("Independent men's shirt SVG: PASS");
 
 {
  const M=require('../assets/mens-shirt-engine.js');
