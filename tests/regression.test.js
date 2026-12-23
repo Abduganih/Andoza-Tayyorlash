@@ -1579,8 +1579,8 @@ console.log('Professional graded shirt SVG: PASS');
  assert.match(source,/E\.buildSizeSeries\(base,\{sizes:\['42','44','46','48','50','52','54'\]\}\)/,'UI must rebuild the complete 42–54 series');
  assert.match(markup,/id="garmentRunGrade"/,'pattern screen must expose the production grading action');
  assert.match(markup,/id="garmentGradeResult"/,'pattern screen must expose the fit report');
-}
-assert.match(source,/id="garmentSendCad"/,'each generated size must be exportable into CAD');
+ assert.match(source,/id="garmentSendCad"/,'each generated size must be exportable into CAD');
  assert.match(source,/TikuvCADCAD\.importPatternSvg\(svg/,'the selected size geometry must import through the CAD workbench');
  assert.match(source,/class="edge"/,'generated SVG must preserve cut contour geometry');
  console.log('Garment Detail + 42–54 grading + CAD geometry export: PASS');
+}
