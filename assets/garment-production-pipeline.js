@@ -19,7 +19,8 @@ function normalizePiece(input,index){
  var cut=audit.points;
  var notches=(input.notches||[]).map(function(n){return{anchorVertex:Number(n.anchorVertex),angle:Number(n.angle)||0,label:String(n.label||'Kertik')};});
  notches.forEach(function(n){if(!Number.isInteger(n.anchorVertex)||n.anchorVertex<0||n.anchorVertex>=outline.length)throw new Error(id+': kertik tayanch nuqtasi noto‘g‘ri');});
- var mappedResult=G.mapNotchesToOffsetContour(notches.map(function(n){return{p:outline[n.anchorVertex],angle:n.angle,label:n.label};}),outline,cut,{maxDistance:Math.max.apply(null,allowances)+2,minSpacing:2});\n var mapped=mappedResult.notches;
+ var mappedResult=G.mapNotchesToOffsetContour(notches.map(function(n){return{p:outline[n.anchorVertex],angle:n.angle,label:n.label};}),outline,cut,{maxDistance:Math.max.apply(null,allowances)+2,minSpacing:2});
+ var mapped=mappedResult.notches;
  var grain=input.grainline?{a:copyPoint(input.grainline.a),b:copyPoint(input.grainline.b)}:null;
  if(grain&&G.distance(grain.a,grain.b)<1)throw new Error(id+': tanda chizig‘i juda qisqa');
  var quantity=Number(input.quantity==null?1:input.quantity);if(!Number.isInteger(quantity)||quantity<1||quantity>10000)throw new Error(id+': dona soni 1–10000 oralig‘ida bo‘lsin');
