@@ -19,8 +19,8 @@ Sheet.prototype.bounds=function(points){points.forEach(function(q){this.x1=Math.
 Sheet.prototype.addPiece=function(points,allowances,label,dx,dy,meta){
  var cut;try{cut=G.offsetPolygonByEdges(points,allowances,40);}catch(offsetError){var fallback=[3,2,1,.5],done=false;for(var fi=0;fi<fallback.length;fi++){try{cut=G.offsetPolygonJoin(points,fallback[fi],'round',40,12);this.offsetFallback=true;done=true;break;}catch(ignore){}}if(!done){cut=radialOffset(points,allowances,String(label).indexOf('ORQA')===0);G.validatePolygon(cut);this.offsetFallback=true;}}var move=function(a){return a.map(function(q){return p(q.x+dx,q.y+dy);});};
  var seam=move(points),outer=move(cut);
- this.p.push('<path d="'+path(outer,true)+'" class="edge" data-piece-name="'+label+'" data-edge-id="'+meta.id+'"/>');
- this.p.push('<path d="'+path(seam,true)+'" class="seam"/>');
+ this.p.push('<path d="'+path(outer,true)+'" class="edge" data-piece-name="'+label+'" data-piece-id="'+meta.id+'" data-line-role="cutline" data-edge-id="'+meta.id+'_CUT"/>');
+ this.p.push('<path d="'+path(seam,true)+'" class="seam" data-piece-name="'+label+'" data-piece-id="'+meta.id+'" data-line-role="seamline" data-edge-id="'+meta.id+'_SEAM"/>');
  this.bounds(outer);
  var b=G.bounds(outer),tx=(b.x+b.width/2)/10,ty=(b.y+b.height/2)/10;
  this.t.push('<text x="'+tx.toFixed(2)+'" y="'+ty.toFixed(2)+'" class="panel" text-anchor="middle">'+label+'</text>');
