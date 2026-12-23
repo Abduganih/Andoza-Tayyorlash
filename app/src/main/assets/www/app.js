@@ -268,6 +268,7 @@ function initGarmentProductionEngine(){
     html+='<tr><td><b>'+esc(s.sizeName)+'</b></td><td>'+r.baseMeasurements.bust+' mm</td><td>'+r.sideSeams.difference.toFixed(1)+' mm</td><td>'+r.collar.standToFallDifference.toFixed(1)+' mm</td><td>'+r.wrist.difference.toFixed(1)+' mm</td><td>'+(f.offsetStable?'OK':'Tekshir')+'</td><td>'+(ok?'Matematik tekshiruvdan o‘tdi':'Ogohlantirish')+'</td></tr>';
    });
    html+='</tbody></table></div>';
+   html+='<h4>CADga yuboriladigan razmer</h4><div class="row wrap"><select id="garmentCadSize" aria-label="CADga yuboriladigan razmer">'+sizes.map(function(s){return '<option value="'+esc(s.sizeName)+'" '+(s.sizeName==='48'?'selected':'')+'>'+esc(s.sizeName)+' razmer</option>';}).join('')+'</select><button class="btn primary" id="garmentSendCad">Tanlangan razmerni CADga yubor</button></div>';
    html+='<h4>Har bir razmerdagi detallar</h4>';
    sizes.forEach(function(s){
     html+='<details><summary>'+esc(s.sizeName)+' razmer · '+s.report.pieceDimensions.length+' detal</summary><ul>';
@@ -278,6 +279,17 @@ function initGarmentProductionEngine(){
    html+='<p class="hint">Bu 42–54 sinov gradatsiyasi: 48 bazadan har ikki razmerda tana aylanalari ±40 mm o‘zgaradi. Ishlab chiqarishdan oldin korxona razmer jadvali, maket va tikuv sinovi bilan tasdiqlang.</p>';
    out.innerHTML=html;
    out.dataset.result=JSON.stringify(sizes.map(function(s){return{name:s.sizeName,measurements:s.sizeMeasurements,fitChecks:s.report.fitChecks,pieces:s.report.pieceDimensions,warnings:s.report.warnings};}));
+   var send=$('garmentSendCad');
+   if(send)send.addEventListener('click',function(){
+    try{
+     var selected=sizes.filter(function(s){return s.sizeName===$('garmentCadSize').value;})[0];
+     if(!selected)throw Error('Razmer tanlanmadi');
+     var sh=selected.sheet,svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+(sh.x2-sh.x1)+'cm" height="'+(sh.y2-sh.y1)+'cm" viewBox="'+sh.x1+' '+sh.y1+' '+(sh.x2-sh.x1)+' '+(sh.y2-sh.y1)+'"><style>.edge{fill:none;stroke:#111;stroke-width:.25}.seam{fill:none;stroke:#2563eb;stroke-width:.18;stroke-dasharray:1 .6}.grain{stroke:#15803d;stroke-width:.25}.fold{stroke:#9333ea;stroke-width:.25;stroke-dasharray:1 .5}.center-front{stroke:#64748b;stroke-width:.2;stroke-dasharray:1 .5}.buttonhole{stroke:#dc2626;stroke-width:.25}.panel{font:4px sans-serif;fill:#111}.lbl{font:2px sans-serif;fill:#555}</style>'+sh.p.join('')+sh.t.join('')+'</svg>';
+     window.TikuvCADCAD.importPatternSvg(svg,'TikuvCAD '+selected.sizeName+' razmer — barcha detallar');
+     document.querySelector('.tab[data-view="cad"]').click();
+     toast(selected.sizeName+' razmerning barcha detali CADga yuborildi');
+    }catch(err){out.textContent='CADga yuborish xatosi: '+err.message;}
+   });
    var save=$('garmentSaveReport');if(save)save.disabled=false;
   }catch(e){out.textContent='Hisoblash xatosi: '+e.message;var save=$('garmentSaveReport');if(save)save.disabled=true;}
  });
