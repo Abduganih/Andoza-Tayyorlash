@@ -114,7 +114,7 @@ function build(input){
  var stand=curvedStrip(fullNeck+m.buttonOverlap,m.standHeight,22,'YOQA STOYKA · 2 dona','COLLAR_STAND',7);
  var standY=Math.max(frontData.bounds.height,backData.bounds.height)+80;
  var standData=s.addPiece(stand.points,stand.allowances,stand.label,0,standY,{id:stand.id,allowance:7});
- var fall=curvedStrip(fullNeck+m.buttonOverlap,m.collarWidth,35,'QAYTARMA YOQA BARGI · 2 dona','COLLAR_FALL',7);
+ var fall=curvedStrip(fullNeck+m.buttonOverlap,m.collarWidth,22*.98,'QAYTARMA YOQA BARGI · 2 dona','COLLAR_FALL',7);
  var fallY=standY+standData.bounds.height+70;
  var fallData=s.addPiece(fall.points,fall.allowances,fall.label,0,fallY,{id:fall.id,allowance:7});
  // Two-piece cuff: finished height doubled for folding; overlap is added beyond joining length.
