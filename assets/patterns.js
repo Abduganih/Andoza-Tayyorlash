@@ -370,7 +370,7 @@
     if(!window.TikuvCADClassicOversize)throw new Error('Klassik oversize konstruksiya dvigateli yuklanmagan');
     return window.TikuvCADClassicOversize.build({
       bust:m.Sg*2,waist:m.St*2,hip:m.Sb*2,
-      bustEase:20,waistEase:16,hipEase:16,shoulder:m.Shp*10,shoulderDrop:30,
+      bustEase:20,waistEase:16,hipEase:16,shoulder:m.Shp*10,shoulderDrop:35,
       frontWaistLength:m.Dtp*10,backWaistLength:m.Dts*10,
       neckWidth:(m.Boyin/3+0.6)*10,frontNeckDepth:Math.min(m.Boyin/3+3,10)*10,backNeckDepth:19,
       armDepth:(m.Bal+2)*10,length:m.Uzunlik*10,sleeveLength:m.Yeng*10,
