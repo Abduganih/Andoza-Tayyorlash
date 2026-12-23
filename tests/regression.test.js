@@ -20,7 +20,7 @@ const classic48 = engineContext.window.TikuvCADClassicOversize.build({
 });
 assert.ok(classic48.sheet.p.length >= 10, 'classic oversize engine must produce pattern contours');
 assert.ok(classic48.report.pieces.length >= 7, 'classic oversize engine must produce all named pieces');
-assert.equal(classic48.report.pieceDimensions.length, 8, 'all eight cut pieces must expose bounding dimensions');
+assert.equal(classic48.report.pieceDimensions.length, 9, 'all nine cut pieces must expose bounding dimensions');
 assert.ok(classic48.report.pieceDimensions.every(p => Number.isFinite(p.width) && p.width > 0 && Number.isFinite(p.height) && p.height > 0 && Number.isFinite(p.seamAllowance) && p.seamAllowance > 0));
 assert.ok(Number.isFinite(classic48.report.shoulders.front) && classic48.report.shoulders.front > 0);
 assert.equal(classic48.report.baseMeasurements.bust,96, 'base bust input is stored in cm');
@@ -1113,7 +1113,7 @@ console.log('Stage 54 DXF seamline layer classification and conservative pairing
   assert.match(draft.svg,/YENG/);
   assert.match(draft.svg,/QAYTARMA YOQA BARGI/);
   assert.match(draft.svg,/MANJET/);
-  assert.match(draft.svg,/ORQA YOKE CHOKI/);
+  assert.match(draft.svg,/ORQA KOKETKA/);
   assert.match(draft.svg,/KO‘KRAK CHO‘NTAGI/);
   assert.match(draft.svg,/data-line-role="cutline"/);
   assert.match(draft.svg,/data-line-role="seamline"/);
@@ -1121,6 +1121,7 @@ console.log('Stage 54 DXF seamline layer classification and conservative pairing
   assert.ok(draft.report.buttonholes.count>0);
   assert.equal(draft.report.buttonholes.spacing,90);
   assert.ok(draft.report.pieceDimensions.some(p=>p.name==='KO‘KRAK CHO‘NTAGI'&&p.quantity===1));
+ assert.ok(draft.report.pieceDimensions.some(p=>p.name==='ORQA KOKETKA'&&p.quantity===1));
   assert.ok(draft.w>50 && draft.h>100,'compact two-row pattern sheet must retain usable garment-scale dimensions');
   assert.match(draft.note,/Ko‘krak erkinligi \+20 sm/);
   const html=fs.readFileSync(require.resolve('../assets/index.html'),'utf8');
@@ -1490,6 +1491,9 @@ console.log('Stage 83 women trouser construction detail regression: PASS');
  assert.equal([series[6].sizeMeasurements.bust,series[6].sizeMeasurements.waist,series[6].sizeMeasurements.hip].join(','),'108,92,116');
  assert.ok(series.every(x=>x.report.productionApproved===false));
  assert.ok(series.every(x=>x.gradingMethod==='measurement-redraft'));
+ assert.ok(series[0].report.pieceDimensions[2].height<series[6].report.pieceDimensions[2].height,'sleeve length must grade across sizes');
+ assert.ok(series[0].report.pieceDimensions[0].width<series[6].report.pieceDimensions[0].width,'body width must grade across sizes');
+ assert.ok(series[0].gradeRules.shoulder>0&&series[6].gradeStepFrom48===3);
  assert.throws(()=>engine.buildSizeSeries({}, {sizes:['56']}),/Noma’lum razmer/);
 }
 console.log('Stage 87 provisional 48-base 42–54 measurement-driven size rebuild: PASS');
