@@ -1534,3 +1534,24 @@ console.log('Stage 87 provisional 48-base 42–54 measurement-driven size rebuil
  assert.ok(pdf.plan.tiles.length>=1);
 }
 console.log('Stage 88 unified garment production pipeline: PASS');
+
+ 
+// Shirt pattern component specification: part inventory, size set and seam topology.
+{
+ const Shirt=require('../assets/shirt-pattern-spec.js');
+ const spec=Shirt.createSpec({baseSize:48});
+ const report=Shirt.validate(spec);
+ assert.equal(report.ok,true);
+ assert.equal(report.partCount,9);
+ assert.deepEqual(spec.sizes,[42,44,46,48,50,52,54]);
+ assert.ok(spec.parts.some(p=>p.id==='back_yoke'));
+ assert.ok(spec.parts.some(p=>p.id==='placket'));
+ assert.ok(spec.parts.some(p=>p.id==='cuff'));
+ const seamAudit=Shirt.auditSeamLengths(spec,{
+  'front.shoulder':120,'back.shoulder':120,
+  'front.side':300,'back.side':300
+ },2);
+ assert.equal(seamAudit.ok,true);
+ assert.ok(seamAudit.missing.length>0);
+}
+console.log('Shirt pattern part specification: PASS');
