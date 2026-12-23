@@ -104,7 +104,9 @@ function build(input){
  var bcurve=sample(capBack.p3,capBack.p2,capBack.p1,capBack.p0,36);append(sleevePts,bcurve);
  var rightSide=sample(p(sleeveW,capH),p(sleeveW,capH+55),p(wristRight+8,sideY*.62),p(wristRight,sideY),18);append(sleevePts,rightSide);
  var sleeveAllow=allowances(sleevePts,function(i,count){return(i===count-1||i===0)?m.seam:m.seam;});
- var sleeveY=Math.max(frontData.bounds.height,backData.bounds.height)+60;\n var bodySheetWidth=backX+backData.bounds.width;\n var sleeveX=Math.max(0,(bodySheetWidth-sleeveW)/2);
+ var sleeveY=Math.max(frontData.bounds.height,backData.bounds.height)+60;
+ var bodySheetWidth=backX+backData.bounds.width;
+ var sleeveX=Math.max(0,(bodySheetWidth-sleeveW)/2);
  var sleeveData=s.addPiece(sleevePts,sleeveAllow,'YENG · 2 dona',sleeveX,sleeveY,{id:'CLASSIC_OVERSIZE_SLEEVE',allowance:m.seam});
  // Sleeve wrist line and grainline; the wrist edge equals the cuff joining edge.
  s.line(p(sleeveX+wristLeft,sleeveY+sideY),p(sleeveX+wristRight,sleeveY+sideY),'fold');
