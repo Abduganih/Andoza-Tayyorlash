@@ -1584,3 +1584,12 @@ console.log('Professional graded shirt SVG: PASS');
  assert.match(source,/class="edge"/,'generated SVG must preserve cut contour geometry');
  console.log('Garment Detail + 42–54 grading + CAD geometry export: PASS');
 }
+
+{
+ const cadSource=fs.readFileSync(require.resolve('../assets/cad-workbench.js'),'utf8');
+ const notchLines=classic48.sheet.p.filter(line=>line.indexOf('class="notch"')>=0);
+ assert.equal(notchLines.length,2,'front and back armhole balance notches must be generated');
+ assert.match(cadSource,/querySelectorAll\('line\.notch'\)/,'SVG notch marks must import as editable CAD notches');
+ assert.match(cadSource,/angle=Math\.atan2\(-dx,dy\)/,'imported notch angle must preserve the seam tangent');
+}
+console.log('Armhole notch orientation + editable CAD notch import: PASS');
