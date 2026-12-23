@@ -20,6 +20,8 @@ const classic48 = engineContext.window.TikuvCADClassicOversize.build({
 });
 assert.ok(classic48.sheet.p.length >= 10, 'classic oversize engine must produce pattern contours');
 assert.ok(classic48.report.pieces.length >= 7, 'classic oversize engine must produce all named pieces');
+assert.equal(classic48.report.pieceDimensions.length, 7, 'all seven cut pieces must expose bounding dimensions');
+assert.ok(classic48.report.pieceDimensions.every(p => Number.isFinite(p.width) && p.width > 0 && Number.isFinite(p.height) && p.height > 0 && Number.isFinite(p.seamAllowance) && p.seamAllowance > 0));
 assert.ok(classic48.report.sleeveCap.frontEase >= 7 && classic48.report.sleeveCap.frontEase <= 9);
 assert.ok(classic48.report.sleeveCap.backEase >= 11 && classic48.report.sleeveCap.backEase <= 13);
 assert.ok(classic48.report.sideSeams.difference < 8, 'front and back side seams must be balanced');
