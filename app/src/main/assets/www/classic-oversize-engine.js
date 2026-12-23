@@ -208,11 +208,18 @@ function buildSizeSeries(baseInput,options){
   if(!row)throw new Error('Noma’lum razmer: '+name);
   if(seen[row.name])throw new Error('Razmer takrorlangan: '+row.name);
   seen[row.name]=true;
-  var input=Object.assign({},baseInput||{},{bust:row.bust,waist:row.waist,hip:row.hip});
+  var source=Object.assign({},baseInput||{});
+ var step=chart.indexOf(row)-3;
+ // Incremental measurement grading around the 48 base; mm per two-size step.
+ var gradeRules={shoulder:2.5,shoulderDrop:.5,armDepth:5,frontWaistLength:3,backWaistLength:3,length:5,sleeveLength:5,upperArm:4,wrist:2,neckWidth:1,frontNeckDepth:1.5,backNeckDepth:.5,standHeight:.5,collarWidth:1,cuffFinished:.5};
+ Object.keys(gradeRules).forEach(function(key){if(Number.isFinite(Number(source[key])))source[key]=Math.max(1,Number(source[key])+step*gradeRules[key]);});
+ var input=Object.assign(source,{bust:row.bust,waist:row.waist,hip:row.hip});
   var result=build(input);
   result.sizeName=row.name;
   result.sizeMeasurements={bust:row.bust,waist:row.waist,hip:row.hip};
   result.gradingMethod='measurement-redraft';
+  result.gradeStepFrom48=step;
+  result.gradeRules=Object.assign({},gradeRules);
   result.gradingSource='Provisional size series anchored to the user-provided 48 base (96/80/104 cm); +4 cm per two-size step. Confirm against the target brand/body chart.';
   result.report.sizeName=row.name;
   result.report.gradingMethod='measurement-redraft';
