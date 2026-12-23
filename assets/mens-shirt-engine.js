@@ -36,6 +36,10 @@ function sleeveCap(x,y,halfWidth,height,frontSide){
  var curve={p0:p0,p1:p1,p2:p2,p3:p3};
  return{curve:curve,length:bezierLength(curve),height:height};
 }
+function markNotch(sheet,curve,t,count){
+ var p=bezierPoint(curve,t),a=bezierPoint(curve,Math.max(0,t-.01)),b=bezierPoint(curve,Math.min(1,t+.01)),dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
+ for(var i=0;i<count;i++){var shift=(i-(count-1)/2)*.35,ox=dx/L*shift,oy=dy/L*shift;sheet.line(p.x+ox-nx*.45,p.y+oy-ny*.45,p.x+ox+nx*.45,p.y+oy+ny*.45,'notch');}
+}
 function fitSleeveCap(x,y,halfWidth,target,maxHeight){
  var lo=.1,hi=Math.max(.2,maxHeight),best=sleeveCap(x,y,halfWidth,hi);
  for(var i=0;i<36;i++){var mid=(lo+hi)/2,q=sleeveCap(x,y,halfWidth,mid);if(q.length<target)lo=mid;else{hi=mid;best=q;}}
@@ -73,13 +77,12 @@ function build(m){
  var capBack=fitSleeveCap(crown,sy,sw/2,backArmLength+capEase,Math.min(sh*.45,armDepth*1.2));
  var fp=capFront.curve,bp=capBack.curve;
  var sleevePath='M'+d(fp.p0.x)+','+d(fp.p0.y)+' C'+d(fp.p1.x)+','+d(fp.p1.y)+' '+d(fp.p2.x)+','+d(fp.p2.y)+' '+d(fp.p3.x)+','+d(fp.p3.y)+
- ' C'+d(crown+sw*.08)+','+d(sy+capBack.height*.30)+' '+d(sx+sw-sw*.62)+','+d(sy-capBack.height*.08)+' '+d(sx+sw)+','+d(sy+capBack.height)+' L'+d(sx+sw*.88)+','+d(sy+sh)+' L'+d(sx+sw*.12)+','+d(sy+sh)+' Z';
+ ' C'+d(bp.p1.x)+','+d(bp.p1.y)+' '+d(bp.p2.x)+','+d(bp.p2.y)+' '+d(bp.p3.x)+','+d(bp.p3.y)+' L'+d(sx+sw*.88)+','+d(sy+sh)+' L'+d(sx+sw*.12)+','+d(sy+sh)+' Z';
  s.path(sleevePath,'Uzun yeng','MENS_SLEEVE','Kesish konturi');
  s.line(crown,sy+2,crown,sy+sh-2,'grain');
  s.line(sx+sw*.12,sy+sh-3,sx+sw*.88,sy+sh-3,'seam');
- var fn=bezierPoint(fp,.5),bn=bezierPoint(bp,.5);
- s.line(fn.x-.45,fn.y,fn.x+.45,fn.y,'notch');
- s.line(bn.x-.8,bn.y-.3,bn.x+.8,bn.y-.3,'notch');s.line(bn.x-.8,bn.y+.3,bn.x+.8,bn.y+.3,'notch');
+ markNotch(s,fp,.5,1);
+ markNotch(s,bp,.5,2);
  // Collar stand and collar fall.
  var cx=10,cy=yokeY+yokeH+18,collarLen=Math.max(34,neck/2+2),standH=3.5,fallH=6.5;
  s.path('M'+d(cx)+','+d(cy)+' Q'+d(cx+collarLen/2)+','+d(cy-1)+' '+d(cx+collarLen)+','+d(cy)+' L'+d(cx+collarLen)+','+d(cy+standH)+' Q'+d(cx+collarLen/2)+','+d(cy+standH+1)+' '+d(cx)+','+d(cy+standH)+' Z','Yoqa stoykasi','MENS_COLLAR_STAND','Kesish konturi');
