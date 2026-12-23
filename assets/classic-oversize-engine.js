@@ -208,7 +208,7 @@ function buildSizeSeries(baseInput,options){
   if(!row)throw new Error('Noma’lum razmer: '+name);
   if(seen[row.name])throw new Error('Razmer takrorlangan: '+row.name);
   seen[row.name]=true;
-  var source=Object.assign({},baseInput||{});
+  var source=Object.assign({shoulder:130,shoulderDrop:35,armDepth:230,frontWaistLength:430,backWaistLength:400,length:650,sleeveLength:600,upperArm:320,wrist:180,neckWidth:75,frontNeckDepth:85,backNeckDepth:22,standHeight:35,collarWidth:65,cuffFinished:60},baseInput||{});
  var step=chart.indexOf(row)-3;
  // Incremental measurement grading around the 48 base; mm per two-size step.
  var gradeRules={shoulder:2.5,shoulderDrop:.5,armDepth:5,frontWaistLength:3,backWaistLength:3,length:5,sleeveLength:5,upperArm:4,wrist:2,neckWidth:1,frontNeckDepth:1.5,backNeckDepth:.5,standHeight:.5,collarWidth:1,cuffFinished:.5};
