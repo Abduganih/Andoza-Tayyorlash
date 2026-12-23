@@ -8,7 +8,8 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const engineContext = {window:{TikuvCADGeometry:G}};
 vm.runInNewContext(fs.readFileSync(require.resolve('../assets/classic-oversize-engine.js'),'utf8'), engineContext);
-const patternContext = {window:{TikuvCADGeometry:G,TikuvCADClassicOversize:engineContext.window.TikuvCADClassicOversize}};
+const mensShirtEngine = require('../assets/mens-shirt-engine.js');
+const patternContext = {window:{TikuvCADGeometry:G,TikuvCADClassicOversize:engineContext.window.TikuvCADClassicOversize,TikuvCADMensShirt:mensShirtEngine}};
 vm.runInNewContext(fs.readFileSync(require.resolve('../assets/patterns.js'),'utf8'), patternContext);
 const TC = patternContext.window.TC;
 
