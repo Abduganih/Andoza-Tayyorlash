@@ -1109,7 +1109,8 @@ console.log('Stage 54 DXF seamline layer classification and conservative pairing
   assert.ok(Math.abs(draft.report.shoulders.front-Math.hypot(130,35))<1e-8,'shoulder seam length must use the actual shoulder drop');
   assert.equal(draft.report.fitChecks.passed, Object.values(draft.report.fitChecks).every(Boolean),'quality gate must reflect all seam-fit checks');
   assert.match(draft.svg,/OLD BO‘LAK/);
-  assert.match(draft.svg,/ORQA BO‘LAK/);
+  assert.match(draft.svg,/ORQA PASTKI BO‘LAK/);
+  assert.match(draft.svg,/ORQA KOKETKA/);
   assert.match(draft.svg,/YENG/);
   assert.match(draft.svg,/QAYTARMA YOQA BARGI/);
   assert.match(draft.svg,/MANJET/);
