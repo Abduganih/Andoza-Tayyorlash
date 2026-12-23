@@ -381,32 +381,8 @@
     });
   }
   function shirt(m){
-    if(!window.TikuvCADClassicOversize)throw new Error('Ko‘ylak konstruksiya dvigateli yuklanmagan');
-    var base={
-      bust:Number(m.Sg||46)*20,waist:Number(m.St||40)*20,hip:Number(m.Sb||52)*20,
-      bustEase:20,waistEase:16,hipEase:16,
-      shoulder:Number(m.Shp||13.5)*10,shoulderDrop:35,
-      armDepth:Number(m.Bal||23)*10,
-      frontWaistLength:Number(m.Dtp||43)*10,backWaistLength:Number(m.Dts||40)*10,
-      length:Number(m.Uzunlik||70)*10,sleeveLength:Number(m.Yeng||60)*10,
-      upperArm:Number(m.YuqoriQol||16)*20,upperArmEase:Number(m.YuqoriQolQoshimcha||2)*10,
-      wrist:Number(m.Bilak||9)*20,wristEase:20,neckWidth:75,
-      frontNeckDepth:85,backNeckDepth:22,standHeight:35,collarWidth:65,
-      cuffFinished:Number(m.ManjB||6)*10,buttonOverlap:25,seam:10,hem:30
-    };
-    var series=window.TikuvCADClassicOversize.buildSizeSeries(base,{sizes:['42','44','46','48','50','52','54']});
-    var baseDraft=series.filter(function(x){return x.sizeName==='48';})[0];
-    if(!baseDraft)throw new Error('48 razmer bazasi topilmadi');
-    var layers=[];
-    series.forEach(function(draft){
-      if(draft.sizeName==='48')return;
-      var paths=draft.sheet.p.filter(function(mark){return mark.indexOf('data-line-role="cutline"')>=0;});
-      paths.forEach(function(mark){layers.push(mark.replace('class="edge"','class="grade-'+draft.sizeName+'" data-grade-size="'+draft.sizeName+'"'));});
-    });
-    var s=baseDraft.sheet;
-    s.p=s.p.concat(layers);
-    s.x1-=8;s.y1-=8;s.x2+=8;s.y2+=8;
-    return{sheet:s,note:'Ko‘ylak professional andozasi · 42–54 gradatsiya. To‘q ko‘k — 48 bazaviy kesish konturi; rangli tashqi chiziqlar — boshqa razmerlar. O‘lchovlar siz kiritgan qiymatlardan qayta hisoblanadi. Ishlab chiqarishdan oldin chok tutashuvi va 1:1 maket tekshiruvi shart.',report:baseDraft.report};
+    if(!window.TikuvCADMensShirt||typeof window.TikuvCADMensShirt.build!=='function')throw new Error('Erkaklar ko‘ylagi konstruksiya dvigateli yuklanmagan');
+    return window.TikuvCADMensShirt.build(m);
   }
   var DRAW={libos:libos,yubka:yubka,shim:shim,yeng:yeng,yoqa:yoqa,oversize:oversizeKofta,shirt:shirt};
   var NAMES={libos:'Libos asosi',yubka:'Yubka',shim:'Shim',yeng:'Yeng',yoqa:'Yoqa + manjet',oversize:'48-razmer Oversize kofta',shirt:'Professional ko‘ylak · 42–54'};
