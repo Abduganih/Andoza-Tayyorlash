@@ -1523,7 +1523,7 @@ console.log('Stage 87 provisional 48-base 42–54 measurement-driven size rebuil
  assert.equal(graded.sizes.length,3);
  assert.ok(graded.sizes[2].pieces[0].outline[0].x>graded.sizes[0].pieces[0].outline[0].x);
  const marker=PP.marker(built.pieces,150,{gap:5,step:10,maxLength:500,angleStep:90});
- assert.equal(marker.placed.length,2);
+ assert.equal(marker.pieceCount,2);
  assert.ok(marker.length>0);
  const dxf=PP.exportDxf(built.pieces);
  assert.match(dxf,/\$INSUNITS/);
