@@ -337,7 +337,7 @@ function importPatternSvg(svgText,label){
    var dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy);
    if(L>G.EPS){
     var center=G.point((a.x+b.x)/2,(a.y+b.y)/2);
-    var angle=Math.atan2(-dy,dx);
+    var angle=Math.atan2(-dx,dy);
     next.push({id:'D'+(state.seq+next.length),type:'notch',layer:'KERTIK',p:center,angle:angle,lengthMm:L});
    }
   });
