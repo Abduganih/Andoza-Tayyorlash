@@ -211,9 +211,15 @@ const server = http.createServer(async (req, res) => {
 
     // Server-side allow-list: model cannot trigger arbitrary CAD commands.
     const isKnownPresetRequest = /48/.test(message) && /(oversize|oversayz)/i.test(message) && /(kofta|bluz|shkol)/i.test(message);
-    // Deterministic allow-listed routing: a known preset request must expose the CAD apply action,
-    // even if the free-tier model returns explanatory prose and forgets the action field.
-    if (isKnownPresetRequest) {
+    const isMensShirtRequest = /(erkak|mens|men's).{0,100}(ko.?ylak|shirt)|(ko.?ylak|shirt).{0,100}(erkak|mens|men's)/i.test(message);
+    // Deterministic allow-listed routing for pattern engines that actually exist in the app.
+    if (isMensShirtRequest) {
+      result.action = 'build_pattern';
+      result.action_reason = 'shirt';
+      if (!String(result.reply || '').trim() || /mavjud emas|modul.*yetishmay|chiza olmayman/i.test(String(result.reply))) {
+        result.reply = 'Erkaklar klassik ko‘ylagi uchun boshlang‘ich konstruksiya moduli topildi. Ilova erkaklar o‘lchovlari namunasini yuklaydi; o‘lchovlarni tekshirib, o‘zingiznikiga almashtiring. So‘ng andozani hisoblash tugmasi orqali CADga yuboring. Bu hali ishlab chiqarishga tasdiqlangan andoza emas.';
+      }
+    } else if (isKnownPresetRequest) {
       result.action = 'apply_oversize48';
       result.action_reason = 'Mavjud 48-razmer oversize kofta konstruksiyasini Pattern Engine hisoblab, CAD oynasiga joylaydi.';
       if (!String(result.reply || '').trim() || /koordinatalarni.*berolmayman|json.*berolmayman/i.test(String(result.reply))) {
