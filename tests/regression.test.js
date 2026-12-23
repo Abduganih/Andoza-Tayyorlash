@@ -1557,19 +1557,16 @@ console.log('Stage 88 unified garment production pipeline: PASS');
 console.log('Shirt pattern part specification: PASS');
 
 {
- const gradedShirt=TC.buildSVG('shirt',TC.DEFAULTS.ayol);
- assert.equal(gradedShirt.patternKey,'shirt');
- assert.equal(gradedShirt.unit,'cm');
- assert.match(gradedShirt.svg,/data-grade-size="42"/);
- assert.match(gradedShirt.svg,/data-grade-size="44"/);
- assert.match(gradedShirt.svg,/data-grade-size="46"/);
- assert.match(gradedShirt.svg,/data-grade-size="50"/);
- assert.match(gradedShirt.svg,/data-grade-size="52"/);
- assert.match(gradedShirt.svg,/data-grade-size="54"/);
- assert.match(gradedShirt.svg,/data-pattern-key="shirt"/);
- assert.ok(gradedShirt.report&&gradedShirt.report.pieceDimensions.length===9);
+ const shirtDraft=TC.buildSVG('shirt',TC.DEFAULTS.erkak);
+ assert.equal(shirtDraft.patternKey,'shirt');
+ assert.equal(shirtDraft.unit,'cm');
+ assert.match(shirtDraft.svg,/data-pattern-key="shirt"/);
+ assert.match(shirtDraft.svg,/data-piece-name="Old bo‘lak"/);
+ assert.match(shirtDraft.svg,/data-piece-name="Orqa bo‘lak"/);
+ assert.equal(shirtDraft.report.pieceCount,10);
+ assert.equal(shirtDraft.constructionStatus,'draft');
 }
-console.log('Professional graded shirt SVG: PASS');
+console.log('Independent men's shirt SVG: PASS');
 
 {
  const M=require('../assets/mens-shirt-engine.js');
