@@ -1117,6 +1117,9 @@ console.log('Stage 54 DXF seamline layer classification and conservative pairing
   assert.match(draft.svg,/KO‘KRAK CHO‘NTAGI/);
   assert.match(draft.svg,/data-line-role="cutline"/);
   assert.match(draft.svg,/data-line-role="seamline"/);
+  assert.match(draft.svg,/data-line-role="buttonhole"/);
+  assert.ok(draft.report.buttonholes.count>0);
+  assert.equal(draft.report.buttonholes.spacing,90);
   assert.ok(draft.report.pieceDimensions.some(p=>p.name==='KO‘KRAK CHO‘NTAGI'&&p.quantity===1));
   assert.ok(draft.w>50 && draft.h>100,'compact two-row pattern sheet must retain usable garment-scale dimensions');
   assert.match(draft.note,/Ko‘krak erkinligi \+20 sm/);
