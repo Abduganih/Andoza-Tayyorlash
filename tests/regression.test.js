@@ -1581,7 +1581,8 @@ console.log('Professional graded shirt SVG: PASS');
  assert.match(markup,/id="garmentGradeResult"/,'pattern screen must expose the fit report');
  assert.match(source,/id="garmentSendCad"/,'each generated size must be exportable into CAD');
  assert.match(source,/TikuvCADCAD\.importPatternSvg\(svg/,'the selected size geometry must import through the CAD workbench');
- assert.match(source,/class="edge"/,'generated SVG must preserve cut contour geometry');
+ const engineSource=fs.readFileSync(require.resolve('../assets/classic-oversize-engine.js'),'utf8');
+ assert.match(engineSource,/class="edge"/,'pattern engine must emit a closed cut contour path');
  console.log('Garment Detail + 42–54 grading + CAD geometry export: PASS');
 }
 
