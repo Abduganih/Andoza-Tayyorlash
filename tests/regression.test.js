@@ -1571,6 +1571,24 @@ console.log('Shirt pattern part specification: PASS');
 }
 console.log('Professional graded shirt SVG: PASS');
 
+{
+ const M=require('../assets/mens-shirt-engine.js');
+ const male=TC.DEFAULTS.erkak;
+ const draft=M.build(male);
+ assert.equal(draft.constructionStatus,'draft');
+ assert.equal(draft.report.pieceCount,10);
+ assert.equal(draft.sheet.p.filter(x=>x.indexOf('class="edge"')>=0).length,10,'men’s shirt must create ten separate closed detail contours');
+ assert.ok(draft.sheet.p.some(x=>x.indexOf('data-piece-name="Orqa koketka"')>=0));
+ assert.ok(draft.sheet.p.some(x=>x.indexOf('data-piece-name="Uzun yeng"')>=0));
+ assert.ok(draft.report.warnings.some(x=>x.indexOf('Gradatsiya')>=0),'unverified grading must be disclosed');
+ assert.throws(()=>M.build({}),/Ko‘krak yarim aylanasi/,'missing body measurements must not be invented');
+ const shirt=TC.buildSVG('shirt',male);
+ assert.equal(shirt.constructionStatus,'draft');
+ assert.match(shirt.svg,/data-piece-name="Old bo‘lak"/);
+ assert.match(shirt.svg,/data-piece-name="Ko‘krak cho‘ntagi"/);
+}
+console.log('Independent men’s shirt block + ten editable details: PASS');
+
 
 {
  const source=fs.readFileSync(require.resolve('../assets/app.js'),'utf8');
