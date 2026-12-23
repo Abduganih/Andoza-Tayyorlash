@@ -331,6 +331,16 @@ function importPatternSvg(svgText,label){
    var b=rootPoint(line,Number(line.getAttribute('x2')),Number(line.getAttribute('y2')));
    if(G.distance(a,b)>G.EPS)next.push({id:'D'+(state.seq+next.length),type:'grainline',layer:'TANDA',a:a,b:b});
   });
+  live.querySelectorAll('line.notch').forEach(function(line){
+   var a=rootPoint(line,Number(line.getAttribute('x1')),Number(line.getAttribute('y1')));
+   var b=rootPoint(line,Number(line.getAttribute('x2')),Number(line.getAttribute('y2')));
+   var dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy);
+   if(L>G.EPS){
+    var center=G.point((a.x+b.x)/2,(a.y+b.y)/2);
+    var angle=Math.atan2(-dy,dx);
+    next.push({id:'D'+(state.seq+next.length),type:'notch',layer:'KERTIK',p:center,angle:angle,lengthMm:L});
+   }
+  });
   if(!next.some(function(x){return x.type==='bezierPath'&&x.closed;}))throw Error('Yopiq detal konturi topilmadi');
   if(next.some(function(it){return !validItem(it);}))throw Error('Import geometriyasida xato bor');
  }finally{live.remove();}
