@@ -380,8 +380,36 @@
       standHeight:35,collarWidth:(m.YoqaK||6.5)*10,cuffFinished:(m.ManjB||6)*10
     });
   }
-  var DRAW={libos:libos,yubka:yubka,shim:shim,yeng:yeng,yoqa:yoqa,oversize:oversizeKofta};
-  var NAMES={libos:'Libos asosi',yubka:'Yubka',shim:'Shim',yeng:'Yeng',yoqa:'Yoqa + manjet',oversize:'48-razmer Oversize kofta'};
+  function shirt(m){
+    if(!window.TikuvCADClassicOversize)throw new Error('Ko‘ylak konstruksiya dvigateli yuklanmagan');
+    var base={
+      bust:Number(m.Sg||46)*2,waist:Number(m.St||40)*2,hip:Number(m.Sb||52)*2,
+      bustEase:20,waistEase:16,hipEase:16,
+      shoulder:Number(m.Shp||13.5)*10,shoulderDrop:35,
+      armDepth:Number(m.Bal||23)*10,
+      frontWaistLength:Number(m.Dtp||43)*10,backWaistLength:Number(m.Dts||40)*10,
+      length:Number(m.Uzunlik||70)*10,sleeveLength:Number(m.Yeng||60)*10,
+      upperArm:Number(m.YuqoriQol||16)*20,upperArmEase:Number(m.YuqoriQolQoshimcha||2)*10,
+      wrist:Number(m.Bilak||9)*20,wristEase:20,neckWidth:75,
+      frontNeckDepth:85,backNeckDepth:22,standHeight:35,collarWidth:65,
+      cuffFinished:Number(m.ManjB||6)*10,buttonOverlap:25,seam:10,hem:30
+    };
+    var series=window.TikuvCADClassicOversize.buildSizeSeries(base,{sizes:['42','44','46','48','50','52','54']});
+    var baseDraft=series.filter(function(x){return x.sizeName==='48';})[0];
+    if(!baseDraft)throw new Error('48 razmer bazasi topilmadi');
+    var layers=[];
+    series.forEach(function(draft){
+      if(draft.sizeName==='48')return;
+      var paths=draft.sheet.p.filter(function(mark){return mark.indexOf('data-line-role="cutline"')>=0;});
+      paths.forEach(function(mark){layers.push(mark.replace('class="edge"','class="grade-'+draft.sizeName+'" data-grade-size="'+draft.sizeName+'"'));});
+    });
+    var s=baseDraft.sheet;
+    s.p=layers.concat(s.p);
+    s.x1-=8;s.y1-=8;s.x2+=8;s.y2+=8;
+    return{sheet:s,note:'Ko‘ylak professional andozasi · 42–54 gradatsiya. To‘q ko‘k — 48 bazaviy kesish konturi; rangli tashqi chiziqlar — boshqa razmerlar. O‘lchovlar siz kiritgan qiymatlardan qayta hisoblanadi. Ishlab chiqarishdan oldin chok tutashuvi va 1:1 maket tekshiruvi shart.',report:baseDraft.report};
+  }
+  var DRAW={libos:libos,yubka:yubka,shim:shim,yeng:yeng,yoqa:yoqa,oversize:oversizeKofta,shirt:shirt};
+  var NAMES={libos:'Libos asosi',yubka:'Yubka',shim:'Shim',yeng:'Yeng',yoqa:'Yoqa + manjet',oversize:'48-razmer Oversize kofta',shirt:'Professional ko‘ylak · 42–54'};
   var NOTES={
     libos:'Old va orqa boʻlaklar alohida chiziladi. Koʻkrak erkinligi +4 sm, bel +1 sm, boʻksa +3 sm qoʻshilgan. Yelka va yon choklar 1 sm, boʻyin va qoʻl oʻmizi 0,7–1 sm haq qoldirib kesiladi.',
     yubka:'Bel ichlari (dart) yon chok bilan birga belning ortiqchasini yopadi. Yon chok uchun 1,5 sm, bel uchun 1 sm, etak uchun 3–4 sm haq qoldiriladi.',
@@ -460,7 +488,7 @@
     var res=DRAW[key](m),s=res.sheet;
     if(!s||!s.p||!s.p.length||!isFinite(s.x1)||!isFinite(s.y1)||!isFinite(s.x2)||!isFinite(s.y2))throw new Error('Konstruksiya bo‘sh yoki koordinatalari noto‘g‘ri');
     var pad=8,x1=s.x1-pad,y1=s.y1-pad,w=Math.max(s.x2-s.x1+pad*2,20),h=Math.max(s.y2-s.y1+pad*2,20);
-    var css='.edge{fill:#fdfefd;stroke:#12211f;stroke-width:.042;stroke-linejoin:round}.dart{fill:none;stroke:#b45309;stroke-width:.034}.fold{stroke:#b45309;stroke-width:.02;stroke-dasharray:.12 .08}.seam{fill:none;stroke:#0f766e;stroke-width:.03;stroke-dasharray:.14 .10}.grain{stroke:#0e7490;stroke-width:.028}.grainfill{fill:#0e7490}.lbl{font-family:sans-serif;font-size:.15px;fill:#5d716d}.panel{font-family:sans-serif;font-size:.20px;font-weight:700;fill:#12211f;letter-spacing:.03px}.ttl{font-family:sans-serif;font-size:.19px;font-weight:700;fill:#0f766e}';
+    var css=key==='shirt'?'.edge{fill:#10213f;stroke:#e5bd69;stroke-width:.045;stroke-linejoin:round}.seam{fill:none;stroke:#f3d18a;stroke-width:.025;stroke-dasharray:.13 .08}.grade-42{fill:none;stroke:#f3d18a;stroke-width:.04}.grade-44{fill:none;stroke:#ee765c;stroke-width:.04}.grade-46{fill:none;stroke:#65c8d0;stroke-width:.04}.grade-50{fill:none;stroke:#e88dc5;stroke-width:.04}.grade-52{fill:none;stroke:#9b9de9;stroke-width:.04}.grade-54{fill:none;stroke:#f4f4ee;stroke-width:.04}.buttonhole{stroke:#d9a441;stroke-width:.035}.center-front{stroke:#d9a441;stroke-width:.025}.lbl{font-family:sans-serif;font-size:.15px;fill:#f3e7c8}.panel{font-family:sans-serif;font-size:.20px;font-weight:700;fill:#fff;letter-spacing:.03px}.ttl{font-family:sans-serif;font-size:.19px;font-weight:700;fill:#f3d18a}':'.edge{fill:#fdfefd;stroke:#12211f;stroke-width:.042;stroke-linejoin:round}.dart{fill:none;stroke:#b45309;stroke-width:.034}.fold{stroke:#b45309;stroke-width:.02;stroke-dasharray:.12 .08}.seam{fill:none;stroke:#0f766e;stroke-width:.03;stroke-dasharray:.14 .10}.grain{stroke:#0e7490;stroke-width:.028}.grainfill{fill:#0e7490}.lbl{font-family:sans-serif;font-size:.15px;fill:#5d716d}.panel{font-family:sans-serif;font-size:.20px;font-weight:700;fill:#12211f;letter-spacing:.03px}.ttl{font-family:sans-serif;font-size:.19px;font-weight:700;fill:#0f766e}';
     var svg='<svg xmlns="http://www.w3.org/2000/svg" data-pattern-key="'+key+'" data-units="cm" data-construction-status="draft" width="'+R(w)+'cm" height="'+R(h)+'cm" viewBox="'+R(x1)+' '+R(y1)+' '+R(w)+' '+R(h)+'"><style>'+css+'</style><rect x="'+R(x1)+'" y="'+R(y1)+'" width="'+R(w)+'" height="'+R(h)+'" fill="#fff"/>'+s.p.join('')+s.t.join('')+'</svg>';
     return{svg:svg,note:NOTES[key]||'',name:NAMES[key]||key,w:w,h:h,unit:'cm',constructionStatus:'draft',patternKey:key,report:res.report||null};
   }
