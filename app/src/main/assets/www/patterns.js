@@ -369,7 +369,7 @@
   function oversizeKofta(m){
     if(!window.TikuvCADClassicOversize)throw new Error('Klassik oversize konstruksiya dvigateli yuklanmagan');
     return window.TikuvCADClassicOversize.build({
-      bust:m.Sg*2,waist:m.St*2,hip:m.Sb*2,
+      bust:m.Sg*20,waist:m.St*20,hip:m.Sb*20,
       bustEase:20,waistEase:16,hipEase:16,shoulder:m.Shp*10,shoulderDrop:35,
       frontWaistLength:m.Dtp*10,backWaistLength:m.Dts*10,
       neckWidth:(m.Boyin/3+0.6)*10,frontNeckDepth:Math.min(m.Boyin/3+3,10)*10,backNeckDepth:19,
@@ -383,7 +383,7 @@
   function shirt(m){
     if(!window.TikuvCADClassicOversize)throw new Error('Ko‘ylak konstruksiya dvigateli yuklanmagan');
     var base={
-      bust:Number(m.Sg||46)*2,waist:Number(m.St||40)*2,hip:Number(m.Sb||52)*2,
+      bust:Number(m.Sg||46)*20,waist:Number(m.St||40)*20,hip:Number(m.Sb||52)*20,
       bustEase:20,waistEase:16,hipEase:16,
       shoulder:Number(m.Shp||13.5)*10,shoulderDrop:35,
       armDepth:Number(m.Bal||23)*10,
