@@ -392,7 +392,8 @@
     shim:'Oldi va orqa boʻlaklar alohida. Qadam kengaytmasi va oʻtirish chuqurligi boʻyicha nazorat chizigʻini tekshiring. Bel bogʻich uchun 3–4 sm qoʻshimcha kerak boʻladi.',
     yeng:'Old va orqa yeng boshi qoʻl oʻmiziga alohida moslanadi; hozir yigʻim 0 sm. Model va matoga kerakli yigʻimni andazachi belgilaydi va maketda tekshiradi. Yonma-yon choklar 1 sm haq bilan.',
     yoqa:'Stoykaning pastki choki boʻyin chokining yarmiga teng (bargacha tugma haqi qoʻshilgan) — shuning uchun yoqa boʻyinga aniq oʻtiradi. Bargning pastki choki stoyka yuqori chokiga mos. Manjet uzunligi = bilak aylanasi + 2 sm erkinlik + tugma haqi. Uchala boʻlak ham CB da buklanadi, haq 1 sm.',
-    oversize:'48-razmer ayollar oversize koftasi. Ko‘krak erkinligi +20 sm, bel/bo‘ksa +16 sm. Vitochkasiz old-orqa, yeng, qaytarma yoqa va manjet. Dtp=43 sm, Bal=19 sm boshlang‘ich standart qiymatlar. Chok haqi CAD Offset orqali alohida qo‘llanadi; bichishdan oldin maketda tekshiring.'
+    oversize:'48-razmer ayollar oversize koftasi. Ko‘krak erkinligi +20 sm, bel/bo‘ksa +16 sm. Vitochkasiz old-orqa, yeng, qaytarma yoqa va manjet. Dtp=43 sm, Bal=19 sm boshlang‘ich standart qiymatlar. Chok haqi CAD Offset orqali alohida qo‘llanadi; bichishdan oldin maketda tekshiring.',
+    shirt:'Erkaklar klassik ko‘ylagi uchun mustaqil boshlang‘ich draft: old/orqa, koketka, yeng, yoqa stoykasi va bargi, manjet, plankalar, cho‘ntak. Yeng boshi va old/orqa qo‘ltiq yoy uzunligi alohida solishtiriladi. Gradatsiya va chok haqi hali ishlab chiqarish darajasida tasdiqlanmagan; maketda tekshiring.'
   };
   // Yagona professional lug‘at: tana o‘lchovlari, andoza chiziqlari va tutashuv juftlari.
   // Bu lug‘at nomlash/tekshiruv sxemasi; hali mavjud bo‘lmagan konstruksiya formulalarini uydirmaydi.
