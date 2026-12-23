@@ -1106,6 +1106,7 @@ console.log('Stage 54 DXF seamline layer classification and conservative pairing
     YoqaK:4.5,ManjB:6,Tugma:2.5};
   const draft=TC.buildSVG('oversize',m);
   assert.equal(draft.name,'48-razmer Oversize kofta');
+  assert.ok(Math.abs(draft.report.shoulders.front-Math.hypot(130,35))<1e-8,'shoulder seam length must use the actual shoulder drop');
   assert.match(draft.svg,/OLD BO‘LAK/);
   assert.match(draft.svg,/ORQA BO‘LAK/);
   assert.match(draft.svg,/YENG/);
