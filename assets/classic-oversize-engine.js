@@ -200,6 +200,8 @@ function buildSizeSeries(baseInput,options){
   {name:'52',bust:104,waist:88,hip:112},
   {name:'54',bust:108,waist:92,hip:116}
  ];
+ var baseBust=Number(baseInput&&baseInput.bust)||96,baseWaist=Number(baseInput&&baseInput.waist)||80,baseHip=Number(baseInput&&baseInput.hip)||104;
+ chart=chart.map(function(row){var step=chart.indexOf(row)-3;return{name:row.name,bust:baseBust+step*4,waist:baseWaist+step*4,hip:baseHip+step*4};});
  var selected=options.sizes||chart.map(function(x){return x.name;});
  if(!Array.isArray(selected)||!selected.length)throw new Error('Gradatsiya uchun razmerlar tanlanmagan');
  var seen={};
