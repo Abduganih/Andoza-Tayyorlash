@@ -1492,7 +1492,7 @@ console.log('Stage 83 women trouser construction detail regression: PASS');
  assert.equal([series[6].sizeMeasurements.bust,series[6].sizeMeasurements.waist,series[6].sizeMeasurements.hip].join(','),'108,92,116');
  assert.ok(series.every(x=>x.report.productionApproved===false));
  assert.ok(series.every(x=>x.gradingMethod==='measurement-redraft'));
- assert.ok(series[0].report.pieceDimensions[2].height<series[6].report.pieceDimensions[2].height,'sleeve length must grade across sizes');
+ assert.ok(series[0].report.pieceDimensions[3].height<series[6].report.pieceDimensions[3].height,'sleeve length must grade across sizes');
  assert.ok(series[0].report.pieceDimensions[0].width<series[6].report.pieceDimensions[0].width,'body width must grade across sizes');
  assert.ok(series[0].gradeRules.shoulder>0&&series[6].gradeStepFrom48===3);
  assert.throws(()=>engine.buildSizeSeries({}, {sizes:['56']}),/Noma’lum razmer/);
