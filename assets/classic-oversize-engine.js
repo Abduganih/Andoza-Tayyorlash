@@ -171,7 +171,7 @@ function build(input){
  s.line(p(backX+105,120),p(backX+105,580),'grain');
  s.line(p(backX,22),p(backX,650),'fold');
  // Notches and balance marks.
- function markNotch(curve,t,dx,dy){var idx=Math.min(curve.length-1,Math.max(0,Math.round(t*(curve.length-1)))),q=curve[idx];s.line(p(dx+q.x-6,dy+q.y),p(dx+q.x+6,dy+q.y),'notch');}
+ function markNotch(curve,t,dx,dy){var idx=Math.min(curve.length-1,Math.max(0,Math.round(t*(curve.length-1)))),q=curve[idx],a=curve[Math.max(0,idx-1)],b=curve[Math.min(curve.length-1,idx+1)],tx=b.x-a.x,ty=b.y-a.y,L=Math.hypot(tx,ty)||1,nx=-ty/L,ny=tx/L;s.line(p(dx+q.x-nx*6,dy+q.y-ny*6),p(dx+q.x+nx*6,dy+q.y+ny*6),'notch');}
  markNotch(front.arm,.55,0,0);markNotch(back.arm,.55,backX,0);
  // Scale reference and labels.
  var bottom=Math.max(s.y2*10,placketData.bounds.y+placketData.bounds.height)+50;
