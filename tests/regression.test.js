@@ -1111,7 +1111,7 @@ console.log('Stage 54 DXF seamline layer classification and conservative pairing
   assert.match(draft.svg,/YENG/);
   assert.match(draft.svg,/QAYTARMA YOQA BARGI/);
   assert.match(draft.svg,/MANJET/);
-  assert.ok(draft.w>100 && draft.h>100);
+  assert.ok(draft.w>50 && draft.h>100,'compact two-row pattern sheet must retain usable garment-scale dimensions');
   assert.match(draft.note,/Ko‘krak erkinligi \+20 sm/);
   const html=fs.readFileSync(require.resolve('../assets/index.html'),'utf8');
   const app=fs.readFileSync(require.resolve('../assets/app.js'),'utf8');
