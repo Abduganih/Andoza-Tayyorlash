@@ -23,6 +23,10 @@ assert.ok(classic48.report.pieces.length >= 7, 'classic oversize engine must pro
 assert.equal(classic48.report.pieceDimensions.length, 7, 'all seven cut pieces must expose bounding dimensions');
 assert.ok(classic48.report.pieceDimensions.every(p => Number.isFinite(p.width) && p.width > 0 && Number.isFinite(p.height) && p.height > 0 && Number.isFinite(p.seamAllowance) && p.seamAllowance > 0));
 assert.ok(Number.isFinite(classic48.report.shoulders.front) && classic48.report.shoulders.front > 0);
+assert.equal(classic48.report.baseMeasurements.bust,96, 'base bust input is stored in cm');
+assert.equal(classic48.report.baseMeasurements.waist,80, 'base waist input is stored in cm');
+assert.equal(classic48.report.baseMeasurements.hip,104, 'base hip input is stored in cm');
+assert.equal(classic48.report.ease.bust,20, 'ease input is stored in cm');
 assert.ok(Number.isFinite(classic48.report.collar.standTop) && Number.isFinite(classic48.report.collar.fallJoin));
 assert.ok(classic48.report.collar.standToFallDifference <= 1, 'collar stand top and collar-fall joining edge must match within 1 mm');
 assert.ok(classic48.report.wrist.difference < 0.001, 'sleeve wrist and cuff joining lengths must match');
