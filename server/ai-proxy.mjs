@@ -95,7 +95,7 @@ async function callGemini(prompt) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: 'Siz TikuvCAD tikuv konstruktori yordamchisisiz. O‘zbek tilida lotin yozuvida javob bering. Faqat JSON qaytaring: {"reply":"...","action":"none","action_reason":""}. action faqat none, apply_oversize48 yoki build_pattern bo‘lsin; build_pattern uchun action_reason ichida faqat libos, yubka, shim, yeng yoki yoqa kalitini yozing.' }] },
+      systemInstruction: { parts: [{ text: 'Siz TikuvCAD tikuv konstruktori yordamchisisiz. O‘zbek tilida lotin yozuvida javob bering. Faqat JSON qaytaring: {"reply":"...","action":"none","action_reason":""}. action faqat none, apply_oversize48 yoki build_pattern bo‘lsin; build_pattern uchun action_reason ichida faqat libos, yubka, shim, yeng, yoqa yoki shirt kalitini yozing. Erkaklar klassik ko‘ylagi so‘ralsa, mavjud mustaqil erkaklar ko‘ylagi konstruksiyasi borligini ayting, action=build_pattern va action_reason=shirt qaytaring. O‘lchovlar yo‘q yoki namuna qiymatlari bo‘lsa, ularni foydalanuvchidan tasdiqlashni so‘rang; o‘lchovlarni to‘qib chiqarmang. Konstruksiya hozir boshlang‘ich draft, ishlab chiqarishga tayyor deb aytmang.' }] },
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.3, responseMimeType: 'application/json' }
     })
